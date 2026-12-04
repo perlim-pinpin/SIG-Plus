@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<extension type="package" method="upgrade">
+	<packagename>sigplus</packagename>
+	<packager>perlimpinpin.fr</packager>
+	<name>PKG_SIGPLUS</name>
+	<author>Levente Hunyadi (original) / perlimpinpin.fr (Joomla 5/6)</author>
+	<authorEmail>contact@perlimpinpin.fr</authorEmail>
+	<creationDate>2026-12-04</creationDate>
+	<copyright>© 2009-2026 Levente Hunyadi (original work). © 2026 perlimpinpin.fr (modernisation). All rights reserved.</copyright>
+	<license>GNU/GPLv3 https://www.gnu.org/licenses/gpl-3.0.html</license>
+	<authorUrl>https://perlimpinpin.fr</authorUrl>
+	<version>1.8.1</version>
+	<description>PKG_SIGPLUS_DESCRIPTION</description>
+	<changelogurl>https://www.perlimpinpin.fr/media/SIG-Plus/changelog.xml</changelogurl>
+	<files>
+		<file id="sigplus" type="plugin" group="content">plg_content_sigplus.zip</file>
+		<file id="sigplus" type="plugin" group="editors-xtd">plg_button_sigplus.zip</file>
+		<file id="mod_sigplus" type="module" client="site">mod_sigplus.zip</file>
+	</files>
+	<languages folder="language">
+		<language tag="en-GB">en-GB/en-GB.pkg_sigplus.sys.ini</language>
+		<language tag="fr-FR">fr-FR/fr-FR.pkg_sigplus.sys.ini</language>
+		<language tag="de-DE">de-DE/de-DE.pkg_sigplus.sys.ini</language>
+		<language tag="es-ES">es-ES/es-ES.pkg_sigplus.sys.ini</language>
+	</languages>
+	<updateservers>
+		<server type="extension" priority="1" name="SIG-Plus">https://www.perlimpinpin.fr/media/SIG-Plus/updates.xml</server>
+	</updateservers>
+</extension>
