@@ -1,0 +1,150 @@
+<?php
+/**
+* @file
+* @brief    sigplus Image Gallery Plus installer script
+* @author   Levente Hunyadi
+* @version  1.8.1
+* @copyright (C) 2009-2026 Levente Hunyadi (original work); (C) 2026 perlimpinpin.fr (Joomla 5/6 modernisation)
+* @license   GNU General Public License version 3 or later; see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
+* @see      https://hunyadi.info.hu/projects/sigplus
+*/
+
+/*
+* sigplus Image Gallery Plus module for Joomla
+* Copyright 2009-2026 Levente Hunyadi
+*
+* sigplus is free software: you can redistribute it and/or modify
+* it under the terms of the GNU General Public License as published by
+* the Free Software Foundation, either version 3 of the License, or
+* (at your option) any later version.
+*
+* sigplus is distributed in the hope that it will be useful,
+* but WITHOUT ANY WARRANTY; without even the implied warranty of
+* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+* GNU General Public License for more details.
+*
+* You should have received a copy of the GNU General Public License
+* along with this program.  If not, see <https://www.gnu.org/licenses/>.
+*/
+
+declare(strict_types=1);
+
+// no direct access
+defined( '_JEXEC' ) or die( 'Restricted access' );
+
+if (!defined('SIGPLUS_PLUGIN_FOLDER')) {
+	define('SIGPLUS_PLUGIN_FOLDER', 'sigplus');
+}
+if (!defined('SIGPLUS_MEDIA_FOLDER')) {
+	define('SIGPLUS_MEDIA_FOLDER', 'sigplus');
+}
+
+// protect duplicate class definition when file has already been included from the installation (temporary) directory (e.g. by the plug-in installer)
+if (!class_exists('SigPlusNovoDatabaseSetup')) {
+	require_once JPATH_ROOT.DIRECTORY_SEPARATOR.'plugins'.DIRECTORY_SEPARATOR.'content'.DIRECTORY_SEPARATOR.SIGPLUS_PLUGIN_FOLDER.DIRECTORY_SEPARATOR.'core'.DIRECTORY_SEPARATOR.'setup.php';
+}
+
+use Joomla\CMS\Factory;
+use Joomla\CMS\Installer\InstallerAdapter;
+use Joomla\CMS\Installer\InstallerScriptInterface;
+
+return new class () implements InstallerScriptInterface {
+	public function install(InstallerAdapter $adapter): bool { return true; }
+
+	public function uninstall(InstallerAdapter $adapter): bool { return true; }
+
+	public function update(InstallerAdapter $adapter): bool { return true; }
+
+	public function preflight(string $type, InstallerAdapter $adapter): bool { return true; }
+
+	public function postflight(string $type, InstallerAdapter $adapter): bool {
+		// copy language file
+		self::copyLanguageFiles();
+
+		switch ($type) {
+			case 'update':
+				self::migrateConfiguration();
+				break;
+		}
+
+		return true;
+	}
+
+	/**
+	* Appends plug-in language strings to the module language file.
+	*/
+	private static function copyLanguageFiles(): void {
+		$admin_language_root = JPATH_ROOT.DIRECTORY_SEPARATOR.'administrator'.DIRECTORY_SEPARATOR.'language';
+		$site_language_root = JPATH_ROOT.DIRECTORY_SEPARATOR.'language';
+		foreach (scandir($admin_language_root) as $language_code) {  // iterate over installed plug-in languages
+			if (!preg_match('/^[a-z]{2}-[A-Z]{2}$/', $language_code) || !is_dir($admin_language_root.DIRECTORY_SEPARATOR.$language_code)) {
+				continue;
+			}
+
+			$admin_language_folder = $admin_language_root.DIRECTORY_SEPARATOR.$language_code;
+			$plugin_language_file = $admin_language_folder.DIRECTORY_SEPARATOR.$language_code.'.plg_content_'.SIGPLUS_PLUGIN_FOLDER.'.ini';
+			$site_language_folder = $site_language_root.DIRECTORY_SEPARATOR.$language_code;
+			$module_language_file = $site_language_folder.DIRECTORY_SEPARATOR.$language_code.'.mod_'.SIGPLUS_PLUGIN_FOLDER.'.ini';
+
+			if (!is_file($plugin_language_file) || !is_file($module_language_file)) {
+				continue;
+			}
+
+			// parse language file
+			$plugin_language = parse_ini_file($plugin_language_file);
+			$module_language = parse_ini_file($module_language_file);
+			if ($plugin_language === false || $module_language === false) {
+				continue;
+			}
+
+			// concatenate language data, filtering duplicates
+			/** @var array<string,string> $lang_strings */
+			$lang_strings = array_merge($module_language, $plugin_language);
+
+			// write language file
+			$lang_data = array(
+				'; en-GB.mod_sigplus.ini'.PHP_EOL,
+				'; Copyright (C) 2009-2026 Levente Hunyadi'.PHP_EOL,
+				'; License https://www.gnu.org/licenses/gpl-3.0.html GNU/GPL, see LICENSE.php'.PHP_EOL,
+				'; Note : All ini files need to be saved as UTF-8 - No BOM'.PHP_EOL,
+				PHP_EOL
+			);
+			foreach ($lang_strings as $lang_key => $lang_value) {
+				$lang_data[] = $lang_key.'="'.addcslashes($lang_value, '\\"').'"'.PHP_EOL;
+			}
+			file_put_contents($module_language_file, $lang_data);
+		}
+	}
+
+	private static function migrateConfiguration(): void {
+		$db = SigPlusNovoDatabaseSetup::getDriver();
+
+		// iterate over existing module configuration settings
+		$db->setQuery('SELECT id FROM #__modules WHERE module = '.$db->quote('mod_sigplus'));
+		/** @var array<int> $modules */
+		$modules = $db->loadColumn();
+		if (SigPlusNovoDatabaseTypes::check()) {
+			$modules = SigPlusNovoDatabaseTypes::column($modules);
+		}
+		foreach ($modules as $id) {
+			// read existing module configuration settings
+			$db->setQuery('SELECT params FROM #__modules WHERE module = '.$db->quote('mod_sigplus').' AND id = ' . $id);
+			/** @var string $params */
+			$params = $db->loadResult();
+			$old_params = json_decode($params, true);
+
+			// make sure we are migrating a 1.4.x installation to a 1.5.x installation
+			if (!empty($old_params) && is_array($old_params) && !isset($old_params['source'])) {
+				/** @var array<string,mixed> $old_params */
+				$new_params = SigPlusNovoDatabaseSetup::migrateExtensionConfiguration($old_params);
+
+				// store the combined new and existing module settings back as a JSON string
+				$params_string = json_encode($new_params);
+				if (is_string($params_string)) {
+					$db->setQuery('UPDATE #__modules SET params = ' . $db->quote($params_string) . ' WHERE id = ' . $id);
+					$db->execute();
+				}
+			}
+		}
+	}
+};

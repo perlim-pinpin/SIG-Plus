@@ -1,0 +1,14 @@
+sigplus Image Gallery Plus – version 1.8.1 (Joomla 5/6)
+
+Original work: Copyright (C) 2009-2026 Levente Hunyadi
+  https://hunyadi.info.hu/projects/sigplus
+Modernisation for Joomla 5/6: Copyright (C) 2026 perlimpinpin.fr
+  https://perlimpinpin.fr
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License version 3 as published by the Free
+Software Foundation. It is distributed WITHOUT ANY WARRANTY. See the full text
+in LICENSE.txt or https://www.gnu.org/licenses/gpl-3.0.html
+
+Third-party components bundled with the original package keep their own
+licences and copyright notices (see the headers of the individual files).

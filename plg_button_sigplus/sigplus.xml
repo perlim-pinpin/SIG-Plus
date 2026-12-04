@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<extension type="plugin" group="editors-xtd" method="upgrade">
+	<name>plg_editors-xtd_sigplus</name>
+	<author>Levente Hunyadi (original) / perlimpinpin.fr (Joomla 5/6)</author>
+	<authorEmail>contact@perlimpinpin.fr</authorEmail>
+	<creationDate>2026-12-04</creationDate>
+	<copyright>© 2009-2026 Levente Hunyadi (original work). © 2026 perlimpinpin.fr (modernisation). All rights reserved.</copyright>
+	<license>GNU/GPLv3 https://www.gnu.org/licenses/gpl-3.0.html</license>
+	<authorUrl>https://perlimpinpin.fr</authorUrl>
+	<version>1.8.1</version>
+	
+	<description>SIGPLUS_EDITOR_BUTTON_DESCRIPTION</description>
+	<namespace path="src">Hunyadi\Plugin\EditorsXtd\Sigplus</namespace>
+	<files>
+		<folder plugin="sigplus">services</folder>
+		<folder>src</folder>
+		<filename>index.html</filename>
+	</files>
+	<media folder="media" destination="plg_button_sigplus">
+		<folder>css</folder>
+		<folder>html</folder>
+		<folder>js</folder>
+		<filename>index.html</filename>
+	</media>
+	<languages folder="language">
+		<language tag="en-GB">en-GB/en-GB.plg_editors-xtd_sigplus.ini</language>
+		<language tag="en-GB">en-GB/en-GB.plg_editors-xtd_sigplus.sys.ini</language>
+		<language tag="de-DE">de-DE/de-DE.plg_editors-xtd_sigplus.ini</language>
+		<language tag="de-DE">de-DE/de-DE.plg_editors-xtd_sigplus.sys.ini</language>
+		<language tag="es-ES">es-ES/es-ES.plg_editors-xtd_sigplus.ini</language>
+		<language tag="es-ES">es-ES/es-ES.plg_editors-xtd_sigplus.sys.ini</language>
+		<language tag="fr-FR">fr-FR/fr-FR.plg_editors-xtd_sigplus.ini</language>
+		<language tag="fr-FR">fr-FR/fr-FR.plg_editors-xtd_sigplus.sys.ini</language>
+	</languages>
+</extension>
