@@ -1,0 +1,108 @@
+<?php
+/**
+* @file
+* @brief    sigplus Image Gallery Plus Fancybox3 lightweight pop-up window engine
+* @author   Levente Hunyadi
+* @version  1.8.1
+* @copyright (C) 2009-2026 Levente Hunyadi (original work); (C) 2026 perlimpinpin.fr (Joomla 5/6 modernisation)
+* @license   GNU General Public License version 3 or later; see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
+* @see      https://hunyadi.info.hu/projects/sigplus
+*/
+
+declare(strict_types=1);
+
+// no direct access
+defined( '_JEXEC' ) or die( 'Restricted access' );
+
+use Joomla\CMS\Factory;
+
+/**
+* Support class for jQuery-based Fancybox3 pop-up window engine.
+* @see https://fancyapps.com/fancybox/3/
+*/
+class SigPlusNovoFancybox3LightboxEngine extends SigPlusNovoLightboxEngine {
+	public function getIdentifier(): string {
+		return 'fancybox3';
+	}
+
+	public function getLibrary(): string {
+		return 'jquery';
+	}
+
+	/**
+	* Adds style sheet references to the HTML head element.
+	* @param string $selector A CSS selector.
+	* @param SigPlusNovoGalleryParameters $params Gallery parameters.
+	*/
+	public function addStyles(string $selector, SigPlusNovoGalleryParameters $params): void {
+		$document = Factory::getApplication()->getDocument();
+		$document->addStyleSheet('https://cdnjs.cloudflare.com/ajax/libs/fancybox/3.5.7/jquery.fancybox.min.css');
+	}
+
+	/**
+	* Adds script references to the HTML head element.
+	* @param string $selector A CSS selector.
+	* @param SigPlusNovoGalleryParameters $params Gallery parameters.
+	*/
+	public function addScripts(string $selector, SigPlusNovoGalleryParameters $params): void {
+		$instance = SigPlusNovoEngineServices::instance();
+
+		$this->addDependencyScripts();
+
+		$document = Factory::getApplication()->getDocument();
+		$document->addScript('https://cdnjs.cloudflare.com/ajax/libs/fancybox/3.5.7/jquery.fancybox.min.js', array(), array('defer' => true));
+
+		$js_params = array();
+		$js_params['loop'] = $params->loop;
+		$js_params['protect'] = $params->protection;
+		if ($params->lightbox_slideshow) {
+			$slideshow_params = array();
+			$slideshow_params['speed'] = $params->lightbox_slideshow;
+			$slideshow_params['autoStart'] = $params->lightbox_autostart;
+			$js_params['slideShow'] = $slideshow_params;
+		} else {
+			$js_params['slideShow'] = false;
+		}
+		if (!isset($params->lightbox_thumbs)) {
+			$js_params['thumbs'] = false;
+		}
+		$language = Factory::getApplication()->getLanguage();
+		$language_code = substr($language->getTag(), 0, 2);
+		$js_params['lang'] = $language_code;
+		switch ($language_code) {
+			case 'en':
+			case 'de':
+				// English and German localization is included in the CDN-distributed Fancybox3 version
+				break;
+			default:
+				// import localization for all supported languages
+				$instance->addScript('/media/sigplus/engines/'.$this->getIdentifier().'/js/'.$this->getIdentifier().'.lang.js');
+		}
+		$buttons = array();
+		$buttons[] = 'zoom';
+		$user = Factory::getApplication()->getIdentity() ?? new \Joomla\CMS\User\User();
+		if ($params->download !== null && in_array($params->download, $user->getAuthorisedViewLevels())) {  // check if user is authorized to download image
+			$buttons[] = 'download';
+		}
+		$buttons[] = 'slideShow';
+		$buttons[] = 'fullScreen';
+		$buttons[] = 'thumbs';
+		$buttons[] = 'close';
+		$js_params['buttons'] = $buttons;
+		$js_params = array_merge($js_params, $params->lightbox_params);
+		$script =
+			'jQuery('.json_encode($selector).')'.
+				'.attr("data-fancybox", '.json_encode($params->id).')'.
+				'.fancybox(jQuery.extend({'.
+					'caption: function(instance,item) {'.
+						'return jQuery(this).data("summary") || "";'.
+					'},'.
+					'afterShow: function(instance,current) {'.
+						'var src = current.opts.$orig.data("download");'.
+						'if (src)'.
+							'jQuery("[data-fancybox-download]").attr("href",src);'.
+					'}'.
+				'},'.json_encode($js_params, JSON_FORCE_OBJECT).'));';
+		$instance->addOnReadyScript($script);
+	}
+}

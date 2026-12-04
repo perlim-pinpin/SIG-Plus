@@ -1,0 +1,1927 @@
+<?php
+/**
+* @file
+* @brief    sigplus Image Gallery Plus global and local parameters
+* @author   Levente Hunyadi
+* @version  1.8.1
+* @copyright (C) 2009-2026 Levente Hunyadi (original work); (C) 2026 perlimpinpin.fr (Joomla 5/6 modernisation)
+* @license   GNU General Public License version 3 or later; see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
+* @see      https://hunyadi.info.hu/sigplus
+*/
+
+/*
+* sigplus Image Gallery Plus plug-in for Joomla
+* Copyright 2009-2026 Levente Hunyadi
+*
+* sigplus is free software: you can redistribute it and/or modify
+* it under the terms of the GNU General Public License as published by
+* the Free Software Foundation, either version 3 of the License, or
+* (at your option) any later version.
+*
+* sigplus is distributed in the hope that it will be useful,
+* but WITHOUT ANY WARRANTY; without even the implied warranty of
+* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+* GNU General Public License for more details.
+*
+* You should have received a copy of the GNU General Public License
+* along with this program.  If not, see <https://www.gnu.org/licenses/>.
+*/
+
+declare(strict_types=1);
+
+// no direct access
+defined( '_JEXEC' ) or die( 'Restricted access' );
+
+require_once dirname(__FILE__).DIRECTORY_SEPARATOR.'filesystem.php';
+require_once dirname(__FILE__).DIRECTORY_SEPARATOR.'useragent.php';
+require_once dirname(__FILE__).DIRECTORY_SEPARATOR.'database.php';
+
+use Joomla\CMS\Factory;
+use Joomla\CMS\Uri\Uri;
+
+define('SIGPLUS_RETINA_SCALE', 2);  // default scale factor for preview images targeting retina displays
+
+define('SIGPLUS_SORT_LABELS', 1);
+
+// sort criterion override modes
+define('SIGPLUS_SORT_FILENAME', 2);            // sort based on file name ignoring order in labels file
+define('SIGPLUS_SORT_MTIME', 4);               // sort based on last modified time ignoring order in labels file
+define('SIGPLUS_SORT_FILESIZE', 8);            // sort based on file size ignoring order in labels file
+define('SIGPLUS_SORT_RANDOM', 128);            // random order
+
+define('SIGPLUS_SORT_LABELS_OR_FILENAME', SIGPLUS_SORT_LABELS | SIGPLUS_SORT_FILENAME);  // sort based on labels file with fallback to file name
+define('SIGPLUS_SORT_LABELS_OR_MTIME', SIGPLUS_SORT_LABELS | SIGPLUS_SORT_MTIME);        // sort based on labels file with fallback to last modified time
+define('SIGPLUS_SORT_LABELS_OR_FILESIZE', SIGPLUS_SORT_LABELS | SIGPLUS_SORT_FILESIZE);  // sort based on labels file with fallback to file size
+define('SIGPLUS_SORT_LABELS_OR_RANDOM', SIGPLUS_SORT_LABELS | SIGPLUS_SORT_RANDOM);      // sort based on labels file with fallback to random order
+
+// sort order
+define('SIGPLUS_SORT_ASCENDING', 0);
+define('SIGPLUS_SORT_DESCENDING', 1);
+
+class SigPlusNovoColors {
+	/**
+	* Maps color names to color codes.
+	* @var ?array<string,int>
+	*/
+	private static $colors;
+
+	public static function translate(string $value): ?string {
+		if (!isset(self::$colors)) {
+			$colors = array(
+				'AliceBlue'=>0xF0F8FF,
+				'AntiqueWhite'=>0xFAEBD7,
+				'Aqua'=>0x00FFFF,
+				'Aquamarine'=>0x7FFFD4,
+				'Azure'=>0xF0FFFF,
+				'Beige'=>0xF5F5DC,
+				'Bisque'=>0xFFE4C4,
+				'Black'=>0x000000,
+				'BlanchedAlmond'=>0xFFEBCD,
+				'Blue'=>0x0000FF,
+				'BlueViolet'=>0x8A2BE2,
+				'Brown'=>0xA52A2A,
+				'BurlyWood'=>0xDEB887,
+				'CadetBlue'=>0x5F9EA0,
+				'Chartreuse'=>0x7FFF00,
+				'Chocolate'=>0xD2691E,
+				'Coral'=>0xFF7F50,
+				'CornflowerBlue'=>0x6495ED,
+				'Cornsilk'=>0xFFF8DC,
+				'Crimson'=>0xDC143C,
+				'Cyan'=>0x00FFFF,
+				'DarkBlue'=>0x00008B,
+				'DarkCyan'=>0x008B8B,
+				'DarkGoldenRod'=>0xB8860B,
+				'DarkGray'=>0xA9A9A9,
+				'DarkGrey'=>0xA9A9A9,
+				'DarkGreen'=>0x006400,
+				'DarkKhaki'=>0xBDB76B,
+				'DarkMagenta'=>0x8B008B,
+				'DarkOliveGreen'=>0x556B2F,
+				'Darkorange'=>0xFF8C00,
+				'DarkOrchid'=>0x9932CC,
+				'DarkRed'=>0x8B0000,
+				'DarkSalmon'=>0xE9967A,
+				'DarkSeaGreen'=>0x8FBC8F,
+				'DarkSlateBlue'=>0x483D8B,
+				'DarkSlateGray'=>0x2F4F4F,
+				'DarkSlateGrey'=>0x2F4F4F,
+				'DarkTurquoise'=>0x00CED1,
+				'DarkViolet'=>0x9400D3,
+				'DeepPink'=>0xFF1493,
+				'DeepSkyBlue'=>0x00BFFF,
+				'DimGray'=>0x696969,
+				'DimGrey'=>0x696969,
+				'DodgerBlue'=>0x1E90FF,
+				'FireBrick'=>0xB22222,
+				'FloralWhite'=>0xFFFAF0,
+				'ForestGreen'=>0x228B22,
+				'Fuchsia'=>0xFF00FF,
+				'Gainsboro'=>0xDCDCDC,
+				'GhostWhite'=>0xF8F8FF,
+				'Gold'=>0xFFD700,
+				'GoldenRod'=>0xDAA520,
+				'Gray'=>0x808080,
+				'Grey'=>0x808080,
+				'Green'=>0x008000,
+				'GreenYellow'=>0xADFF2F,
+				'HoneyDew'=>0xF0FFF0,
+				'HotPink'=>0xFF69B4,
+				'IndianRed'=>0xCD5C5C,
+				'Indigo'=>0x4B0082,
+				'Ivory'=>0xFFFFF0,
+				'Khaki'=>0xF0E68C,
+				'Lavender'=>0xE6E6FA,
+				'LavenderBlush'=>0xFFF0F5,
+				'LawnGreen'=>0x7CFC00,
+				'LemonChiffon'=>0xFFFACD,
+				'LightBlue'=>0xADD8E6,
+				'LightCoral'=>0xF08080,
+				'LightCyan'=>0xE0FFFF,
+				'LightGoldenRodYellow'=>0xFAFAD2,
+				'LightGray'=>0xD3D3D3,
+				'LightGrey'=>0xD3D3D3,
+				'LightGreen'=>0x90EE90,
+				'LightPink'=>0xFFB6C1,
+				'LightSalmon'=>0xFFA07A,
+				'LightSeaGreen'=>0x20B2AA,
+				'LightSkyBlue'=>0x87CEFA,
+				'LightSlateGray'=>0x778899,
+				'LightSlateGrey'=>0x778899,
+				'LightSteelBlue'=>0xB0C4DE,
+				'LightYellow'=>0xFFFFE0,
+				'Lime'=>0x00FF00,
+				'LimeGreen'=>0x32CD32,
+				'Linen'=>0xFAF0E6,
+				'Magenta'=>0xFF00FF,
+				'Maroon'=>0x800000,
+				'MediumAquaMarine'=>0x66CDAA,
+				'MediumBlue'=>0x0000CD,
+				'MediumOrchid'=>0xBA55D3,
+				'MediumPurple'=>0x9370D8,
+				'MediumSeaGreen'=>0x3CB371,
+				'MediumSlateBlue'=>0x7B68EE,
+				'MediumSpringGreen'=>0x00FA9A,
+				'MediumTurquoise'=>0x48D1CC,
+				'MediumVioletRed'=>0xC71585,
+				'MidnightBlue'=>0x191970,
+				'MintCream'=>0xF5FFFA,
+				'MistyRose'=>0xFFE4E1,
+				'Moccasin'=>0xFFE4B5,
+				'NavajoWhite'=>0xFFDEAD,
+				'Navy'=>0x000080,
+				'OldLace'=>0xFDF5E6,
+				'Olive'=>0x808000,
+				'OliveDrab'=>0x6B8E23,
+				'Orange'=>0xFFA500,
+				'OrangeRed'=>0xFF4500,
+				'Orchid'=>0xDA70D6,
+				'PaleGoldenRod'=>0xEEE8AA,
+				'PaleGreen'=>0x98FB98,
+				'PaleTurquoise'=>0xAFEEEE,
+				'PaleVioletRed'=>0xD87093,
+				'PapayaWhip'=>0xFFEFD5,
+				'PeachPuff'=>0xFFDAB9,
+				'Peru'=>0xCD853F,
+				'Pink'=>0xFFC0CB,
+				'Plum'=>0xDDA0DD,
+				'PowderBlue'=>0xB0E0E6,
+				'Purple'=>0x800080,
+				'Red'=>0xFF0000,
+				'RosyBrown'=>0xBC8F8F,
+				'RoyalBlue'=>0x4169E1,
+				'SaddleBrown'=>0x8B4513,
+				'Salmon'=>0xFA8072,
+				'SandyBrown'=>0xF4A460,
+				'SeaGreen'=>0x2E8B57,
+				'SeaShell'=>0xFFF5EE,
+				'Sienna'=>0xA0522D,
+				'Silver'=>0xC0C0C0,
+				'SkyBlue'=>0x87CEEB,
+				'SlateBlue'=>0x6A5ACD,
+				'SlateGray'=>0x708090,
+				'SlateGrey'=>0x708090,
+				'Snow'=>0xFFFAFA,
+				'SpringGreen'=>0x00FF7F,
+				'SteelBlue'=>0x4682B4,
+				'Tan'=>0xD2B48C,
+				'Teal'=>0x008080,
+				'Thistle'=>0xD8BFD8,
+				'Tomato'=>0xFF6347,
+				'Turquoise'=>0x40E0D0,
+				'Violet'=>0xEE82EE,
+				'Wheat'=>0xF5DEB3,
+				'White'=>0xFFFFFF,
+				'WhiteSmoke'=>0xF5F5F5,
+				'Yellow'=>0xFFFF00,
+				'YellowGreen'=>0x9ACD32
+			);
+			self::$colors = array_merge($colors, array_combine(array_map('strtolower', array_keys($colors)), array_values($colors)));
+		}
+
+		if (isset(self::$colors[$value])) {
+			return sprintf('#%06x', self::$colors[$value]);  // translate color name to color code
+		} else {
+			return null;
+		}
+	}
+}
+
+class SigPlusNovoFilter {
+	/**
+	* Relationship between items.
+	*  @var string
+	*/
+	public $rel;
+	/**
+	* An array of items to combine.
+	* @var array<int,string|SigPlusNovoFilter>
+	*/
+	public $items;
+
+	public function __construct(string $rel = 'and') {
+		$this->rel = $rel;
+		$this->items = array();
+	}
+
+	public function is_empty(): bool {
+		return empty($this->items);
+	}
+}
+
+class SigPlusNovoFolderParameters {
+	/** @var int */
+	public $id = 0;
+	/** @var ?string */
+	public $time;
+	/** @var ?string */
+	public $entity_tag;
+}
+
+abstract class SigPlusNovoCachingParameters {
+	/**
+	* The name prefix for generated images.
+	* @return string A string that looks like "120x60" or "90s90".
+	*/
+	public abstract function getNamingPrefix(): ?string;
+
+	/**
+	* A unique filename for a generated image avoiding name conflicts.
+	* Absolute paths are converted into relative paths so that a site backup restored on another system preserves hashes.
+	* @param string $image_ref Absolute path or URL to an image file.
+	* @param string $base A base directory w.r.t. which absolute paths are converted to a relative path.
+	*/
+	public abstract function getHash(string $image_ref, string $base): string;
+
+	/** @return array{string,string} */
+	protected function getImageHashBase(string $image_ref, string $base): array {
+		if (is_url_http($image_ref)) {
+			$url_path = parse_url($image_ref, PHP_URL_PATH);
+			$image_path = is_string($url_path) ? $url_path : $image_ref;
+			$image_hash_base = $image_ref;
+		} elseif (strpos($image_ref, JPATH_ROOT.DIRECTORY_SEPARATOR) === 0) {  // file is inside Joomla root folder
+			$image_path = $image_ref;
+			$image_hash_base = '@root/'.str_replace(DIRECTORY_SEPARATOR, '/', substr($image_ref, strlen(JPATH_ROOT.DIRECTORY_SEPARATOR)));
+		} elseif (is_absolute_path($base) && strpos($image_ref, $base.DIRECTORY_SEPARATOR) === 0) {
+			$image_path = $image_ref;
+			$image_hash_base = '@base/'.str_replace(DIRECTORY_SEPARATOR, '/', substr($image_ref, strlen($base.DIRECTORY_SEPARATOR)));
+		} else {
+			$image_path = $image_ref;
+			$image_hash_base = str_replace(DIRECTORY_SEPARATOR, '/', $image_ref);
+		}
+		return array($image_path, $image_hash_base);
+	}
+}
+
+
+class SigPlusNovoImageParameters extends SigPlusNovoCachingParameters {
+	/**
+	* Width of preview/thumbnail image (px).
+	* @var ?int<1,max>
+	*/
+	public $width = 100;
+	/**
+	* Height of preview/thumbnail image (px).
+	* @var ?int<1,max>
+	*/
+	public $height = 100;
+	/**
+	* Whether the original images was cropped when the preview/thumbnail was generated.
+	* @var bool
+	*/
+	public $crop = true;
+	/**
+	* JPEG quality measure.
+	* @var int<0,100>
+	*/
+	public $quality = 85;
+
+	public function getNamingPrefix(): ?string {
+		if ($this->width === null || $this->height === null) {
+			return null;
+		}
+		if ($this->crop) {
+			$fit_code = 'x';  // center and crop
+		} else {
+			$fit_code = 's';  // scale to dimensions
+		}
+		return $this->width.$fit_code.$this->height;
+	}
+
+	public function getHash(string $image_ref, string $base): string {
+		list($image_path, $image_hash_base) = $this->getImageHashBase($image_ref, $base);
+
+		$extension = pathinfo($image_path, PATHINFO_EXTENSION);
+		if ($extension) {
+			$extension = '.'.$extension;
+		}
+
+		switch ($extension) {
+			case '.jpg': case '.jpeg': case '.JPG': case '.JPEG':
+				$quality = '@'.$this->quality; break;
+			default:
+				$quality = '';
+		}
+
+		$hash_base = 'sigplus_'.$this->getNamingPrefix().$quality.'_'.$image_hash_base;
+		return md5($hash_base).$extension;
+	}
+}
+
+class SigPlusNovoPreviewParameters extends SigPlusNovoImageParameters {
+	public function __construct(?SigPlusNovoGalleryParameters $params = null) {
+		if ($params) {
+			$this->width = $params->preview_width;
+			$this->height = $params->preview_height;
+			$this->crop = $params->preview_crop;
+			$this->quality = $params->quality;
+		}
+	}
+}
+
+class SigPlusNovoThumbParameters extends SigPlusNovoImageParameters {
+	public function __construct(?SigPlusNovoGalleryParameters $params = null) {
+		if ($params) {
+			$this->width = $params->thumb_width;
+			$this->height = $params->thumb_height;
+			$this->crop = $params->thumb_crop;
+			$this->quality = $params->quality;
+		}
+	}
+}
+
+class SigPlusNovoWatermarkParameters extends SigPlusNovoCachingParameters {
+	/**
+	* JPEG quality measure.
+	* @var int<0,100>
+	*/
+	public $quality = 85;
+	/**
+	* Horizontal offset.
+	* @var int<0,max>
+	*/
+	public $x = 0;
+	/**
+	* Vertical offset.
+	* @var int<0,max>
+	*/
+	public $y = 0;
+	/**
+	* Image position.
+	* @var null|'n'|'ne'|'e'|'se'|'s'|'sw'|'w'|'nw'|'c'
+	*/
+	public $position = null;
+
+	public function __construct(?SigPlusNovoGalleryParameters $params = null) {
+		if ($params) {
+			$this->quality = $params->quality;
+			$this->x = $params->watermark_x;
+			$this->y = $params->watermark_y;
+			$this->position = $params->watermark_position;
+		}
+	}
+
+	public function getNamingPrefix(): ?string {
+		return null;
+	}
+
+	public function getHash(string $image_ref, string $base): string {
+		list($image_path, $image_hash_base) = $this->getImageHashBase($image_ref, $base);
+
+		$extension = pathinfo($image_path, PATHINFO_EXTENSION);
+		if ($extension) {
+			$extension = '.'.$extension;
+		}
+
+		switch ($extension) {
+			case '.jpg': case '.jpeg': case '.JPG': case '.JPEG':
+				$quality = '@'.$this->quality; break;
+			default:
+				$quality = '';
+		}
+
+		if ($this->position !== null) {
+			$position = '#'.$this->x.$this->position.$this->y;
+		} else {
+			$position = '';
+		}
+
+		$hash_base = 'sigplus_'.$this->getNamingPrefix().$quality.$position.'_'.$image_hash_base;
+		return md5($hash_base).$extension;
+	}
+}
+
+/**
+* Base class for configuration objects.
+*/
+class SigPlusNovoConfigurationBase {
+	/** Settings override, provided as a string of key=value pairs.
+	* @var ?string */
+	public $settings = null;
+
+	/**
+	* Set parameters from a Registry or a JSON object (typically synthesized from a JSON string).
+	* @param ?object $params
+	*/
+	public function setParameters(?object $params): bool {
+		if (isset($params)) {
+			if ($params instanceof stdClass) {
+				foreach (get_object_vars($this) as $name => $value) {  // enumerate properties in class
+					if (isset($params->$name)) {
+						$this->setValue($name, $params->$name);
+					}
+				}
+			} elseif ($params instanceof Joomla\Registry\Registry) {
+				foreach (get_object_vars($this) as $name => $value) {  // enumerate properties in class
+					$param_value = $params->get($name);
+					if (isset($param_value)) {
+						$this->setValue($name, $param_value);
+					}
+				}
+			}
+			$this->validate();
+			return true;
+		} else {
+			return false;
+		}
+	}
+
+	/**
+	* @param mixed $value
+	*/
+	private function setValue(string $key, $value): void {
+		// skip setting parameters with empty value (such parameters will retain their current state)
+		if ($value !== false && !is_null($value) && $value !== '' && (!is_string($value) || !ctype_space($value))) {
+			$this->$key = $value;
+		}
+	}
+
+	/**
+	* Return the natural typed representation of a value, guessing at its type.
+	* @param mixed $value The value to be converted to its natural type.
+	* @return bool|int|float|string|null
+	*/
+	private static function getValue($value) {
+		if (is_bool($value) || is_int($value) || is_float($value)) {
+			return $value;
+		} elseif (is_string($value)) {
+			if (ctype_digit($value)) {  // digits only, treat as integer
+				return (int) $value;
+			} elseif (is_numeric($value)) {  // can represent a number, treat as floating-point
+				return (float) $value;
+			}
+			switch ($value) {  // check for boolean-like strings
+				case 'true':
+				case 'on':
+				case 'yes':
+				case '1':
+					return true;
+				case 'false':
+				case 'off':
+				case 'no':
+				case '0':
+					return false;
+				default:
+					return $value;  // a plain string
+			}
+		}
+		return null;
+	}
+
+	/**
+	* Set parameters based on an associative array where the keys are parameter names.
+	* @param array<string,mixed> $params Associative array of parameter names and values.
+	* @param bool $exact Whether to use the exact value or attempt to guess its type.
+	*/
+	public function setArray(array $params, bool $exact = true): void {
+		foreach ($params as $key => $value) {
+			$key = str_replace('-', '_', $key);  // PHP identifiers do not allow hyphens
+			$exact_value = $exact ? $value : self::getValue($value);
+			if (property_exists($this, $key)) {
+				$this->setValue($key, $exact_value);
+			} elseif (strpos($key, ':') !== false) {  // contains special instruction for pop-up window or rotator engine
+				list($engine, $key) = explode(':', $key, 2);
+				$property = $engine.'_params';  // e.g. 'mobile_params', 'lightbox_params', 'rotator_params' or 'caption_params'
+				if (property_exists($this, $property) && is_array($this->{$property})) {
+					$this->{$property}[$key] = $exact_value;
+				}
+			}
+		}
+		$this->validate();
+	}
+
+	/**
+	* Set parameters based on a string with whitespace-delimited list of "key=value" pairs.
+	*/
+	public function setString(string $param_string): void {
+		$params = self::string_to_array($param_string);
+		if ($params !== false) {
+			$this->setArray($params, false);
+		}
+	}
+
+	/**
+	* Converts a string containing key-value pairs into an associative array.
+	* @param string $string The string to split into key-value pairs.
+	* @param string $separator The optional string that separates the key from the value.
+	* @param string $quote_chars Quote characters for values that contain special characters.
+	* @return array<string,string>|false An associative array that maps keys to values.
+	*/
+	public static function string_to_array(string $string, string $separator = '=', string $quote_chars = '\'\"|') {
+		$separator = preg_quote($separator, '#');
+
+		$value_patterns = array();
+		for ($i = 0; $i < strlen($quote_chars); $i++) {
+			$quote_char = preg_quote($quote_chars[$i], '#');  // escape characters with special meaning to regex
+			$value_patterns[] = $quote_char.'[^'.$quote_char.']*'.$quote_char;
+		}
+
+		$regular_char = '[A-Za-z0-9:._/-]';
+		$name_pattern = '([A-Za-z_]'.$regular_char.'*)';  // html attribute name
+		$value_patterns[] = '-?[0-9]+(?:[.][0-9]+)?';
+		$value_patterns[] = $regular_char.'+';
+		$value_pattern = '('.implode('|',$value_patterns).')';
+		$pattern = '#(?<=\s|^)'.$name_pattern.$separator.$value_pattern.'(?=\s|$)#';
+
+		$array = array();
+		$matches = array();
+		$result = preg_match_all($pattern, $string, $matches, PREG_SET_ORDER);
+		if (!$result) {
+			return false;
+		}
+		foreach ($matches as $match) {
+			$name = $match[1];
+			$value = trim($match[2], $quote_chars);
+			$array[$name] = $value;
+		}
+		return $array;
+	}
+
+	/**
+	* Casts a value to a true or false value.
+	* @param mixed $value
+	*/
+	protected static function as_boolean($value): bool {
+		if (is_string($value)) {
+			switch ($value) {
+				case 'true':
+				case 'on':
+				case 'yes':
+				case '1':
+					return true;
+				case 'false':
+				case 'off':
+				case 'no':
+				case '0':
+					return false;
+			}
+			return false;
+		} else {
+			return (bool) $value;
+		}
+	}
+
+	/**
+	* Selects a value from a set of values, or returns `null` if it is not in the set.
+	* @template T of int|string
+	* @param mixed $value Value to check against the list.
+	* @param array<T> $list Non-empty array of allowed values.
+	* @return ?T
+	*/
+	protected static function as_one_of($value, array $list) {
+		$key = array_search($value, $list);
+		if ($key !== false) {
+			return $list[$key];  // equal but not necessarily identical to $value
+		} else {
+			return null;
+		}
+	}
+
+	/**
+	* Forces a value to one of the specified set of values.
+	* @template T of int|string
+	* @param mixed $value Value to check against the list.
+	* @param array<T> $list Non-empty array of allowed values.
+	* @param T|null $default Default value to return if value is not in list. Defaults to first element in the list.
+	* @return T
+	*/
+	protected static function as_required_one_of($value, array $list, $default = null) {
+		if (!isset($default)) {
+			$default = $list[0];
+		}
+		$key = array_search($value, $list);
+		if ($key !== false) {
+			return $list[$key];  // equal but not necessarily identical to $value
+		} else {
+			return $default;
+		}
+	}
+
+	/**
+	* Casts a value to a nonnegative integer.
+	* @param mixed $value A value to check.
+	* @param int<0,max> $default Default value to return if the value is not a nonnegative integer.
+	* @return ?int<0,max> A nonnegative integer or `null` if the value is missing.
+	*/
+	protected static function as_nonnegative_integer($value, int $default = 0): ?int {
+		if ($value === null || $value === false || $value === '') {
+			return null;
+		} elseif (is_scalar($value)) {
+			$value = (int) $value;
+			if ($value < 0) {
+				$value = $default;
+			}
+			return $value;
+		} else {
+			return null;
+		}
+	}
+
+	/**
+	* Forces a value to a nonnegative integer.
+	* @param mixed $value A value to check.
+	* @param int<0,max> $default Default value to return if the value is missing or is not a nonnegative integer.
+	* @return int<0,max> A nonnegative integer.
+	*/
+	protected static function as_required_nonnegative_integer($value, int $default = 0): int {
+		if ($value === null || $value === false || $value === '') {
+			return $default;
+		} elseif (is_scalar($value)) {
+			$value = (int) $value;
+			if ($value < 0) {
+				$value = $default;
+			}
+			return $value;
+		} else {
+			return $default;
+		}
+	}
+
+	/**
+	* Casts a value to a positive integer.
+	* @param mixed $value A value to check.
+	* @param int<1,max> $default Default value to return if the value is not a positive integer.
+	* @return ?int<1,max> A positive integer or `null` if the value is missing.
+	*/
+	protected static function as_positive_integer($value, int $default = 1): ?int {
+		if ($value === null || $value === false || $value === '') {
+			return null;
+		} elseif (is_scalar($value)) {
+			$value = (int) $value;
+			if ($value == 0) {
+				return null;
+			} elseif ($value < 0) {
+				return $default;
+			} else {
+				return $value;
+			}
+		} else {
+			return null;
+		}
+	}
+
+	/**
+	* Forces a value to a positive integer.
+	* @param mixed $value A value to check.
+	* @param int<1,max> $default Default value to return if the value is missing or is not a positive integer.
+	* @return int<1,max> A positive integer.
+	*/
+	protected static function as_required_positive_integer($value, int $default = 1): int {
+		if ($value === null || $value === false || $value === '') {
+			return $default;
+		} elseif (is_scalar($value)) {
+			$value = (int) $value;
+			if ($value <= 0) {
+				return $default;
+			} else {
+				return $value;
+			}
+		} else {
+			return $default;
+		}
+	}
+
+	/**
+	* Casts a value to a percentage value.
+	* @param mixed $value
+	* @return int<0,100> A percentage value.
+	*/
+	protected static function as_percentage($value): int {
+		if (!is_scalar($value)) {
+			return 0;
+		}
+		$value = (int) $value;
+		if ($value < 0) {
+			$value = 0;
+		}
+		if ($value > 100) {
+			$value = 100;
+		}
+		return $value;
+	}
+
+	/**
+	* Casts a value to a CSS hexadecimal color specification.
+	* @param mixed $value
+	* @return ?string
+	*/
+	protected static function as_color($value): ?string {
+		if (!isset($value) || $value === false) {
+			return null;
+		} elseif (is_string($value)) {
+			if (preg_match('/^#?([0-9A-Fa-f]{6}|[0-9A-Fa-f]{3})$/', $value)) {  // a hexadecimal color code
+				return '#'.ltrim($value, '#');
+			} else {  //  a color name
+				return SigPlusNovoColors::translate($value);
+			}
+		} elseif (is_int($value)) {
+			return sprintf('#%06x', $value);  // convert integer into hexadecimal digits
+		} else {
+			return "transparent";
+		}
+	}
+
+	/**
+	* Casts a value to a CSS dimension measure with a unit.
+	* @param mixed $value
+	* @return ?string
+	*/
+	protected static function as_css_measure($value): ?string {
+		if (!isset($value) || $value === false) {
+			return null;
+		} elseif (is_numeric($value)) {
+			return $value.'px';
+		} elseif (is_string($value) && preg_match('#^(?:(?:(?:0|[1-9][0-9]*)(?:[.][0-9]+)?(?:%|in|[cm]m|e[mx]|p[tcx])|0)\\b\\s*){1,4}$#', $value)) {  // "1px" or "1px 2em" or "1px 2em 3pt" or "1px 2em 3pt 4cm" or "1px 0 0 4cm"
+			return $value;
+		} else {
+			return "0";
+		}
+	}
+
+	/**
+	* Converts bulletin board code into HTML markup code.
+	* @param mixed $value
+	*/
+	protected static function as_bbcode($value): ?string {
+		if (!is_scalar($value)) {
+			return null;
+		}
+		$value = (string) $value;
+		$value = preg_replace('#\[url\](.+?)\[/url\]#S', '<a href="$1">$1</a>', $value);
+		if (empty($value)) {
+			return $value;
+		}
+		$value = preg_replace('#\[url=(.+?)\](.+?)\[/url\]#S', '<a href="$1">$2</a>', $value);
+		if (empty($value)) {
+			return $value;
+		}
+		$value = str_replace(
+			array("\r\n","\r","\n",'[b]','[/b]','[i]','[/i]','[u]','[/u]','[s]','[/s]','[sub]','[/sub]','[sup]','[/sup]'),
+			array('<br/>','<br/>','<br/>','<b>','</b>','<i>','</i>','<u>','</u>','<strike>','</strike>','<sub>','</sub>','<sup>','</sup>'),
+			$value
+		);
+		return $value;
+	}
+
+	/**
+	* @param mixed $value
+	* @return ?int
+	*/
+	protected static function as_accesslevel($value): ?int {  // spellchecker: disable-line
+		if (empty($value)) {
+			return null;
+		} elseif (is_int($value) || is_float($value) || is_numeric($value)) {  // numeric access level
+			return (int)$value;
+		} elseif (is_string($value)) {  // access level as string
+			if (version_compare(JVERSION, '4.0') >= 0) {
+				/** @var Joomla\Database\DatabaseInterface */
+				$db = Factory::getContainer()->get(Joomla\Database\DatabaseInterface::class);
+			} else {
+				/** @var Joomla\Database\DatabaseInterface */
+				$db = Factory::getDBO();
+			}
+			$query = $db->getQuery(true);
+			$query->select('a.id');
+			$query->from('#__viewlevels AS a');  // spellchecker: disable-line
+			$query->where('a.title = '.$db->quote($value));
+			$db->setQuery($query);
+			/** @var ?int */
+			$result = $db->loadResult();
+			if (SigPlusNovoDatabaseTypes::check()) {
+				$result = SigPlusNovoDatabaseTypes::integer($result);
+			}
+			return $result;
+		} else {
+			return null;
+		}
+	}
+
+	/**
+	* Converts the given expression into a filter object.
+	* @param SigPlusNovoFilter|string|null $expression
+	* @return SigPlusNovoFilter A filter object.
+	*/
+	protected static function as_filter($expression): SigPlusNovoFilter {
+		if ($expression instanceof SigPlusNovoFilter) {
+			return $expression;
+		} elseif (is_string($expression)) {
+			$filter = new SigPlusNovoFilter('or');
+			$disjunction = explode(';', $expression);  // a;b;c --> a or b or c
+			foreach ($disjunction as $sub_expression) {
+				$sub_filter = new SigPlusNovoFilter('and');
+				$sub_filter->items = explode(',', $sub_expression);  // a,b,c --> a and b and c
+				$filter->items[] = $sub_filter;
+			}
+			return $filter;
+		} else {
+			return new SigPlusNovoFilter('and');  // empty filter
+		}
+	}
+
+	public function validate(): void {
+		// apply in-place override for configuration settings
+		if (!empty($this->settings)) {
+			$settings = $this->settings;
+			$this->settings = null;
+			$this->setString($settings);
+		}
+	}
+}
+
+/**
+* System-wide image gallery generation configuration parameters.
+*/
+class SigPlusNovoServiceParameters extends SigPlusNovoConfigurationBase {
+	/**
+	* Whether to support multilingual labeling.
+	* @var bool
+	*/
+	public $multilingual = false;
+	/**
+	* Base directory for images.
+	* @var string
+	*/
+	public $base_folder = 'images';
+	/**
+	* Base URL the directory for images corresponds to.
+	* @var ?string
+	* */
+	public $base_url = null;
+	/**
+	* Subdirectory for thumbnail images.
+	* @var string
+	*/
+	public $folder_thumb = 'thumb';
+	/**
+	* Subdirectory for preview images.
+	* @var string
+	*/
+	public $folder_preview = 'preview';
+	/**
+	* Subdirectory for full-size images.
+	* @var string|false
+	*/
+	public $folder_fullsize = false;
+	/**
+	* Subdirectory for watermarked images.
+	* @var string
+	*/
+	public $folder_watermarked = 'watermarked';
+	/**
+	* Subdirectory for external script files.
+	* @var string
+	*/
+	public $folder_script = 'script';
+	/**
+	* Whether to use Joomla cache folder, the Joomla media folder or the image source folder for storing generated images.
+	* @var 'cache'|'media'|'source'
+	*/
+	public $cache_image = 'cache';
+	/**
+	* Whether to use Joomla cache folder for storing temporary generated content.
+	* @var bool
+	*/
+	public $cache_content = true;
+	/**
+	* Metadata to extract from image files.
+	* @var 'default'|'all'|'iptc'|'minimal'|'exif'|'none'
+	*/
+	public $metadata_filter = 'default';
+	/**
+	* Image processing library to use.
+	* @var 'default'|'none'|'gd'|'gmagick'|'imagick'
+	*/
+	public $library_image = 'default';
+	/**
+	* Whether to use uncompressed versions of lightbox and rotator engine scripts.
+	* @var bool
+	*/
+	public $debug_client = false;
+	/**
+	* Whether to print verbose status messages of actions performed on the server.
+	* @var 'default'|'none'|'laconic'|'verbose'
+	*/
+	public $debug_server = 'default';
+	/**
+	* Whether database tables are flushed (truncated) when extension configuration is saved.
+	* @var bool
+	*/
+	public $clean_database = false;
+
+	public function validate(): void {
+		parent::validate();
+
+		$this->multilingual = (bool) $this->multilingual;
+		$this->cache_image = (string) $this->cache_image;
+		switch ($this->cache_image) {
+			case 'cache':
+			case 'media':
+			case 'source':
+				break;
+			case '0':
+				$this->cache_image = 'source';
+				break;
+			case '1':
+			default:
+				$this->cache_image = 'cache';
+				break;
+		}
+
+		$this->cache_content = (bool) $this->cache_content;
+		$this->metadata_filter = self::as_required_one_of($this->metadata_filter, array('default','all','iptc','minimal','exif','none'));
+		switch ($this->library_image) {
+			case 'gd':
+				if (!is_gd_supported()) {
+					$this->library_image = 'none';
+				}
+				break;
+			case 'imagick':
+				if (!is_imagick_supported()) {
+					$this->library_image = 'none';
+				}
+				break;
+			default:
+				if (is_gd_supported()) {
+					$this->library_image = 'gd';
+				} elseif (is_imagick_supported()) {
+					$this->library_image = 'imagick';
+				} elseif (is_gmagick_supported()) {
+					$this->library_image = 'gmagick';
+				} else {
+					$this->library_image = 'none';
+				}
+		}
+		$this->debug_client = self::as_boolean($this->debug_client);
+		$this->debug_server = self::as_required_one_of($this->debug_server, array('default','none','laconic','verbose'));
+		$this->clean_database = self::as_boolean($this->clean_database);
+		$this->checkFolders();
+	}
+
+	private function checkFolders(): void {
+		// determine if image base folder is absolute or relative
+		if (preg_match('#^(?:[a-zA-Z]+:)?[/\\\\]#', $this->base_folder)) {  // an absolute path, which starts with a leading slash (UNIX) or a drive letter designation and a backslash (Windows)
+			$folder = rtrim(str_replace('/', DIRECTORY_SEPARATOR, $this->base_folder), DIRECTORY_SEPARATOR);  // remove leading and trailing slashes
+			$path = $folder;
+		} else {  // a path relative to the Joomla root
+			$folder = rtrim(str_replace('/', DIRECTORY_SEPARATOR, $this->base_folder), DIRECTORY_SEPARATOR);  // remove leading and trailing slashes
+			$path = JPATH_ROOT.DIRECTORY_SEPARATOR.$folder;
+		}
+
+		// verify validity of path
+		$path = realpath($path);
+		if ($path === false) {
+			throw new SigPlusNovoBaseFolderException($this->base_folder);
+		}
+		$this->base_folder = $path;
+
+		// deduce base URL from base folder if not set
+		$base_url = !empty($this->base_url) ? $this->base_url : null;
+		if (!isset($base_url) && strpos($path, JPATH_ROOT.DIRECTORY_SEPARATOR) === 0) {  // starts with Joomla root folder
+			$base_url = Uri::base(true).str_replace(DIRECTORY_SEPARATOR, '/', substr($path, strlen(JPATH_ROOT)));  // build path relative to Joomla root
+		}
+
+		// verify presence of base URL
+		if (!isset($base_url)) {
+			throw new SigPlusNovoBaseURLException();
+		}
+
+		// trim excess trailing slash
+		$this->base_url = rtrim($base_url, '/');
+
+		// thumbnail folder (either inside image folder or cache folder)
+		if (!is_filename($this->folder_thumb)) {
+			throw new SigPlusNovoInvalidFolderException($this->folder_thumb, 'SIGPLUS_IMAGETYPE_THUMB');
+		}
+
+		// preview image folder (either inside image folder or cache folder)
+		if (!is_filename($this->folder_preview)) {
+			throw new SigPlusNovoInvalidFolderException($this->folder_preview, 'SIGPLUS_IMAGETYPE_PREVIEW');
+		}
+
+		// full size image folder
+		if ($this->folder_fullsize) {
+			if (!is_filename($this->folder_fullsize)) {
+				throw new SigPlusNovoInvalidFolderException($this->folder_fullsize, 'SIGPLUS_IMAGETYPE_FULLSIZE');
+			}
+		} else {  // no folder available for high-resolution images
+			$this->folder_fullsize = false;
+		}
+
+		// watermarked image folder (either inside image folder or cache folder)
+		if (!is_filename($this->folder_watermarked)) {
+			throw new SigPlusNovoInvalidFolderException($this->folder_watermarked, 'SIGPLUS_IMAGETYPE_WATERMARKED');
+		}
+
+		// check that generated images folders are all different
+		$folder_counts = array_count_values(
+			array_filter(
+				array(
+					$this->folder_thumb,
+					$this->folder_preview,
+					$this->folder_fullsize,
+					$this->folder_watermarked
+				)
+			)
+		);
+		foreach ($folder_counts as $folder => $count) {
+			if ($count > 1) {
+				throw new SigPlusNovoFolderConflictException($folder);
+			}
+		}
+	}
+}
+
+/**
+* Parameter values for images galleries.
+*
+* Parameters have a priority which is enforced with a stack mechanism. Settings with higher
+* priority (near top of stack) override settings with lower priority (near bottom of stack).
+* (1) Factory values, as set in class property initializers, have the lowest precedence.
+* (2) Global values are defined in the administration back-end, and typically set using
+*     a Registry object.
+* (3) Local values are usually specified directly in the article body, with activation tag
+*     attribute values, and typically set using a parameter string of name-value pairs.
+*/
+class SigPlusNovoGalleryParameters extends SigPlusNovoConfigurationBase {
+	/**
+	* Title of Joomla module that acts as a base template for parameter values.
+	*
+	* This parameter accepts a <em>mod_sigplus</em> module title, whose configuration parameters act as a base for
+	* plug-in parameters. In-line parameters specified in the plug-in activation tag override those parameters
+	* inherited from the base module. This lets users set some default parameter values on the configuration page of
+	* a module, and specify the module title in the plug-in activation tag as a single parameter or add some further
+	* overrides. The module must be accessible in the context where it is referenced, i.e. it must be enabled,
+	* assigned to the same menu item that the content is assigned to in which the activation tag is typed (or assigned
+	* to all pages), and the user must have the appropriate access rights.
+	* @var ?string
+	*/
+	public $base_module = null;
+	/**
+	* The JavaScript lightbox engine to use, or `null` to disable the lightbox engine.
+	* @var ?string
+	* @example <kbd>{gallery lightbox=boxplus/dark}my-folder{/gallery}</kbd> uses the boxplus pop-up window dark theme to display images when a preview image is clicked.
+	*/
+	public $lightbox = 'boxplusx';
+	/**
+	* The JavaScript image rotator engine to use, or `null` to disable the rotator engine.
+	* @var ?string
+	*/
+	public $rotator = 'slideplus';
+	/**
+	* The JavaScript image caption engine to use, or `null` to disable the caption engine.
+	* @var ?string
+	*/
+	public $caption = 'captionplus';
+	/**
+	* Unique identifier to use for gallery.
+	* @var ?string
+	*/
+	public $id = null;
+	/**
+	* Image gallery source.
+	* @var ?string
+	*/
+	public $source = null;
+
+	/**
+	* The way the gallery is rendered in HTML.
+	* @var 'fixed'|'flow'|'packed'|'hidden'
+	*/
+	public $layout = 'fixed';
+	/**
+	* Number of rows per rotator page.
+	* Applicable to fixed (grid) layout.
+	* @var ?int<1,max>
+	* @example <kbd>{gallery layout=fixed rows=2 cols=3}my-folder{/gallery}</kbd> shows a gallery in a 2-by-3 grid arrangement.
+	*/
+	public $rows = null;
+	/**
+	* Number of columns per rotator page.
+	* Applicable to fixed (grid) layout.
+	* @var ?int<1,max>
+	*/
+	public $cols = null;
+	/**
+	* Number of items to show in a single layout unit.
+	* Applicable to flow and packed layout.
+	* @var ?int<1,max>
+	*/
+	public $limit = null;
+	/**
+	* Maximum number of preview images to show in the gallery.
+	* @var ?int<1,max>
+	* @example <kbd>{gallery rows=2 cols=3 maxcount=5}my-folder{/gallery}</kbd> shows at most 5 preview images arranged in a 2-by-3 grid.
+	*/
+	public $maxcount = null;  // spellchecker: disable-line
+	/**
+	* Width of preview images [px].
+	* @var ?int<1,max>
+	*/
+	public $preview_width = null;
+	/**
+	* Height of preview images [px].
+	* @var ?int<1,max>
+	*/
+	public $preview_height = null;
+	/**
+	* Whether to allow cropping images for more aesthetic preview images.
+	* @var bool
+	*/
+	public $preview_crop = true;
+	/**
+	* Scale factor for preview images targeted at retina displays.
+	* @var float
+	*/
+	public $preview_retina_scale = SIGPLUS_RETINA_SCALE;
+	/**
+	* Width of thumbnail images [px].
+	* @var ?int<1,max>
+	*/
+	public $thumb_width = null;
+	/**
+	* Height of thumbnail images [px].
+	* @var ?int<1,max>
+	*/
+	public $thumb_height = null;
+	/**
+	* Whether to allow cropping images for more aesthetic thumbnails.
+	* @var bool
+	*/
+	public $thumb_crop = true;
+	/**
+	* Scale factor for thumbnail images targeted at retina displays.
+	* @var float
+	*/
+	public $thumb_retina_scale = SIGPLUS_RETINA_SCALE;
+	/**
+	* JPEG quality.
+	* @var int<0,100>
+	*/
+	public $quality = 85;
+	/**
+	* Alignment of image gallery.
+	* @var 'left'|'center'|'right'|'before'|'after'|'left-float'|'right-float'|'before-float'|'after-float'|'left-clear'|'right-clear'|'before-clear'|'after-clear'
+	* @example <kbd>{gallery alignment=before-float}fruit{/gallery}</kbd> left-aligns the gallery on an English site, allowing text to wrap around.
+	*/
+	public $alignment = 'before';
+	/**
+	* Whether the lightbox engine automatically centers the image in the browser window.
+	* @var bool
+	*/
+	public $lightbox_autocenter = true;
+	/**
+	* Whether the lightbox engine automatically reduces oversized images.
+	* @var bool
+	*/
+	public $lightbox_autofit = true;
+	/**
+	* Position to show small thumbnails for faster navigation inside the lightbox.
+	* @var null|'inside'|'outside'
+	*/
+	public $lightbox_thumbs = null;
+	/**
+	* Time (in milliseconds) an image is shown before navigating to the next in a slideshow.
+	* @var ?int<0,max>
+	* @example <kbd>{gallery lightbox-slideshow=4000}fruit{/gallery}</kbd> makes a slideshow control button appear in the pop-up window; pressing the button will trigger a slideshow, automatically showing the next image after 4 seconds of delay.
+	*/
+	public $lightbox_slideshow = null;
+	/**
+	* Whether to automatically activate slideshow mode when the lightbox opens.
+	* @example <kbd>{gallery lightbox-slideshow=4000 lightbox-autostart=1}fruit{/gallery}</kbd> triggers a slideshow when the pop-up window appears, automatically showing the next image after 4 seconds of delay.
+	* @var bool
+	*/
+	public $lightbox_autostart = false;
+	/**
+	* Lightbox transition effect easing equation.
+	* @var string
+	*/
+	public $lightbox_transition = 'linear';
+	/**
+	* Orientation of image gallery viewport.
+	* @var 'horizontal'|'vertical'
+	*/
+	public $rotator_orientation = 'horizontal';
+	/**
+	* Position of navigation and paging controls.
+	* @var 'bottom'|'top'|'none'|'both'
+	*/
+	public $rotator_navigation = 'bottom';
+	/**
+	* Show control buttons in navigation bar.
+	* @var bool
+	*/
+	public $rotator_buttons = true;
+	/**
+	* Show page links in navigation bar.
+	* @var bool
+	*/
+	public $rotator_links = true;
+	/**
+	* User action to advance the rotator.
+	* @var 'click'|'mouseover'
+	*/
+	public $rotator_trigger = 'click';
+	/**
+	* Unit the rotator advances upon a single mouse click.
+	* @var 'single'|'page'
+	* @example <kbd>{gallery rows=2 cols=3 rotator-orientation=horizontal rotator-step=single}my-gallery{/gallery}</kbd> causes the rotator to advance by a single column when using navigation controls <em>Previous</em> and <em>Next</em>.
+	*/
+	public $rotator_step = 'single';
+	/**
+	* Time (in milliseconds) taken for the rotator to move from one page to another [ms].
+	* @var ?int<0,max>
+	* @example <kbd>{gallery rotator-duration=800}fruit{/gallery}</kbd> makes the slide animation between pages take 0.8 seconds.
+	*/
+	public $rotator_duration = null;
+	/**
+	* Animation delay (in milliseconds).
+	* @var ?int<0,max>
+	*/
+	public $rotator_delay = null;
+	/**
+	* Alignment of rotator items within their container.
+	* @var 'c'|'n'|'ne'|'e'|'se'|'s'|'sw'|'w'|'nw'
+	*/
+	public $rotator_alignment = 'c';
+	/**
+	* Rotator transition effect easing equation.
+	* @var string
+	*/
+	public $rotator_transition = 'linear';
+	/**
+	* Whether the rotator (and the lightbox) engine wraps around.
+	* @var bool
+	*/
+	public $loop = true;
+	/**
+	* Display engine shortcut: a name such as "showplus" selects that engine for the gallery.
+	* @var ?string
+	* @example <kbd>{gallery engine=showplus}my-folder{/gallery}</kbd> shows the images of the folder as a showplus slideshow.
+	*/
+	public $engine = null;
+	/**
+	* showplus slideshow width (any CSS length).
+	* @var string
+	*/
+	public $showplus_width = '100%';
+	/**
+	* showplus slideshow height (any CSS length).
+	* @var string
+	*/
+	public $showplus_height = '400px';
+	/**
+	* Position of the showplus thumbnail navigation bar.
+	* @var 'bottom'|'top'|'start'|'end'|'hidden'
+	*/
+	public $showplus_navigation = 'bottom';
+	/**
+	* Whether the showplus previous and next buttons are shown.
+	* @var bool
+	*/
+	public $showplus_buttons = true;
+	/**
+	* Position of captions in the showplus slideshow.
+	* @var 'bottom'|'top'|'hidden'
+	*/
+	public $showplus_captions = 'bottom';
+	/**
+	* Time (in milliseconds) each image is shown in the showplus slideshow [ms].
+	* @var int
+	*/
+	public $showplus_delay = 3000;
+	/**
+	* Duration (in milliseconds) of the showplus transition animation [ms].
+	* @var int
+	*/
+	public $showplus_duration = 800;
+	/**
+	* Transition effects used by showplus (fade, fold, push, scan, scan-horizontal, scan-vertical, circle, kenburns).
+	* @var list<string>
+	* @example <kbd>{gallery engine=showplus showplus-effects='fade,kenburns'}my-folder{/gallery}</kbd>
+	*/
+	public $showplus_effects = array('fade', 'push', 'scan', 'kenburns');
+	/**
+	* Easing equation of the showplus transition animation.
+	* @var string
+	*/
+	public $showplus_easing = 'sine';
+	/**
+	* Timing of the showplus easing equation.
+	* @var 'in'|'out'|'in:out'
+	*/
+	public $showplus_timing = 'in:out';
+	/**
+	* Order in which showplus shows the images.
+	* @var 'normal'|'reverse'|'random'
+	*/
+	public $showplus_order = 'normal';
+	/**
+	* Action when a showplus slide is clicked: open the lightbox, follow the link set in the image summary, or nothing.
+	* @var 'lightbox'|'link'|'none'
+	*/
+	public $showplus_click = 'lightbox';
+	/**
+	* Browser window in which links of showplus slides open.
+	* @var '_self'|'_blank'|'_parent'|'_top'
+	*/
+	public $showplus_target = '_self';
+	/**
+	* Background color behind showplus images (letter-boxing), or `null` for none.
+	* @var ?string
+	*/
+	public $showplus_background = null;
+	/**
+	* Caption visibility.
+	* @var 'none'|'mouseover'|'always'
+	*/
+	public $caption_visibility = 'mouseover';
+	/**
+	* Position of image captions.
+	* @var 'overlay-bottom'|'overlay-top'|'bottom'|'top'|'below'|'above'
+	*/
+	public $caption_position = 'overlay-bottom';
+	/**
+	* Caption area height in CSS length units, or false for default (inherit from sigplus.css).
+	* @var ?string
+	*/
+	public $caption_height = null;
+	/**
+	* The name of the file from where text for captions is drawn.
+	* @var string
+	*/
+	public $caption_source = 'labels.txt';
+	/**
+	* Default title to assign to images.
+	* @var ?string
+	*/
+	public $caption_title = null;
+	/**
+	* Default description to assign to images.
+	* @var ?string
+	*/
+	public $caption_summary = null;
+	/**
+	* Title template used to build the image title.
+	* @var ?string
+	*/
+	public $caption_title_template = null;
+	/**
+	* Description template used to build the image description.
+	* @var ?string
+	*/
+	public $caption_summary_template = null;
+	/**
+	* Access level required to download original image.
+	* @var ?int
+	* @example <kbd>{gallery download="Registered"}my-folder{/gallery}</kbd> makes the gallery accessible to registered users only (on a standard Joomla installation).
+	*/
+	public $download = null;
+	/**
+	* Access level required to display metadata information.
+	* @var ?int
+	*/
+	public $metadata = null;
+	/**
+	* Client-side protection for images.
+	* @var bool
+	*/
+	public $protection = false;
+	/**
+	* Margin [px] (with or without unit), or `null` for default (inherit from sigplus.css).
+	* @var ?string
+	* @example <kbd>{gallery preview-margin=4}my-folder{/gallery}</kbd> adds a margin of 4&nbsp;pixels around the border of each image in the gallery.</td>
+	*/
+	public $preview_margin = null;
+	/**
+	* Border width [px] (with or without unit), or `null` for default (inherit from sigplus.css).
+	* @var ?string
+	*/
+	public $preview_border_width = null;
+	/**
+	* Border style, or `null` for default (inherit from sigplus.css).
+	* @var ?string
+	*/
+	public $preview_border_style = null;
+	/**
+	* Border color as a hexadecimal value in between "#000000" and "#ffffff" inclusive, a standard color name, or `null` for default (inherit from sigplus.css).
+	* @var ?string
+	* @example <kbd>{gallery preview-border-width=1 preview-border-style=dotted preview-border-color="#000000"}my-folder{/gallery}</kbd> adds a black dotted border of a single pixel width around each image in the gallery.
+	*/
+	public $preview_border_color = null;
+	/**
+	* Padding [px] (with or without unit), or `null` for default (inherit from sigplus.css).
+	* @var ?string
+	*/
+	public $preview_padding = null;
+	/**
+	* Sort criterion.
+	* @var int
+	* @example <kbd>{gallery sort-criterion=filename sort-order=asc}my-folder{/gallery}</kbd> sorts images in the gallery by filename in ascending order (A to Z).
+	*/
+	public $sort_criterion = SIGPLUS_SORT_LABELS_OR_FILENAME;
+	/**
+	* Sort order, ascending or descending.
+	* @var int
+	* @example <kbd>{gallery sort-criterion=mtime sort-order=desc}my-gallery{/gallery}</kbd> sorts images in the gallery by last modification time in descending order (image last uploaded first).
+	*/
+	public $sort_order = SIGPLUS_SORT_ASCENDING;
+	/**
+	* Depth limit for scanning directory hierarchies recursively. Use -1 to set no recursion limit.
+	* @var int<-1,max>
+	*/
+	public $depth = 0;
+	/**
+	* The position of the watermark within the image [n|ne|e|se|s|sw|w|nw|c], or `null` for no watermark.
+	* @var null|'n'|'ne'|'e'|'se'|'s'|'sw'|'w'|'nw'|'c'
+	* @example <kbd>{gallery watermark-position=se watermark-x=15 watermark-y=10}buildings{/gallery}</kbd> applies a watermark to each image in the folder <kbd>buildings</kbd>. The watermark is placed in the bottom right (southeast) corner, 15 pixels from the right edge and 10 pixels from the bottom edge.
+	*/
+	public $watermark_position = null;
+	/**
+	* The distance to keep from the left or right edge, as appropriate.
+	* @var int<0,max>
+	*/
+	public $watermark_x = 0;
+	/**
+	* The distance to keep from the top or bottom edge, as appropriate.
+	* @var int<0,max>
+	*/
+	public $watermark_y = 0;
+	/**
+	* Image file to use for watermarking.
+	* @var string
+	*/
+	public $watermark_source = 'watermark.png';
+	/**
+	* One-based index of representative image in the gallery.
+	* @var int<1,max>
+	*/
+	public $index = 1;
+	/**
+	* Files to include in a filtered gallery.
+	* @var ?SigPlusNovoFilter
+	*/
+	public $filter_include = null;
+	/**
+	* Files to exclude in a filtered gallery.
+	* @var ?SigPlusNovoFilter
+	*/
+	public $filter_exclude = null;
+	/**
+	* Advertise gallery images with Open Graph meta tags.
+	* @var bool
+	*/
+	public $open_graph = true;
+	/**
+	* Target media where the gallery is to be presented.
+	* If the gallery is for display, generated HTML content is surrounded with <noscript> tags, and expanded into
+	* an interactive gallery at run time. If the gallery is for indexing, only textual content is produced.
+	* @var 'display'|'indexing'
+	*/
+	public $target_media = 'display';
+	/**
+	* Custom CSS class to annotate the generated gallery with.
+	* @var ?string
+	*/
+	public $classname = null;
+
+	/**
+	* Parameter overrides for handheld devices.
+	* @var array<string,mixed> */
+	public $mobile_params = array();
+	/**
+	* Additional parameters to pass to the lightbox engine.
+	* @var array<string,mixed>
+	*/
+	public $lightbox_params = array();
+	/**
+	* Additional parameters to pass to the rotator engine.
+	* @var array<string,mixed>
+	*/
+	public $rotator_params = array();
+	/**
+	* Additional parameters to pass to the caption engine.
+	* @var array<string,mixed>
+	*/
+	public $caption_params = array();
+
+	/**
+	* Enforces that parameters are of the valid type and value.
+	*/
+	public function validate(): void {
+		parent::validate();
+
+		// apply parameter overrides for handheld devices
+		if (!empty($this->mobile_params) && SigPlusNovoUserAgent::handheld()) {  // settings for mobile devices
+			foreach ($this->mobile_params as $key => $value) {
+				$this->$key = $value;  // override values set for desktop computers
+			}
+		}
+
+		// force type for gallery identifier
+		$this->id = !empty($this->id) ? (string) $this->id : null;
+
+		// get engines to use
+		if (isset($this->lightbox)) {
+			switch ($this->lightbox) {
+				case 'none': $this->lightbox = null; break;
+				default: $this->lightbox = (string) $this->lightbox;
+			}
+		}
+		if (isset($this->rotator)) {
+			switch ($this->rotator) {
+				case 'none': $this->rotator = null; break;
+				default: $this->rotator = (string) $this->rotator;
+			}
+		}
+		if (isset($this->caption)) {
+			switch ($this->caption) {
+				case 'none': $this->caption = null; break;
+				default: $this->caption = (string) $this->caption;
+			}
+		}
+
+		// display engine shortcut, e.g. {gallery engine=showplus}
+		if (isset($this->engine) && is_string($this->engine) && $this->engine !== '' && $this->engine !== 'none') {
+			$this->engine = strtolower($this->engine);
+			if (ctype_alnum($this->engine)) {
+				$this->rotator = $this->engine;
+				if ($this->engine == 'showplus' && ($this->layout == 'flow' || $this->layout == 'packed')) {
+					$this->layout = 'fixed';  // the showplus slideshow needs the fixed layout
+				}
+			}
+		}
+
+		// gallery layout, desired preview image count, dimensions and other preview image properties
+		switch ($this->layout) {
+			case 'hidden':
+				$this->caption = null;
+				$this->rotator = null;
+				$this->rows = null;
+				$this->cols = null;
+				$this->limit = null;
+				break;
+			case 'flow':
+				$this->rotator = null;
+				$this->rows = null;
+				$this->cols = null;
+				$this->limit = self::as_positive_integer($this->limit);
+				break;
+			case 'packed':
+				$this->rotator = 'scrollplus';  // manual scrolling
+				$this->rows = null;
+				$this->cols = null;
+				$this->limit = self::as_positive_integer($this->limit);
+				break;
+			default:  // case 'fixed':
+				$this->layout = 'fixed';
+				if (!isset($this->rotator)) {
+					$this->rotator = 'slideplus';
+				}
+				$this->rows = self::as_positive_integer($this->rows);
+				$this->cols = self::as_positive_integer($this->cols);
+				$this->limit = null;
+		}
+		$this->alignment = self::as_required_one_of($this->alignment,
+			array(
+				'before',  // 'left' (LTR) or 'right' (RTL) depending on language
+				'after',   // 'right' (LTR) or 'left' (RTL) depending on language
+				'before-clear',
+				'after-clear',
+				'before-float',
+				'after-float',
+				'center',
+				'left',
+				'right',  // 'left' or 'right' independent of language
+				'left-clear',
+				'right-clear',
+				'left-float',
+				'right-float'
+			)
+		);
+		$language = Factory::getApplication()->getLanguage();
+		/** @var 'after'|'after-clear'|'after-float'|'before'|'before-clear'|'before-float'|'center'|'left'|'left-clear'|'left-float'|'right'|'right-clear'|'right-float' */
+		$alignment = str_replace(array('after','before'), $language->isRTL() ? array('left','right') : array('right','left'), $this->alignment);
+		$this->alignment = $alignment;
+
+		$this->maxcount = self::as_positive_integer($this->maxcount);  // spellchecker: disable-line
+
+		$preview_width = self::as_positive_integer($this->preview_width, 100);
+		$preview_height = self::as_positive_integer($this->preview_height, 100);
+		$this->preview_retina_scale = floatval($this->preview_retina_scale);
+		$this->preview_crop = self::as_boolean($this->preview_crop);
+		$this->quality = self::as_percentage($this->quality);
+		if ($this->preview_crop) {  // cropping enabled, both width and height are required
+			if (!$preview_width) {
+				$preview_width = 100;
+			}
+			if (!$preview_height) {
+				$preview_height = 100;
+			}
+		} else {  // cropping disabled, at least width or height is required
+			if (!$preview_width && !$preview_height) {  // both width and height is set to be determined automatically
+				$preview_width = 100;
+			}
+		}
+		$this->preview_width = $preview_width;
+		$this->preview_height = $preview_height;
+
+		$thumb_width = self::as_positive_integer($this->thumb_width, 100);
+		$thumb_height = self::as_positive_integer($this->thumb_height, 100);
+		$this->thumb_retina_scale = floatval($this->thumb_retina_scale);
+		$this->thumb_crop = self::as_boolean($this->thumb_crop);
+		if ($this->thumb_crop) {  // cropping enabled, both width and height are required
+			if (!$thumb_width) {
+				$thumb_width = 100;
+			}
+			if (!$thumb_height) {
+				$thumb_height = 100;
+			}
+		} else {  // cropping disabled, at least width or height is required
+			if (!$thumb_width && !$thumb_height) {  // both width and height is set to be determined automatically
+				$thumb_width = 100;
+			}
+		}
+		$this->thumb_width = $thumb_width;
+		$this->thumb_height = $thumb_height;
+
+		// lightbox properties
+		$this->lightbox_autocenter = self::as_boolean($this->lightbox_autocenter);
+		$this->lightbox_autofit = self::as_boolean($this->lightbox_autofit);
+		$this->lightbox_thumbs = self::as_one_of($this->lightbox_thumbs, array('inside','outside'));
+
+		// lightbox animation and transition effects
+		$this->lightbox_slideshow = self::as_nonnegative_integer($this->lightbox_slideshow);
+		$this->lightbox_autostart = self::as_boolean($this->lightbox_autostart);
+		$this->lightbox_transition = self::as_required_one_of($this->lightbox_transition, array('linear','quad','cubic','quart','quint','expo','circ','sine','back','bounce','elastic'));
+
+		// image rotator alignment, navigation bar positioning, and navigation control settings
+		$this->rotator_orientation = self::as_required_one_of($this->rotator_orientation, array('horizontal','vertical'));
+		$this->rotator_navigation = self::as_required_one_of($this->rotator_navigation, array('bottom','top','none','both'));
+		$this->rotator_buttons = self::as_boolean($this->rotator_buttons);
+		$this->rotator_links = self::as_boolean($this->rotator_links);
+
+		// image rotator advancement
+		$this->rotator_trigger = self::as_required_one_of($this->rotator_trigger, array('click','mouseover'));
+		$this->rotator_step = self::as_required_one_of($this->rotator_step, array('single','page'));
+
+		// miscellaneous visual clues for the image rotator
+		$this->rotator_duration = self::as_nonnegative_integer($this->rotator_duration);
+		$this->rotator_delay = self::as_nonnegative_integer($this->rotator_delay);
+		$this->rotator_transition = self::as_required_one_of($this->rotator_transition, array('linear','quad','cubic','quart','quint','expo','circ','sine','back','bounce','elastic'));
+		$this->rotator_alignment = self::as_required_one_of($this->rotator_alignment, array('c','n','ne','e','se','s','sw','w','nw'));
+
+		// showplus slideshow
+		$width = self::as_css_measure($this->showplus_width);
+		$this->showplus_width = ($width === null || $width === '0') ? '100%' : $width;
+		$height = self::as_css_measure($this->showplus_height);
+		$this->showplus_height = ($height === null || $height === '0') ? '400px' : $height;
+		$this->showplus_navigation = self::as_required_one_of($this->showplus_navigation, array('bottom','top','start','end','hidden'));
+		$this->showplus_buttons = self::as_boolean($this->showplus_buttons);
+		$captions = $this->showplus_captions;
+		if ($captions === true) { $captions = 'bottom'; } elseif ($captions === false) { $captions = 'hidden'; }
+		$this->showplus_captions = self::as_required_one_of($captions, array('bottom','top','hidden'));
+		$this->showplus_delay = self::as_nonnegative_integer($this->showplus_delay) ?? 3000;
+		$this->showplus_duration = self::as_nonnegative_integer($this->showplus_duration) ?? 800;
+		$effects = $this->showplus_effects;
+		if (is_string($effects)) {
+			$effects = preg_split('/[\s,;|+\/]+/', $effects, -1, PREG_SPLIT_NO_EMPTY) ?: array();
+		} elseif (!is_array($effects)) {
+			$effects = array();
+		}
+		$known_effects = array('fade','fold','push','scan','scan-horizontal','scan-vertical','circle','kenburns');
+		$this->showplus_effects = array_values(array_intersect(array_map('strval', $effects), $known_effects));
+		$this->showplus_easing = self::as_required_one_of($this->showplus_easing, array('sine','linear','quad','cubic','quart','quint','expo','circ','back'));
+		$this->showplus_timing = self::as_required_one_of($this->showplus_timing, array('in:out','in','out'));
+		$this->showplus_order = self::as_required_one_of($this->showplus_order, array('normal','reverse','random'));
+		$this->showplus_click = self::as_required_one_of($this->showplus_click, array('lightbox','link','none'));
+		$this->showplus_target = self::as_required_one_of($this->showplus_target, array('_self','_blank','_parent','_top'));
+		$background = is_string($this->showplus_background) ? trim($this->showplus_background) : '';
+		$this->showplus_background = $background !== '' ? self::as_color($background) : null;
+		$this->loop = self::as_boolean($this->loop);  // also applicable to lightbox
+
+		// image labeling
+		$this->caption_visibility = self::as_required_one_of($this->caption_visibility, array('none','mouseover','always'));
+		$this->caption_position = self::as_required_one_of($this->caption_position, array('overlay-bottom','overlay-top','bottom','top','below','above'));
+		$this->caption_height = self::as_css_measure($this->caption_height);
+		switch ($this->caption_position) {
+			case 'bottom': $this->caption_position = 'overlay-bottom'; break;
+			case 'top': $this->caption_position = 'overlay-top'; break;
+		}
+		if (isset($this->caption_title)) {
+			$this->caption_title = self::as_bbcode($this->caption_title);
+		}
+		if (isset($this->caption_summary)) {
+			$this->caption_summary = self::as_bbcode($this->caption_summary);
+		}
+		if (empty($this->caption_title_template)) {
+			$this->caption_title_template = null;
+		} else {
+			$this->caption_title_template = self::as_bbcode($this->caption_title_template);
+		}
+		if (empty($this->caption_summary_template)) {
+			$this->caption_summary_template = null;
+		} else {
+			$this->caption_summary_template = self::as_bbcode($this->caption_summary_template);
+		}
+
+		// download and metadata
+		$this->download = self::as_accesslevel($this->download);  // spellchecker: disable-line
+		$this->metadata = self::as_accesslevel($this->metadata);  // spellchecker: disable-line
+
+		// client-side protection measures
+		$this->protection = self::as_boolean($this->protection);
+
+		// image styling
+		$this->preview_margin = self::as_css_measure($this->preview_margin);
+		$this->preview_border_width = self::as_css_measure($this->preview_border_width);
+		$this->preview_border_style = self::as_one_of($this->preview_border_style, array('none','dotted','dashed','solid','double','groove','ridge','inset','outset'));
+		$this->preview_border_color = self::as_color($this->preview_border_color);
+		$this->preview_padding = self::as_css_measure($this->preview_padding);
+
+		// sort criterion and sort order
+		if (is_numeric($this->sort_criterion)) {  // @phpstan-ignore function.alreadyNarrowedType
+			$this->sort_criterion = self::as_required_one_of((int) $this->sort_criterion, array(SIGPLUS_SORT_LABELS_OR_FILENAME,SIGPLUS_SORT_FILENAME,SIGPLUS_SORT_LABELS_OR_MTIME,SIGPLUS_SORT_LABELS,SIGPLUS_SORT_MTIME,SIGPLUS_SORT_LABELS_OR_FILESIZE,SIGPLUS_SORT_FILESIZE,SIGPLUS_SORT_LABELS_OR_RANDOM,SIGPLUS_SORT_RANDOM));
+		} else {
+			switch ($this->sort_criterion) {
+				case 'labels':
+					$this->sort_criterion = SIGPLUS_SORT_LABELS; break;
+				case 'labels-filename':
+				case 'labels-fname':
+					$this->sort_criterion = SIGPLUS_SORT_LABELS_OR_FILENAME; break;
+				case 'labels-filemtime':
+				case 'labels-mtime':
+					$this->sort_criterion = SIGPLUS_SORT_LABELS_OR_MTIME; break;
+				case 'labels-filesize':
+				case 'labels-fsize':  // spellchecker: disable-line
+					$this->sort_criterion = SIGPLUS_SORT_LABELS_OR_FILESIZE; break;
+				case 'filename':
+				case 'fname':
+					$this->sort_criterion = SIGPLUS_SORT_FILENAME; break;
+				case 'filemtime':
+				case 'mtime':
+					$this->sort_criterion = SIGPLUS_SORT_MTIME; break;
+				case 'filesize':
+				case 'fsize':  // spellchecker: disable-line
+					$this->sort_criterion = SIGPLUS_SORT_FILESIZE; break;
+				case 'random':
+					$this->sort_criterion = SIGPLUS_SORT_RANDOM; break;
+				case 'labels-random':
+				case 'randomlabels':  // spellchecker: disable-line
+					$this->sort_criterion = SIGPLUS_SORT_LABELS_OR_RANDOM; break;
+				default:
+					$this->sort_criterion = SIGPLUS_SORT_LABELS_OR_FILENAME;
+			}
+		}
+		if (is_numeric($this->sort_order)) {  // @phpstan-ignore function.alreadyNarrowedType
+			$this->sort_order = self::as_required_one_of((int) $this->sort_order, array(SIGPLUS_SORT_ASCENDING,SIGPLUS_SORT_DESCENDING));
+		} else {
+			switch ($this->sort_order) {
+				case 'asc':  case 'ascending':  $this->sort_order = SIGPLUS_SORT_ASCENDING;  break;
+				case 'desc': case 'descending': $this->sort_order = SIGPLUS_SORT_DESCENDING; break;
+				default: $this->sort_order = SIGPLUS_SORT_ASCENDING;
+			}
+		}
+
+		// watermarking
+		$this->watermark_position = self::as_one_of($this->watermark_position, array('n','ne','e','se','s','sw','w','nw','c'));
+		$this->watermark_x = self::as_required_nonnegative_integer($this->watermark_x);
+		$this->watermark_y = self::as_required_nonnegative_integer($this->watermark_y);
+
+		// representative image index
+		$this->index = self::as_required_positive_integer($this->index);
+
+		// filters
+		$this->filter_include = self::as_filter($this->filter_include);
+		$this->filter_exclude = self::as_filter($this->filter_exclude);
+
+		// Open Graph support
+		$this->open_graph = self::as_boolean($this->open_graph);
+
+		$this->target_media = self::as_required_one_of($this->target_media, array('display','indexing'));
+
+		// miscellaneous advanced settings
+		// -1 for recursive listing with no limit, 0 for flat listing (no subdirectories), >0 for recursive listing with limit
+		$this->depth = (int) $this->depth;
+		if ($this->depth < -1) {  // @phpstan-ignore smaller.alwaysFalse
+			$this->depth = 0;
+		}
+
+		// force meaningful settings for single-image view (disable slider and activate flow layout)
+		if ($this->layout != 'hidden' && $this->maxcount == 1) {  // spellchecker: disable-line
+			$this->layout = 'flow';
+			$this->rows = null;
+			$this->cols = null;
+			$this->rotator = null;
+		}
+	}
+}
+
+class SigPlusNovoConfigurationParameters {
+	/** @var SigPlusNovoServiceParameters */
+	public $service;
+	/** @var SigPlusNovoGalleryParameters */
+	public $gallery;
+
+	public function __construct(SigPlusNovoServiceParameters $service, SigPlusNovoGalleryParameters $gallery) {
+		$this->service = $service;
+		$this->gallery = $gallery;
+	}
+}
+
+/**
+* A parameter stack.
+*/
+class SigPlusNovoParameterStack {
+	/**
+	* Initialized with base parameters; callers pop temporary overrides only.
+	* @var list<SigPlusNovoGalleryParameters>
+	*/
+	private $stack;
+
+	public function __construct(SigPlusNovoGalleryParameters $base) {
+		$this->stack = array($base);
+	}
+
+	public function top(): SigPlusNovoGalleryParameters {
+		/** @var SigPlusNovoGalleryParameters */
+		$value = end($this->stack);
+		return $value;
+	}
+
+	public function push(SigPlusNovoGalleryParameters $value): void {
+		$this->stack[] = $value;
+	}
+
+	public function dup(): void {
+		$this->stack[] = clone $this->top();
+	}
+
+	public function pop(): SigPlusNovoGalleryParameters {
+		/** @var SigPlusNovoGalleryParameters */
+		$value = array_pop($this->stack);
+		return $value;
+	}
+
+	/**
+	* Set parameters from a JSON object (typically synthesized from a JSON string).
+	* @param stdClass|Joomla\Registry\Registry|null $object
+	*/
+	public function setObject($object): void {
+		$this->dup();
+		$param = $this->top();
+		$param->setParameters($object);
+	}
+
+	/** @param array<string,mixed> $array */
+	public function setArray(array $array): void {
+		$this->dup();
+		$param = $this->top();
+		$param->setArray($array);
+	}
+
+	public function setString(string $string): void {
+		$this->dup();
+		$param = $this->top();
+		$param->setString($string);
+	}
+}
