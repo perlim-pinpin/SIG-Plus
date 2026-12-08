@@ -2,16 +2,16 @@
 <updates>
 	<update>
 		<name>SIG-Plus</name>
-		<description>SIG-Plus 1.8.1 : galeries d'images et diaporama showplus pour Joomla 5/6</description>
+		<description>SIG-Plus 1.8.9 : galeries d'images et diaporama showplus pour Joomla 5/6</description>
 		<element>pkg_sigplus</element>
 		<type>package</type>
 		<client>site</client>
-		<version>1.8.1</version>
-		<infourl title="SIG-Plus 1.8.1">https://www.perlimpinpin.fr/media/SIG-Plus/changelog.html</infourl>
+		<version>1.8.9</version>
+		<infourl title="SIG-Plus 1.8.9">https://www.perlimpinpin.fr/media/SIG-Plus/changelog.html</infourl>
 		<downloads>
-			<downloadurl type="full" format="zip">https://www.perlimpinpin.fr/media/SIG-Plus/telechargements/pkg_sigplus_v1.8.1_J6.zip</downloadurl>
+			<downloadurl type="full" format="zip">https://www.perlimpinpin.fr/media/SIG-Plus/telechargements/pkg_sigplus_v1.8.9_J6.zip</downloadurl>
 		</downloads>
-		<sha256>fa62c229ef05a6321d3373caf26f10c007147f406c2687ad55bd36d4f01327be</sha256>
+		<sha256>56b79900baaecaf4ae63fad4811ad31ac2b846e4106ef399bd2dac97f390756c</sha256>
 		<changelogurl>https://www.perlimpinpin.fr/media/SIG-Plus/changelog.xml</changelogurl>
 		<maintainer>perlimpinpin.fr</maintainer>
 		<maintainerurl>https://www.perlimpinpin.fr</maintainerurl>

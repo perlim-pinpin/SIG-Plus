@@ -3,7 +3,7 @@
 * @file
 * @brief    sigplus Image Gallery Plus plug-in for Joomla
 * @author   Levente Hunyadi
-* @version  1.8.1
+* @version  1.8.9
 * @copyright (C) 2009-2026 Levente Hunyadi (original work); (C) 2026 perlimpinpin.fr (Joomla 5/6 modernisation)
 * @license   GNU General Public License version 3 or later; see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
 * @see      https://hunyadi.info.hu/sigplus
@@ -1477,7 +1477,7 @@ abstract class SigPlusNovoGalleryBase {
 				'#__sigplus_view',
 				array('hash'),
 				array('folderid', 'hash', 'preview_width', 'preview_height', 'preview_crop'),  // spellchecker: disable-line
-				array($folder_id, $this->getViewHash($folder_id), $this->config->gallery->preview_width, $this->config->gallery->preview_height, $this->config->gallery->preview_crop),
+				array($folder_id, $this->getViewHash($folder_id), (int) $this->config->gallery->preview_width, (int) $this->config->gallery->preview_height, (int) $this->config->gallery->preview_crop),
 				'viewid'  // spellchecker: disable-line
 			);
 		}
@@ -1535,7 +1535,7 @@ abstract class SigPlusNovoGalleryBase {
 			'#__sigplus_view',
 			array('hash' => $hash),
 			array('folderid', 'hash', 'preview_width', 'preview_height', 'preview_crop'),  // spellchecker: disable-line
-			array($folder_id, $hash, $this->config->gallery->preview_width, $this->config->gallery->preview_height, $this->config->gallery->preview_crop)
+			array($folder_id, $hash, (int) $this->config->gallery->preview_width, (int) $this->config->gallery->preview_height, (int) $this->config->gallery->preview_crop)
 		);
 	}
 
@@ -4070,8 +4070,9 @@ class SigPlusNovoCore {
 		/** @var array<object{key:string,value:string}> */
 		$properties = array();
 		if (SIGPLUS_CAPTION_CLIENT) {  // client-side template replacement
-			$title = $image->title ? $image->title : $params->caption_title;
-			$summary = $image->summary ? $image->summary : $params->caption_summary;
+			// default caption text (caption_title, caption_summary) when the image has no title or summary of its own
+			$image->title = $image->title ? $image->title : $params->caption_title;
+			$image->summary = $image->summary ? $image->summary : $params->caption_summary;
 			if (self::isFileNameRequired($is_transformed_image, $params->caption_title_template) || self::isFileNameRequired($is_transformed_image, $params->caption_summary_template)) {
 				/** @var stdClass&object{key:string,value:string} */
 				$property = new stdClass;
@@ -4185,13 +4186,16 @@ class SigPlusNovoCore {
 			// add custom style declaration based on back-end and inline settings
 			$slot_rules = array();
 			$image_rules = array();
+			$item_rules = array();
 			if (isset($params->preview_margin)) {
-				if ($params->rotator === 'slideplus' || isset($params->caption)) {
+				if ($params->rotator === 'slideplus') {
 					$slot_rules['margin'] = $params->preview_margin.' !important';
-					$image_rules['margin'] = '0 !important';
 				} else {
-					$image_rules['margin'] = $params->preview_margin.' !important';
+					// margin on the list item: it always exists, with or without a caption wrapper (.captionplus is only
+					// created for images that have a caption, so a margin set on it was lost for the other images)
+					$item_rules['margin'] = $params->preview_margin.' !important';
 				}
+				$image_rules['margin'] = '0 !important';
 			}
 			if (isset($params->preview_border_width) && isset($params->preview_border_style) && isset($params->preview_border_color)) {
 				$image_rules['border'] = $params->preview_border_width.' '.$params->preview_border_style.' '.$params->preview_border_color.' !important';
@@ -4209,13 +4213,24 @@ class SigPlusNovoCore {
 			if (isset($params->preview_padding)) {
 				$image_rules['padding'] = $params->preview_padding.' !important';
 			}
+			$overlay_rules = array();
+			if (isset($params->preview_border_radius)) {  // rounded corners
+				$image_rules['border-radius'] = $params->preview_border_radius.' !important';
+				// clip a caption shown over the image to the same rounded corners
+				$overlay_rules['border-radius'] = $params->preview_border_radius;
+				$overlay_rules['overflow'] = 'hidden';
+			}
 			$selectors = array(
 				'#'.$id.' a.sigplus-image > img' => $image_rules
 			);
+			if (!empty($overlay_rules) && strpos((string) $params->caption_position, 'overlay') === 0) {
+				$selectors['#'.$id.' .captionplus'] = $overlay_rules;
+			}
 			if ($params->rotator === 'slideplus') {
 				$selectors['#'.$id.' .slideplus-slot'] = $slot_rules;
-			} elseif ($params->caption !== false) {
-				$selectors['#'.$id.' .captionplus'] = $slot_rules;
+			}
+			if (!empty($item_rules)) {
+				$selectors['#'.$id.' ul > li'] = $item_rules;
 			}
 			$instance->addStyles($selectors);
 		}
@@ -4234,6 +4249,11 @@ class SigPlusNovoCore {
 				$js_title_template = json_encode($params->caption_title_template);
 				$js_summary_template = json_encode($params->caption_summary_template);
 				$instance->addOnReadyScript("__sigplusCaption({$js_id}, {$js_title_template}, {$js_summary_template});");
+			}
+
+			if ($params->protection) {  // block right click, long press and drag-and-drop on the images, in the page and in the pop-up window
+				$instance->addScript('/media/sigplus/js/protection.js');
+				$instance->addOnReadyScript("__sigplusProtect({$js_id});");
 			}
 
 			if ($params->layout == 'flow' && $params->limit > 0) {

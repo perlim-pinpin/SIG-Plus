@@ -66,6 +66,12 @@ top: 0;
 right: 0;
 bottom: 0;
 left: 0;
+text-align: left;  /* the gallery may be centered with text-align, which would shift the slides */
+}
+
+.showplusx-item {
+top: 0;  /* slides are anchors (inline elements): without an explicit position, a centered gallery */
+left: 0;  /* (alignment=center) places them in the middle of the viewport, showing only half of the image */
 }
 
 .showplusx-item {

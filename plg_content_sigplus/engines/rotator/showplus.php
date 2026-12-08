@@ -3,7 +3,7 @@
 * @file
 * @brief    sigplus Image Gallery Plus showplus slideshow engine
 * @author   Levente Hunyadi
-* @version  1.8.1
+* @version  1.8.9
 * @copyright (C) 2011-2026 Levente Hunyadi (original showplus work); (C) 2026 perlimpinpin.fr (integration into sigplus)
 * @license   GNU General Public License version 3 or later; see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
 * @see      https://hunyadi.info.hu/projects/showplus

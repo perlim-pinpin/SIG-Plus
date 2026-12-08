@@ -17,7 +17,7 @@ use Joomla\CMS\Dispatcher\AbstractModuleDispatcher;
 use Joomla\Registry\Registry;
 
 if (!defined('SIGPLUS_VERSION_MODULE')) {
-	define('SIGPLUS_VERSION_MODULE', '1.8.1');
+	define('SIGPLUS_VERSION_MODULE', '1.8.9');
 }
 if (!defined('SIGPLUS_PLUGIN_FOLDER')) {
 	define('SIGPLUS_PLUGIN_FOLDER', 'sigplus');

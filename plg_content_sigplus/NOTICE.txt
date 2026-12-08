@@ -1,4 +1,4 @@
-sigplus Image Gallery Plus – version 1.8.1 (Joomla 5/6)
+sigplus Image Gallery Plus – version 1.8.9 (Joomla 5/6)
 
 Original work: Copyright (C) 2009-2026 Levente Hunyadi
   https://hunyadi.info.hu/projects/sigplus

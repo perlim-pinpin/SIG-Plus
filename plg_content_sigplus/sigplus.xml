@@ -3,11 +3,11 @@
 	<name>plg_content_sigplus</name>
 	<author>Levente Hunyadi (original) / perlimpinpin.fr (Joomla 5/6)</author>
 	<authorEmail>contact@perlimpinpin.fr</authorEmail>
-	<creationDate>2026-12-04</creationDate>
+	<creationDate>2026-12-06</creationDate>
 	<copyright>© 2009-2026 Levente Hunyadi (original work). © 2026 perlimpinpin.fr (modernisation). All rights reserved.</copyright>
 	<license>GNU/GPLv3 https://www.gnu.org/licenses/gpl-3.0.html</license>
 	<authorUrl>https://perlimpinpin.fr</authorUrl>
-	<version>1.8.1</version>
+	<version>1.8.9</version>
 	
 	<description>SIGPLUS_DESCRIPTION</description>
 	<namespace path="src">Hunyadi\Plugin\Content\Sigplus</namespace>
@@ -144,6 +144,11 @@
 				</field>
 				<field name="preview_border_width" type="dimension" size="6" showon="preview_border_style!:none" label="SIGPLUS_CSS_BORDER_WIDTH" description="SIGPLUS_CSS_BORDER_WIDTH_DESCRIPTION" />
 				<field name="preview_border_color" type="color" showon="preview_border_style!:none" label="SIGPLUS_CSS_BORDER_COLOR" description="SIGPLUS_CSS_BORDER_COLOR_DESCRIPTION" />
+				<field name="preview_border_radius_site" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="SIGPLUS_CSS_BORDER_RADIUS_SITE" description="SIGPLUS_CSS_BORDER_RADIUS_SITE_DESCRIPTION">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="preview_border_radius" type="dimension" size="6" showon="preview_border_radius_site:1" label="SIGPLUS_CSS_BORDER_RADIUS" description="SIGPLUS_CSS_BORDER_RADIUS_DESCRIPTION" />
 				<field name="preview_padding" type="dimension" size="6" label="SIGPLUS_CSS_PADDING" description="SIGPLUS_CSS_PADDING_DESCRIPTION" />
 				<field type="spacer" hr="true" />
 				<field name="variables_previews" type="variables" part="previews" hiddenLabel="true" filter="unset" />

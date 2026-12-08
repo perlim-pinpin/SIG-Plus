@@ -207,3 +207,11 @@ margin:0 4px;
 .sigplus-search-result + * {
 clear:both;
 }
+
+/* image protection (protection=1) */
+.sigplus-protected img {
+	-webkit-touch-callout: none;
+	-webkit-user-drag: none;
+	-webkit-user-select: none;
+	user-select: none;
+}

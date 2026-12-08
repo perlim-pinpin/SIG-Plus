@@ -3,7 +3,7 @@
 * @file
 * @brief    sigplus Image Gallery Plus global and local parameters
 * @author   Levente Hunyadi
-* @version  1.8.1
+* @version  1.8.9
 * @copyright (C) 2009-2026 Levente Hunyadi (original work); (C) 2026 perlimpinpin.fr (Joomla 5/6 modernisation)
 * @license   GNU General Public License version 3 or later; see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
 * @see      https://hunyadi.info.hu/sigplus
@@ -459,6 +459,12 @@ class SigPlusNovoConfigurationBase {
 					}
 				}
 			}
+			// rounded corners set in the administration apply to the whole site only when the switch is on;
+			// otherwise only galleries with preview_border_radius in their tag have rounded corners
+			$radius_site = $params instanceof stdClass ? ($params->preview_border_radius_site ?? null) : (method_exists($params, 'get') ? $params->get('preview_border_radius_site') : null);
+			if (isset($radius_site) && !$radius_site) {
+				$this->preview_border_radius = null;
+			}
 			$this->validate();
 			return true;
 		} else {
@@ -559,9 +565,10 @@ class SigPlusNovoConfigurationBase {
 		$regular_char = '[A-Za-z0-9:._/-]';
 		$name_pattern = '([A-Za-z_]'.$regular_char.'*)';  // html attribute name
 		$value_patterns[] = '-?[0-9]+(?:[.][0-9]+)?';
-		$value_patterns[] = $regular_char.'+';
+		$value_patterns[] = '\#?'.$regular_char.'+';  // also accepts colors such as #ffa500
 		$value_pattern = '('.implode('|',$value_patterns).')';
-		$pattern = '#(?<=\s|^)'.$name_pattern.$separator.$value_pattern.'(?=\s|$)#';
+		// tolerate spaces around the separator, e.g. preview_height= 400
+		$pattern = '#(?<=\s|^)'.$name_pattern.'[ \t]*'.$separator.'[ \t]*'.$value_pattern.'(?=\s|$)#';
 
 		$array = array();
 		$matches = array();
@@ -1438,6 +1445,12 @@ class SigPlusNovoGalleryParameters extends SigPlusNovoConfigurationBase {
 	*/
 	public $preview_border_width = null;
 	/**
+	* Corner radius of the previews [px] (with or without unit, e.g. 12, 12px, 50%), or `null` for square corners.
+	* @var ?string
+	* @example <kbd>{gallery preview_border_radius=12}my-folder{/gallery}</kbd> rounds the corners of each image with a radius of 12&nbsp;pixels.
+	*/
+	public $preview_border_radius = null;
+	/**
 	* Border style, or `null` for default (inherit from sigplus.css).
 	* @var ?string
 	*/
@@ -1774,6 +1787,10 @@ class SigPlusNovoGalleryParameters extends SigPlusNovoConfigurationBase {
 		// image styling
 		$this->preview_margin = self::as_css_measure($this->preview_margin);
 		$this->preview_border_width = self::as_css_measure($this->preview_border_width);
+		$this->preview_border_radius = self::as_css_measure($this->preview_border_radius);
+		if ($this->preview_border_radius === '0' || $this->preview_border_radius === '0px') {
+			$this->preview_border_radius = null;
+		}
 		$this->preview_border_style = self::as_one_of($this->preview_border_style, array('none','dotted','dashed','solid','double','groove','ridge','inset','outset'));
 		$this->preview_border_color = self::as_color($this->preview_border_color);
 		$this->preview_padding = self::as_css_measure($this->preview_padding);

@@ -30,7 +30,7 @@ class VarhintsField extends FormField {
 		'rotator_orientation', 'rotator_buttons', 'rotator_navigation', 'rotator_links', 'rotator_trigger', 'rotator_step',
 		'rotator_duration', 'rotator_delay', 'loop', 'caption_visibility', 'caption_position', 'caption_title', 'caption_summary',
 		'download', 'metadata', 'protection', 'preview_margin', 'preview_border_style', 'preview_border_width',
-		'preview_border_color', 'preview_padding', 'sort_criterion', 'sort_order', 'depth', 'watermark_position',
+		'preview_border_color', 'preview_border_radius', 'preview_padding', 'sort_criterion', 'sort_order', 'depth', 'watermark_position',
 		'watermark_x', 'watermark_y', 'watermark_source', 'thumb_width', 'thumb_height', 'thumb_crop',
 		'lightbox_transition', 'rotator_alignment', 'rotator_transition', 'caption_title_template',
 		'caption_summary_template', 'quality', 'caption_source',

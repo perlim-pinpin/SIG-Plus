@@ -1,6 +1,6 @@
 # SIG-Plus
 
-![Version](https://img.shields.io/badge/version-1.8.1-0594d0)
+![Version](https://img.shields.io/badge/version-1.8.9-0594d0)
 ![Joomla](https://img.shields.io/badge/Joomla-5%20%7C%206-1a3867)
 ![PHP](https://img.shields.io/badge/PHP-8.1%2B-777bb4)
 ![Licence](https://img.shields.io/badge/licence-GPL--3.0--or--later-green)
@@ -39,7 +39,7 @@ SIG-Plus est une version modernisée de [sigplus Image Gallery Plus](https://hun
 
 ## Installation
 
-1. Téléchargez `pkg_sigplus_v1.8.1_J6.zip` depuis la page [Releases](../../releases) ou sur [perlimpinpin.fr](https://www.perlimpinpin.fr/media/SIG-Plus/telechargements).
+1. Téléchargez `pkg_sigplus_v1.8.9_J6.zip` depuis la page [Releases](../../releases) ou sur [perlimpinpin.fr](https://www.perlimpinpin.fr/media/SIG-Plus/telechargements).
 2. Dans l'administration de Joomla : **Système › Installer › Extensions**, puis envoyez le fichier.
 3. Le plugin de contenu est activé à l'installation. Réglez les valeurs par défaut dans **Système › Plugins › Contenu - Galerie d'images - SIG-Plus**.
 

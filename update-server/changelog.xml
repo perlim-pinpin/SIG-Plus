@@ -3,6 +3,21 @@
 	<changelog>
 		<element>pkg_sigplus</element>
 		<type>package</type>
+		<version>1.8.9</version>
+		<addition>
+			<item>Protection des images dans le navigateur (réglage « protection ») : clic droit, appui long et glisser-déposer bloqués sur les images de la page et de la fenêtre pop-up (nouveau fichier protection.js).</item>
+			<item>Vignettes : arrondi des coins réglable (réglage « preview_border_radius » dans l’onglet Aperçus).</item>
+		</addition>
+		<fix>
+			<item>Le texte de légende par défaut (caption_title, caption_summary) est maintenant appliqué aux images sans titre ni résumé propres.</item>
+			<item>Légendes : la marge est portée par l’élément de liste, donc elle s’applique aussi aux images sans légende ; une légende en surimpression suit les coins arrondis de l’image.</item>
+			<item>Textes de l’interrupteur « utiliser les réglages par défaut » mis à jour (l’onglet showplus est cité) dans les quatre langues.</item>
+			<item>Numéro de version 1.8.9 identique dans le paquet, le plugin, le bouton d’éditeur, le module et les fichiers PHP.</item>
+		</fix>
+	</changelog>
+	<changelog>
+		<element>pkg_sigplus</element>
+		<type>package</type>
 		<version>1.8.1</version>
 		<fix>
 			<item>Même numéro de version dans le plugin, le bouton d'éditeur, le module et les fichiers PHP.</item>

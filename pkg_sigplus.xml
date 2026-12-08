@@ -5,11 +5,11 @@
 	<name>PKG_SIGPLUS</name>
 	<author>Levente Hunyadi (original) / perlimpinpin.fr (Joomla 5/6)</author>
 	<authorEmail>contact@perlimpinpin.fr</authorEmail>
-	<creationDate>2026-12-04</creationDate>
+	<creationDate>2026-12-06</creationDate>
 	<copyright>© 2009-2026 Levente Hunyadi (original work). © 2026 perlimpinpin.fr (modernisation). All rights reserved.</copyright>
 	<license>GNU/GPLv3 https://www.gnu.org/licenses/gpl-3.0.html</license>
 	<authorUrl>https://perlimpinpin.fr</authorUrl>
-	<version>1.8.1</version>
+	<version>1.8.9</version>
 	<description>PKG_SIGPLUS_DESCRIPTION</description>
 	<changelogurl>https://www.perlimpinpin.fr/media/SIG-Plus/changelog.xml</changelogurl>
 	<files>
