@@ -3,7 +3,7 @@
 * @file
 * @brief    sigplus Image Gallery Plus settings export/import control
 * @author   Levente Hunyadi
-* @version  1.8.9
+* @version  1.14.5
 * @copyright (C) 2009-2026 Levente Hunyadi (original work); (C) 2026 perlimpinpin.fr (Joomla 5/6 modernisation)
 * @license   GNU General Public License version 3 or later; see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
 * @see      https://hunyadi.info.hu/projects/sigplus
@@ -51,7 +51,7 @@ class ExporterField extends FormField {
 		$html = '';
 
 		$script_path = JPATH_ROOT.DIRECTORY_SEPARATOR.'plugins'.DIRECTORY_SEPARATOR.'content'.DIRECTORY_SEPARATOR.'sigplus'.DIRECTORY_SEPARATOR.'fields';
-		if (file_exists($script_path.DIRECTORY_SEPARATOR.'js'.DIRECTORY_SEPARATOR.'exporter.min.js') || file_exists($script_path.DIRECTORY_SEPARATOR.'js'.DIRECTORY_SEPARATOR.'exporter.js')) {
+		if (file_exists($script_path.DIRECTORY_SEPARATOR.'js'.DIRECTORY_SEPARATOR.'exporter.js')) {
 			// get identifiers
 			$class = ( isset($this->element['class']) ? (string)$this->element['class'] : 'form-control' );
 			$ctrl_id = str_replace(array('][','[',']'), array('_','_',''), $this->name);
@@ -62,15 +62,16 @@ class ExporterField extends FormField {
 			$html .=
 				'<button type="button" id="'.$export_ctrl_id.'">'.Text::_('SIGPLUS_SETTINGS_EXPORT').'</button>'.
 				'<button type="button" id="'.$import_ctrl_id.'">'.Text::_('SIGPLUS_SETTINGS_IMPORT').'</button>'.
-				'<br /><textarea class="'.$class.'" id="'.$ctrl_id.'" rows="10" cols="40"></textarea>';
+				'<br /><textarea class="'.$class.'" id="'.$ctrl_id.'" rows="1" cols="40" spellcheck="false" style="resize:none;overflow:hidden;max-height:25rem"'.
+					' data-msg-exported="'.htmlspecialchars(Text::_('SIGPLUS_SETTINGS_EXPORTED'), ENT_QUOTES).'"'.
+					' data-msg-imported="'.htmlspecialchars(Text::_('SIGPLUS_SETTINGS_IMPORTED'), ENT_QUOTES).'"'.
+					' data-msg-invalid="'.htmlspecialchars(Text::_('SIGPLUS_SETTINGS_INVALID'), ENT_QUOTES).'"'.
+					' data-msg-empty="'.htmlspecialchars(Text::_('SIGPLUS_SETTINGS_EMPTY'), ENT_QUOTES).'"></textarea>'.
+				'<div id="'.$ctrl_id.'-status" class="mt-2" style="display:none" role="status"></div>';
 
 			// add script declaration to header
 			$document = Factory::getApplication()->getDocument();
-			if (file_exists($script_path.DIRECTORY_SEPARATOR.'js'.DIRECTORY_SEPARATOR.'exporter.min.js') && filemtime($script_path.DIRECTORY_SEPARATOR.'js'.DIRECTORY_SEPARATOR.'exporter.min.js') >= filemtime($script_path.DIRECTORY_SEPARATOR.'js'.DIRECTORY_SEPARATOR.'exporter.js')) {
-				$document->addScript(Uri::root(true).'/plugins/content/'.'sigplus'.'/fields/js/exporter.min.js');
-			} else {
-				$document->addScript(Uri::root(true).'/plugins/content/'.'sigplus'.'/fields/js/exporter.js');
-			}
+			$document->addScript(Uri::root(true).'/plugins/content/'.'sigplus'.'/fields/js/exporter.js', ['version' => 'auto']);
 			$document->addScriptDeclaration('document.addEventListener("DOMContentLoaded", function () { new SettingsExporter(document.getElementById("'.$ctrl_id.'"), document.getElementById("'.$export_ctrl_id.'"), document.getElementById("'.$import_ctrl_id.'")); });');
 		}
 

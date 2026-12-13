@@ -1,6 +1,6 @@
 # SIG-Plus
 
-![Version](https://img.shields.io/badge/version-1.8.9-0594d0)
+![Version](https://img.shields.io/badge/version-1.14.5-0594d0)
 ![Joomla](https://img.shields.io/badge/Joomla-5%20%7C%206-1a3867)
 ![PHP](https://img.shields.io/badge/PHP-8.1%2B-777bb4)
 ![Licence](https://img.shields.io/badge/licence-GPL--3.0--or--later-green)
@@ -24,9 +24,9 @@ SIG-Plus est une version modernisée de [sigplus Image Gallery Plus](https://hun
 - **Fenêtre pop-up** : boxplus, Bootstrap Modal, Fancybox ou Slimbox2
 - **Défilement et carrousel**, horizontal ou vertical
 - **Diaporama showplus** intégré au plugin : effets de transition (fondu, poussée, balayage, Ken Burns…), légendes, barre de miniatures — sans module séparé
-- **Vignettes automatiques**, chargement progressif, galeries de plus de 100 images
+- **Aperçus et miniatures automatiques**, chargement progressif, galeries de plus de 100 images
 - **Légendes** depuis un fichier `labels.txt` ou les métadonnées IPTC/EXIF, multilingues
-- **Filigrane**, boutons de téléchargement et de métadonnées selon les niveaux d'accès
+- **Marqueur / filigrane** (texte avec choix de la police et de la couleur, ou logo de la médiathèque ; position, taille, opacité), boutons de téléchargement et de métadonnées selon les niveaux d'accès
 - **Réglages par défaut dans l'administration**, chacun modifiable galerie par galerie dans le tag
 - **Bouton d'éditeur** et **module** inclus
 - **Mises à jour** par le système de Joomla
@@ -39,9 +39,20 @@ SIG-Plus est une version modernisée de [sigplus Image Gallery Plus](https://hun
 
 ## Installation
 
-1. Téléchargez `pkg_sigplus_v1.8.9_J6.zip` depuis la page [Releases](../../releases) ou sur [perlimpinpin.fr](https://www.perlimpinpin.fr/media/SIG-Plus/telechargements).
-2. Dans l'administration de Joomla : **Système › Installer › Extensions**, puis envoyez le fichier.
+SIG-Plus se compose de trois extensions, installables ensemble ou une par une :
+
+| Fichier | Contenu | Nécessite |
+| --- | --- | --- |
+| `pkg_sigplus_v1.14.5_J6.zip` | Paquet avec les trois extensions ci-dessous | |
+| `plg_content_sigplus_v1.14.5_J6.zip` | Plugin de contenu : galeries, fenêtre pop-up, showplus | |
+| `plg_button_sigplus_v1.14.5_J6.zip` | Bouton d'éditeur pour insérer une galerie | plugin de contenu |
+| `mod_sigplus_v1.14.5_J6.zip` | Module qui affiche une galerie | plugin de contenu |
+
+1. Téléchargez le ou les fichiers depuis la page [Releases](../../releases) ou sur [perlimpinpin.fr](https://www.perlimpinpin.fr/media/SIG-Plus/telechargements).
+2. Dans l'administration de Joomla : **Système › Installer › Extensions**, puis envoyez le fichier. Pour installer les extensions séparément, commencez par le plugin de contenu : le bouton et le module refusent de s'installer sans lui.
 3. Le plugin de contenu est activé à l'installation. Réglez les valeurs par défaut dans **Système › Plugins › Contenu - Galerie d'images - SIG-Plus**.
+
+Les mises à jour sont proposées par le paquet (**Système › Mise à jour › Extensions**) ; les zips séparés servent à réinstaller une seule extension.
 
 Les versions suivantes sont proposées dans **Système › Mise à jour › Extensions**.
 
@@ -101,16 +112,16 @@ Voir [CHANGELOG.md](CHANGELOG.md) ou les [notes de version](https://www.perlimpi
 ./build.sh
 ```
 
-Le paquet à installer est créé dans `dist/pkg_sigplus_v<version>_J6.zip`, suivi de son empreinte SHA-256.
+Quatre installateurs sont créés dans `dist/` (`pkg_sigplus`, `plg_content_sigplus`, `plg_button_sigplus` et `mod_sigplus`, chacun sous la forme `<nom>_v<version>_J6.zip`). L'empreinte SHA-256 du paquet est écrite dans `update-server/updates.xml`.
 
 ### Publier une nouvelle version
 
 ```
-./set-version.sh 1.8.2      # change la version partout (manifestes, constantes PHP, en-têtes @version)
+./set-version.sh 1.9.1      # change la version partout (manifestes, constantes PHP, en-têtes @version)
 ./check-version.sh          # vérifie que toutes les versions sont identiques (build.sh le lance aussi)
 ```
 
-Complétez ensuite `CHANGELOG.md` et `update-server/changelog.xml`, lancez `./build.sh`, reportez le nom du zip et l'empreinte SHA-256 dans `update-server/updates.xml`, puis publiez les fichiers de `update-server/` et le zip dans `media/SIG-Plus/` sur le serveur.
+Complétez ensuite `CHANGELOG.md` et `update-server/changelog.xml`, lancez `./build.sh` (il renseigne les empreintes), puis publiez les fichiers de `update-server/` dans `media/SIG-Plus/` et les quatre zips dans `media/SIG-Plus/telechargements/` sur le serveur.
 
 ### Organisation du dépôt
 
@@ -121,7 +132,7 @@ Complétez ensuite `CHANGELOG.md` et `update-server/changelog.xml`, lancez `./bu
 | `mod_sigplus/` | Module de galerie |
 | `pkg_sigplus.xml` | Manifeste du paquet |
 | `language/` | Fichiers de langue du paquet (nom et description) |
-| `update-server/` | `updates.xml`, `changelog.xml` et `changelog.html` pour le serveur de mise à jour |
+| `update-server/` | `updates.xml`, `changelog.xml` et `changelog.html` pour le serveur de mises à jour |
 | `build.sh`, `set-version.sh`, `check-version.sh` | Scripts de construction et de version |
 
 ## Support

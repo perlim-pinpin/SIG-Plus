@@ -3,7 +3,7 @@
 * @file
 * @brief    sigplus Image Gallery Plus plug-in for Joomla
 * @author   Levente Hunyadi
-* @version  1.8.9
+* @version  1.14.5
 * @copyright (C) 2009-2026 Levente Hunyadi (original work); (C) 2026 perlimpinpin.fr (Joomla 5/6 modernisation)
 * @license   GNU General Public License version 3 or later; see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
 * @see      https://hunyadi.info.hu/sigplus
@@ -1433,7 +1433,11 @@ abstract class SigPlusNovoGalleryBase {
 		);
 		if (isset($config->watermark_position)) {
 			$parts[] = "{$config->watermark_x}{$config->watermark_position}{$config->watermark_y}";
-			$parts[] = rawurlencode((string) $config->watermark_source);  // ensure safety with special characters in file name
+			$parts[] = $config->getWatermarkSignature();
+			$preview_tag = $config->getPreviewWatermarkTag();
+			if ($preview_tag !== '') {  // previews and thumbnails carry the watermark too
+				$parts[] = 'wp'.$preview_tag;
+			}
 		}
 		if ($config->caption_source != SIGPLUS_DEFAULT_CAPTION_SOURCE) {
 			$parts[] = rawurlencode((string) $config->caption_source);  // ensure safety with special characters in file name
@@ -1771,32 +1775,69 @@ abstract class SigPlusNovoLocalBase extends SigPlusNovoGalleryBase {
 
 		$image_library = SigPlusNovoImageLibrary::instantiate($this->config->service->library_image);
 
+		$source_path = $image_path;  // file from which previews and thumbnails are generated
+		$preview_watermark = ($this->config->gallery->getPreviewWatermarkTag() !== '');
+
 		// create watermarked image
-		if (isset($this->config->gallery->watermark_position) && $resource_path == $image_path && ($watermark_path = $this->getWatermarkPath(dirname($image_path))) !== false) {
+		if (isset($this->config->gallery->watermark_position) && $resource_path == $image_path) {
 			$watermarked_path = $this->getWatermarkedPath($image_path, $watermark_params, SIGPLUS_TEST);
 			if ($watermarked_path === false || !(fsx::filemtime($watermarked_path) >= fsx::filemtime($image_path))) {  // watermarked image does not yet exist
-				$watermarked_path = $this->getWatermarkedPath($image_path, $watermark_params, SIGPLUS_CREATE);
-				$watermark_params = new SigPlusNovoWatermarkProperties(
-					$this->config->gallery->watermark_position,
-					$this->config->gallery->watermark_x,
-					$this->config->gallery->watermark_y,
-					$preview_params->quality  // GD cannot extract quality parameter from stored image, use quality set by user
-				);
-				$result = $image_library->createWatermarked($image_path, $watermark_path, $watermarked_path, $watermark_params);
-				if ($result) {
-					SigPlusNovoLogging::appendStatus('Saved watermarked image to <code>'.$watermarked_path.'</code>.');
-				} else {
-					SigPlusNovoLogging::appendError('Unable to save watermarked image to <code>'.$watermarked_path.'</code>.');
+				$watermark_temporary = false;
+				$watermark_path = $this->prepareWatermark($image_path, $image_width, $watermark_params, $watermark_temporary);
+				if ($watermark_path !== false) {
+					$watermarked_path = $this->getWatermarkedPath($image_path, $watermark_params, SIGPLUS_CREATE);
+					$watermark_properties = new SigPlusNovoWatermarkProperties(
+						$this->config->gallery->watermark_position,
+						$this->config->gallery->watermark_x,
+						$this->config->gallery->watermark_y,
+						$preview_params->quality  // GD cannot extract quality parameter from stored image, use quality set by user
+					);
+					$result = false;
+					$error = '';
+					try {
+						$result = $image_library->createWatermarked($image_path, $watermark_path, $watermarked_path, $watermark_properties);
+					} catch (\Throwable $exception) {  // a failing watermark must not break the gallery
+						$error = $exception->getMessage();
+					}
+					if ((!$result || !is_file($watermarked_path)) && !($image_library instanceof SigPlusNovoImageLibraryGD) && is_gd_supported()) {
+						// the selected library failed to draw the watermark, try again with GD
+						SigPlusNovoWatermarkStamp::log('Library failed ('.$error.'), retrying with GD: '.basename($image_path));
+						try {
+							$gd_library = new SigPlusNovoImageLibraryGD();
+							$result = $gd_library->createWatermarked($image_path, $watermark_path, $watermarked_path, $watermark_properties);
+							$error = '';
+						} catch (\Throwable $exception) {
+							$result = false;
+							$error = $exception->getMessage();
+						}
+					}
+					if ($watermark_temporary) {
+						@unlink($watermark_path);
+					}
+					if ($result && is_file($watermarked_path)) {
+						SigPlusNovoLogging::appendStatus('Saved watermarked image to <code>'.$watermarked_path.'</code>.');
+						SigPlusNovoWatermarkStamp::log('OK '.basename($image_path));
+					} else {
+						SigPlusNovoLogging::appendError('Unable to save watermarked image to <code>'.$watermarked_path.'</code>. '.htmlspecialchars($error));
+						SigPlusNovoWatermarkStamp::log('ERROR '.basename($image_path).' - could not save the watermarked image. '.$error);
+					}
+				}
+			}
+			if ($preview_watermark) {
+				$watermarked_ready = $this->getWatermarkedPath($image_path, $watermark_params, SIGPLUS_TEST);
+				if ($watermarked_ready !== false) {
+					$source_path = $watermarked_ready;  // previews and thumbnails are reduced copies of the watermarked image
 				}
 			}
 		}
+		$source_time = fsx::filemtime($source_path);
 
 		$out_params = array();
 
 		// create thumbnail image
 		if ($this->isThumbnailRequired($preview_params, $thumb_params)) {
 			$thumb_path = $this->getThumbnailPath($image_path, $thumb_params, SIGPLUS_TEST);
-			if ($thumb_path === false || !(fsx::filemtime($thumb_path) >= fsx::filemtime($image_path))) {  // separate thumbnail image is required
+			if ($thumb_path === false || !(fsx::filemtime($thumb_path) >= $source_time)) {  // separate thumbnail image is required
 				$thumb_path = $this->getThumbnailPath($image_path, $thumb_params, SIGPLUS_CREATE);
 				list($thumb_width, $thumb_height) = image_fit_dimensions($image_width, $image_height, $thumb_params->width, $thumb_params->height, $thumb_params->crop);
 				$out_param = new SigPlusNovoThumbnailProperties($thumb_path, $thumb_width, $thumb_height, $thumb_params->crop, $thumb_params->quality);
@@ -1807,7 +1848,7 @@ abstract class SigPlusNovoLocalBase extends SigPlusNovoGalleryBase {
 
 		// create preview image
 		$preview_path = $this->getPreviewPath($image_path, $preview_params, SIGPLUS_TEST);
-		if ($preview_path === false || !(fsx::filemtime($preview_path) >= fsx::filemtime($image_path))) {  // create image on-the-fly if does not exist
+		if ($preview_path === false || !(fsx::filemtime($preview_path) >= $source_time)) {  // create image on-the-fly if does not exist
 			$preview_path = $this->getPreviewPath($image_path, $preview_params, SIGPLUS_CREATE);
 			list($preview_width, $preview_height) = image_fit_dimensions($image_width, $image_height, $preview_params->width, $preview_params->height, $preview_params->crop);
 			$out_param = new SigPlusNovoThumbnailProperties($preview_path, $preview_width, $preview_height, $preview_params->crop, $preview_params->quality);
@@ -1826,7 +1867,7 @@ abstract class SigPlusNovoLocalBase extends SigPlusNovoGalleryBase {
 			$retina_scaled_height = (int) ($retina_params->height * $preview_retina_scale);
 			$retina_params->height = $retina_scaled_height;
 			$retina_path = $this->getPreviewPath($image_path, $retina_params, SIGPLUS_TEST);
-			if ($retina_path === false || !(fsx::filemtime($retina_path) >= fsx::filemtime($image_path))) {  // create image on-the-fly if does not exist
+			if ($retina_path === false || !(fsx::filemtime($retina_path) >= $source_time)) {  // create image on-the-fly if does not exist
 				$retina_path = $this->getPreviewPath($image_path, $retina_params, SIGPLUS_CREATE);
 				list($retina_width, $retina_height) = image_fit_dimensions($image_width, $image_height, $retina_params->width, $retina_params->height, $retina_params->crop);
 				$out_param = new SigPlusNovoThumbnailProperties($retina_path, $retina_width, $retina_height, $retina_params->crop, $retina_params->quality);
@@ -1836,7 +1877,7 @@ abstract class SigPlusNovoLocalBase extends SigPlusNovoGalleryBase {
 		}
 
 		if (!empty($out_params)) {
-			$result = $image_library->createThumbnail($image_path, $out_params);
+			$result = $image_library->createThumbnail($source_path, $out_params);
 			if (!$result) {
 				SigPlusNovoLogging::appendError('Some images could not be generated.');
 			}
@@ -1861,28 +1902,61 @@ abstract class SigPlusNovoLocalBase extends SigPlusNovoGalleryBase {
 	}
 
 	/**
+	* Returns the image to superimpose on a photo: a temporary image drawn from a text or from a scaled and
+	* translucent logo.
+	* @param string $image_path The full path to the photo.
+	* @param int $image_width The width of the photo in pixels.
+	* @param bool $temporary Set to true when the returned file is temporary and has to be deleted after use.
+	* @return string|false The full path to the watermark image, or false if there is none.
+	*/
+	private function prepareWatermark(string $image_path, int $image_width, SigPlusNovoWatermarkParameters $params, bool &$temporary) {
+		$temporary = false;
+		$logo = $this->getWatermarkPath();
+		if ($this->config->gallery->watermark_text === null && $logo === false) {
+			SigPlusNovoLogging::appendError('The watermark needs a text or a logo.');
+			SigPlusNovoWatermarkStamp::log('ERROR '.basename($image_path).' - the watermark needs a text or a logo (the logo file was not found or no text is set).');
+			return false;
+		}
+		if ($this->config->gallery->watermark_text !== null && !SigPlusNovoWatermarkStamp::isTextSupported()) {
+			SigPlusNovoLogging::appendError('A text watermark needs the GD extension with FreeType support.');
+			SigPlusNovoWatermarkStamp::log('ERROR '.basename($image_path).' - the text watermark needs the GD extension with FreeType support.');
+			return false;
+		}
+		/** @var string */
+		$cache_path = Factory::getApplication()->get('cache_path', JPATH_CACHE);  // inside the site, so that open_basedir restrictions do not apply
+		if ($this->config->gallery->watermark_text !== null) {
+			$font = SigPlusNovoWatermarkStamp::fontPath($this->config->gallery->watermark_font);
+			if (!is_file($font)) {
+				SigPlusNovoLogging::appendError('Watermark font file not found: <code>'.htmlspecialchars($font).'</code>.');
+				SigPlusNovoWatermarkStamp::log('ERROR '.basename($image_path).' - font file not found: '.$font.' (the fonts folder was not installed; reinstall the package).');
+				return false;
+			}
+		}
+		$stamp = SigPlusNovoWatermarkStamp::render($this->config->gallery, $logo, $image_width, $cache_path);
+		if ($stamp === false) {
+			SigPlusNovoLogging::appendError('Unable to prepare the watermark.');
+			SigPlusNovoWatermarkStamp::log('ERROR '.basename($image_path).' - unable to prepare the watermark (text, font or logo).');
+			return false;
+		}
+		$temporary = true;
+		return $stamp;
+	}
+
+	/**
 	* The full path to an image used for watermarking.
 	* @param string $image_directory The full path to a directory where images to watermark are to be found.
 	* @return string|false The full path to a watermark image, or false if none is found.
 	*/
-	private function getWatermarkPath(string $image_directory) {
-		$watermark_image = $this->config->gallery->watermark_source;
-		// look inside image gallery folder (e.g. "images/stories/my-folder")
-		$watermark_in_gallery = $image_directory.DIRECTORY_SEPARATOR.$watermark_image;
-		// look inside watermark subfolder of image gallery folder (e.g. "images/stories/my-folder/watermark")
-		$watermark_in_subfolder = $image_directory.DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, $this->config->service->folder_watermarked).DIRECTORY_SEPARATOR.$watermark_image;
-		// look inside base path (e.g. "images/stories")
-		$watermark_in_base = $this->config->service->base_folder.DIRECTORY_SEPARATOR.$watermark_image;
-
-		if (is_file($watermark_in_gallery)) {
-			return $watermark_in_gallery;
-		} elseif (is_file($watermark_in_subfolder)) {
-			return $watermark_in_subfolder;
-		} elseif (is_file($watermark_in_base)) {
-			return $watermark_in_base;
-		} else {
-			return false;
+	private function getWatermarkPath() {
+		// logo picked in the media manager (path relative to the site root)
+		$logo = $this->config->gallery->watermark_logo;
+		if ($logo !== null) {
+			$logo_path = JPATH_ROOT.DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, $logo);
+			if (is_file($logo_path)) {
+				return $logo_path;
+			}
 		}
+		return false;
 	}
 
 	/**
@@ -1995,9 +2069,12 @@ abstract class SigPlusNovoLocalBase extends SigPlusNovoGalleryBase {
 			return false;
 		}
 
-		if (isset($this->config->gallery->watermark_position) && $this->config->gallery->watermark_source == basename($resource_path)) {
-			SigPlusNovoLogging::appendStatus('Skipping resource <code>'.$resource_path.'</code>, which acts as a watermark image.');
-			return false;
+		if (isset($this->config->gallery->watermark_position) && isset($this->config->gallery->watermark_logo)) {
+			$logo_path = realpath(JPATH_ROOT.DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, $this->config->gallery->watermark_logo));
+			if ($logo_path !== false && $logo_path === realpath($resource_path)) {
+				SigPlusNovoLogging::appendStatus('Skipping resource <code>'.$resource_path.'</code>, which acts as a watermark logo.');
+				return false;
+			}
 		}
 
 		// extract image metadata from file
@@ -2164,6 +2241,8 @@ abstract class SigPlusNovoLocalBase extends SigPlusNovoGalleryBase {
 		$view_id = (int) $view_id;
 		/** @var \Joomla\Database\DatabaseInterface */
 		$db = SigPlusNovoDatabase::getDriver();
+		// when a watermark is active, a view without a watermarked image (e.g. a failed earlier attempt) is generated again
+		$watermark_condition = isset($this->config->gallery->watermark_position) ? ' AND v.'.$db->quoteName('watermark_fileurl').' IS NOT NULL' : '';
 		$db->setQuery(
 			// spellchecker:disable
 			'SELECT'.PHP_EOL.
@@ -2174,7 +2253,7 @@ abstract class SigPlusNovoLocalBase extends SigPlusNovoGalleryBase {
 				'ON i.'.$db->quoteName('folderid').' = f.'.$db->quoteName('folderid').PHP_EOL.
 				'INNER JOIN '.$db->quoteName('#__sigplus_hierarchy').' AS h'.PHP_EOL.
 				'ON f.'.$db->quoteName('folderid').' = h.'.$db->quoteName('descendantid').PHP_EOL.
-			'WHERE h.'.$db->quoteName('ancestorid').' = '.$folder_id.' AND NOT EXISTS (SELECT * FROM '.$db->quoteName('#__sigplus_imageview').' AS v WHERE i.'.$db->quoteName('imageid').' = v.'.$db->quoteName('imageid').' AND v.'.$db->quoteName('viewid').' = '.$view_id.')'.$depth_condition
+			'WHERE h.'.$db->quoteName('ancestorid').' = '.$folder_id.' AND NOT EXISTS (SELECT * FROM '.$db->quoteName('#__sigplus_imageview').' AS v WHERE i.'.$db->quoteName('imageid').' = v.'.$db->quoteName('imageid').' AND v.'.$db->quoteName('viewid').' = '.$view_id.$watermark_condition.')'.$depth_condition
 			// spellchecker:enable
 		);
 		/** @var array<array{string,int}> */
@@ -3080,7 +3159,7 @@ class SigPlusNovoCore {
 		SigPlusNovoLogging::appendCodeBlock('Service parameters are:', (string) json_encode($config->service, JSON_PRETTY_PRINT | JSON_PARTIAL_OUTPUT_ON_ERROR));
 		$this->config = $config->service;
 		$instance = SigPlusNovoEngineServices::instance();
-		$instance->debug = $this->config->debug_client;
+		$instance->debug = $this->config->debug_client && $this->config->debugVisible();  // uncompressed scripts only for those who may debug
 
 		// set default parameters for image galleries
 		SigPlusNovoLogging::appendCodeBlock('Default gallery parameters are:', (string) json_encode($config->gallery, JSON_PRETTY_PRINT | JSON_PARTIAL_OUTPUT_ON_ERROR));
@@ -3101,8 +3180,12 @@ class SigPlusNovoCore {
 		);
 	}
 
+	public function diagnosticVisible(): bool {
+		return $this->config->diagnosticVisible();
+	}
+
 	public function verbosityLevel(): string {
-		return $this->config->debug_server;
+		return $this->config->debugVisible() ? $this->config->debug_server : 'none';  // visitors see no error message when debugging is reserved to administrators
 	}
 
 	/**

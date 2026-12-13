@@ -3,7 +3,7 @@
 * @file
 * @brief    sigplus Image Gallery Plus global and local parameters
 * @author   Levente Hunyadi
-* @version  1.8.9
+* @version  1.14.5
 * @copyright (C) 2009-2026 Levente Hunyadi (original work); (C) 2026 perlimpinpin.fr (Joomla 5/6 modernisation)
 * @license   GNU General Public License version 3 or later; see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
 * @see      https://hunyadi.info.hu/sigplus
@@ -315,6 +315,11 @@ class SigPlusNovoImageParameters extends SigPlusNovoCachingParameters {
 	* @var int<0,100>
 	*/
 	public $quality = 85;
+	/**
+	* Short tag of the watermark burned into previews and thumbnails; empty when they carry no watermark.
+	* @var string
+	*/
+	public $watermark = '';
 
 	public function getNamingPrefix(): ?string {
 		if ($this->width === null || $this->height === null) {
@@ -325,7 +330,7 @@ class SigPlusNovoImageParameters extends SigPlusNovoCachingParameters {
 		} else {
 			$fit_code = 's';  // scale to dimensions
 		}
-		return $this->width.$fit_code.$this->height;
+		return $this->width.$fit_code.$this->height.($this->watermark !== '' ? 'w'.$this->watermark : '');
 	}
 
 	public function getHash(string $image_ref, string $base): string {
@@ -355,6 +360,7 @@ class SigPlusNovoPreviewParameters extends SigPlusNovoImageParameters {
 			$this->height = $params->preview_height;
 			$this->crop = $params->preview_crop;
 			$this->quality = $params->quality;
+			$this->watermark = $params->getPreviewWatermarkTag();
 		}
 	}
 }
@@ -366,6 +372,7 @@ class SigPlusNovoThumbParameters extends SigPlusNovoImageParameters {
 			$this->height = $params->thumb_height;
 			$this->crop = $params->thumb_crop;
 			$this->quality = $params->quality;
+			$this->watermark = $params->getPreviewWatermarkTag();
 		}
 	}
 }
@@ -391,6 +398,12 @@ class SigPlusNovoWatermarkParameters extends SigPlusNovoCachingParameters {
 	* @var null|'n'|'ne'|'e'|'se'|'s'|'sw'|'w'|'nw'|'c'
 	*/
 	public $position = null;
+	/**
+	* Short signature of the text/logo/size/opacity settings, part of the file name of watermarked images so that
+	* different settings give different files.
+	* @var string
+	*/
+	public $signature = '';
 
 	public function __construct(?SigPlusNovoGalleryParameters $params = null) {
 		if ($params) {
@@ -398,6 +411,7 @@ class SigPlusNovoWatermarkParameters extends SigPlusNovoCachingParameters {
 			$this->x = $params->watermark_x;
 			$this->y = $params->watermark_y;
 			$this->position = $params->watermark_position;
+			$this->signature = $params->getWatermarkSignature();
 		}
 	}
 
@@ -421,7 +435,7 @@ class SigPlusNovoWatermarkParameters extends SigPlusNovoCachingParameters {
 		}
 
 		if ($this->position !== null) {
-			$position = '#'.$this->x.$this->position.$this->y;
+			$position = '#'.$this->x.$this->position.$this->y.($this->signature !== '' ? '~'.$this->signature : '');
 		} else {
 			$position = '';
 		}
@@ -464,6 +478,9 @@ class SigPlusNovoConfigurationBase {
 			$radius_site = $params instanceof stdClass ? ($params->preview_border_radius_site ?? null) : (method_exists($params, 'get') ? $params->get('preview_border_radius_site') : null);
 			if (isset($radius_site) && !$radius_site) {
 				$this->preview_border_radius = null;
+			}
+			if ($this instanceof SigPlusNovoGalleryParameters && !self::as_boolean($this->watermark_site)) {  // watermark off for the whole site: only galleries whose tag sets a position get one
+				$this->watermark_position = null;
 			}
 			$this->validate();
 			return true;
@@ -950,10 +967,44 @@ class SigPlusNovoServiceParameters extends SigPlusNovoConfigurationBase {
 	*/
 	public $debug_server = 'default';
 	/**
+	* Whether the debugging output (scripts, error messages, log) is reserved to administrators.
+	* @var bool
+	*/
+
+	/** Diagnostic banners above the galleries, for logged-in administrators only. */
+	public $diagnostic = false;
+	/**
 	* Whether database tables are flushed (truncated) when extension configuration is saved.
 	* @var bool
 	*/
 	public $clean_database = false;
+
+	/**
+	* Whether the current visitor may see debugging output (error messages, detailed log, uncompressed scripts): super users only, never visitors.
+	*/
+	public function debugVisible(): bool {
+		try {
+			$user = Factory::getApplication()->getIdentity();
+			return $user !== null && $user->authorise('core.admin');
+		} catch (\Throwable $e) {
+			return false;
+		}
+	}
+
+	/**
+	* Whether the diagnostic banners are switched on and the current visitor is an administrator (they are never shown to visitors).
+	*/
+	public function diagnosticVisible(): bool {
+		if (!$this->diagnostic) {
+			return false;
+		}
+		try {
+			$user = Factory::getApplication()->getIdentity();
+			return $user !== null && $user->authorise('core.admin');
+		} catch (\Throwable $e) {
+			return false;
+		}
+	}
 
 	public function validate(): void {
 		parent::validate();
@@ -999,6 +1050,7 @@ class SigPlusNovoServiceParameters extends SigPlusNovoConfigurationBase {
 				}
 		}
 		$this->debug_client = self::as_boolean($this->debug_client);
+		$this->diagnostic = self::as_boolean($this->diagnostic);
 		$this->debug_server = self::as_required_one_of($this->debug_server, array('default','none','laconic','verbose'));
 		$this->clean_database = self::as_boolean($this->clean_database);
 		$this->checkFolders();
@@ -1500,10 +1552,105 @@ class SigPlusNovoGalleryParameters extends SigPlusNovoConfigurationBase {
 	*/
 	public $watermark_y = 0;
 	/**
-	* Image file to use for watermarking.
+	* Set to 0 to switch the watermark off for a gallery (e.g. when it is set for the whole site).
+	* @var int|bool
+	* @example <kbd>{gallery watermark=0}buildings{/gallery}</kbd> shows the images without the site-wide watermark.
+	*/
+	public $watermark = 1;
+	/**
+	* Site-wide switch set in the plug-in settings: when off, galleries have no watermark unless their tag gives a watermark-position.
+	* @var int|bool
+	*/
+	public $watermark_site = 1;
+	/**
+	* Text to use as a watermark. When set, it is used instead of the watermark image file.
+	* @var ?string
+	* @example <kbd>{gallery watermark-position=se watermark-text="© My name" watermark-color=#ffffff watermark-opacity=70}buildings{/gallery}</kbd>
+	*/
+	public $watermark_text = null;
+	/**
+	* Font of the watermark text, one of the fonts shipped with the plug-in.
 	* @var string
 	*/
-	public $watermark_source = 'watermark.png';
+	public $watermark_font = 'dejavu-sans-bold';
+	/**
+	* Color of the watermark text.
+	* @var ?string
+	*/
+	public $watermark_color = '#ffffff';
+	/**
+	* Width of the watermark as a percentage of the image width (0 keeps the original size of a watermark image; text then uses 20 %).
+	* @var int<0,100>
+	*/
+	public $watermark_size = 0;
+	/**
+	* Opacity of the watermark in percent (100 is opaque).
+	* @var int<0,100>
+	*/
+	public $watermark_opacity = 100;
+	/**
+	* Logo picked in the Joomla media manager (path relative to the site root, e.g. <kbd>images/logo.png</kbd>). PNG, JPEG, GIF or WebP.
+	* @var ?string
+	*/
+	public $watermark_logo = null;
+	/**
+	* Set to 1 to also burn the watermark into previews and thumbnails (otherwise it is only on the enlarged image).
+	* @example <kbd>{gallery watermark-position=se watermark-text="© My name" watermark-preview=1}buildings{/gallery}</kbd>
+	* @var int
+	*/
+	public $watermark_preview = 0;
+
+	/** Fonts shipped with the plug-in (key => file name in the fonts folder). */
+	public const WATERMARK_FONTS = array(
+		'dejavu-sans' => 'DejaVuSans.ttf',
+		'dejavu-sans-bold' => 'DejaVuSans-Bold.ttf',
+		'dejavu-serif' => 'DejaVuSerif.ttf',
+		'dejavu-serif-bold' => 'DejaVuSerif-Bold.ttf',
+		'dejavu-serif-italic' => 'DejaVuSerif-Italic.ttf',
+		'dejavu-mono' => 'DejaVuSansMono.ttf',
+		'liberation-sans' => 'LiberationSans-Regular.ttf'
+	);
+
+	/**
+	* Short tag identifying the watermark burned into previews and thumbnails, or an empty string when they carry none.
+	*/
+	public function getPreviewWatermarkTag(): string {
+		if (!self::as_boolean($this->watermark_preview) || !isset($this->watermark_position)) {
+			return '';
+		}
+		return substr(md5($this->watermark_x.$this->watermark_position.$this->watermark_y.'~'.$this->getWatermarkSignature()), 0, 8);
+	}
+
+	/**
+	* Applies settings given in an activation tag. A watermark text or logo given in the tag replaces the one set in the plug-in
+	* (a tag with only a logo shows that logo, not the default text, and the other way round); a tag with both uses the text.
+	* @param array<string,mixed> $params Associative array of parameter names and values.
+	* @param bool $exact Whether to use the exact value or attempt to guess its type.
+	*/
+	public function setArray(array $params, bool $exact = true): void {
+		$given = array();
+		foreach ($params as $key => $value) {
+			$key = str_replace('-', '_', (string) $key);
+			if (($key === 'watermark_text' || $key === 'watermark_logo') && is_string($value) && trim($value) !== '') {
+				$given[$key] = true;
+			}
+		}
+		if (isset($given['watermark_logo']) && !isset($given['watermark_text'])) {
+			$this->watermark_text = null;
+		} elseif (isset($given['watermark_text']) && !isset($given['watermark_logo'])) {
+			$this->watermark_logo = null;
+		}
+		parent::setArray($params, $exact);
+	}
+
+	/**
+	* Short signature of the text/logo/size/opacity settings of the watermark.
+	*/
+	public function getWatermarkSignature(): string {
+		return substr(md5(json_encode(array(
+			$this->watermark_text, $this->watermark_font, $this->watermark_color, $this->watermark_size, $this->watermark_opacity, $this->watermark_logo
+		))), 0, 10);
+	}
 	/**
 	* One-based index of representative image in the gallery.
 	* @var int<1,max>
@@ -1843,6 +1990,30 @@ class SigPlusNovoGalleryParameters extends SigPlusNovoConfigurationBase {
 		$this->watermark_position = self::as_one_of($this->watermark_position, array('n','ne','e','se','s','sw','w','nw','c'));
 		$this->watermark_x = self::as_required_nonnegative_integer($this->watermark_x);
 		$this->watermark_y = self::as_required_nonnegative_integer($this->watermark_y);
+		if (!self::as_boolean($this->watermark)) {  // watermark=0 switches the watermark off for this gallery
+			$this->watermark_position = null;
+		}
+		$this->watermark_preview = self::as_boolean($this->watermark_preview) ? 1 : 0;
+		$this->watermark_text = is_string($this->watermark_text) ? trim(strip_tags($this->watermark_text)) : null;
+		if ($this->watermark_text === '') {
+			$this->watermark_text = null;
+		} elseif ($this->watermark_text !== null && function_exists('mb_substr')) {
+			$this->watermark_text = mb_substr($this->watermark_text, 0, 200);
+		}
+		$this->watermark_font = self::as_required_one_of($this->watermark_font, array_keys(self::WATERMARK_FONTS), 'dejavu-sans-bold');
+		$this->watermark_color = self::as_color($this->watermark_color) ?? '#ffffff';
+		if (!preg_match('/^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{3})$/', $this->watermark_color)) {
+			$this->watermark_color = '#ffffff';
+		}
+		$this->watermark_size = self::as_percentage($this->watermark_size);
+		$this->watermark_opacity = self::as_percentage($this->watermark_opacity);
+		if (is_string($this->watermark_logo) && $this->watermark_logo !== '') {
+			$logo = trim(explode('#', $this->watermark_logo, 2)[0]);  // the media field appends "#joomlaImage://..." to the path
+			$logo = ltrim(str_replace('\\', '/', rawurldecode($logo)), '/');
+			$this->watermark_logo = ($logo === '' || strpos($logo, '..') !== false) ? null : $logo;
+		} else {
+			$this->watermark_logo = null;
+		}
 
 		// representative image index
 		$this->index = self::as_required_positive_integer($this->index);

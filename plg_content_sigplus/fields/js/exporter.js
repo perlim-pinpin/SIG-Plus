@@ -2,7 +2,7 @@
 * @file
 * @brief    sigplus Image Gallery Plus settings export/import control
 * @author   Levente Hunyadi
-* @version  1.5.0
+* @version  1.14.5
 * @remarks  Copyright (C) 2009-2026 Levente Hunyadi
 * @remarks  Licensed under GNU/GPLv3, see https://www.gnu.org/licenses/gpl-3.0.html
 * @see      https://hunyadi.info.hu/projects/sigplus
@@ -31,69 +31,150 @@ if (!Element.prototype.closest) {
 	};
 }
 
+/**
+* Exports the settings of the page as JSON text and restores them from such text.
+* The import only fills in the fields of the page; the administrator still has to save them.
+* No library is needed (it used to rely on jQuery, which Joomla 5 and 6 do not always load).
+*/
 function SettingsExporter(textarea, exportButton, importButton) {
 	// get parent HTML form
 	var form = textarea.closest('form');
-	if (form) {
-		function _getUserControls(items) {
-			var selector = items.map(function (item) {
-				return item + '[name^="jform[params]"]';  // settings have attribute "name" set to "jform[param][...]"  // spellchecker: disable-line
-			}).join(',');
-			return form.querySelectorAll(selector);
+	if (!form) {
+		return;
+	}
+
+	// the text area is one line high and grows with its content, up to the maximum height set in its style
+	function _fit() {
+		textarea.style.height = 'auto';
+		textarea.style.height = textarea.scrollHeight + 'px';
+		textarea.style.overflowY = textarea.scrollHeight > textarea.clientHeight + 1 ? 'auto' : 'hidden';
+	}
+	textarea.addEventListener('input', _fit);
+	_fit();
+
+	// message area and localized texts, provided by the server in data attributes
+	var status = document.getElementById(textarea.id + '-status');
+	function _say(key, count, ok) {
+		if (!status) {
+			return;
 		}
+		var text = textarea.getAttribute('data-msg-' + key) || '';
+		status.textContent = text.replace('%d', String(count));
+		status.className = 'mt-2 alert ' + (ok ? 'alert-success' : 'alert-danger');
+		status.style.display = text ? '' : 'none';
+	}
 
-		function _getUserControlKey(elem) {
-			return elem.name.match(/^jform\[params\]\[(\w+)]$/)[1];  // settings have attribute "name" set to "jform[param][...]"  // spellchecker: disable-line
-		}
+	// settings have attribute "name" set to "jform[params][...]"  // spellchecker: disable-line
+	function _getUserControlKey(elem) {
+		var match = elem.name.match(/^jform\[params\]\[(\w+)\](\[\])?$/);  // spellchecker: disable-line
+		return match ? match[1] : null;
+	}
 
-		// register click event for export (save) function
-		exportButton.addEventListener('click', function () {
-			// traverse elements that store settings
-			var settings = {};
-			[].forEach.call(_getUserControls(['input[type=text]','input[type=number]','input[type=radio]','select','textarea']), function (elem) {
-				if (elem.type != 'radio' || elem.checked) {  // omit radio buttons that are not checked
-					var value = elem.tagName != 'select' ? elem.value : elem.options[elem.selectedIndex].value;
-
-					// a single JSON object key/value pair
-					settings[_getUserControlKey(elem)] = value;
-				}
-			});
-
-			// show generated JSON object string in text area
-			textarea.value = JSON.stringify(settings, null, 1);  // use line breaks for pretty output
-		});
-
-		// register click event for import (restore) function
-		importButton.addEventListener('click', function () {
-			// decode JSON object string into parameter object
-			var params;
-			try {
-				params = JSON.parse(textarea.value);
-			} catch (e) { }
-			if (params) {
-				// traverse elements that store settings
-				[].forEach.call(_getUserControls(['input[type=text]','textarea']), function (elem) {
-					// update text field value
-					var key = _getUserControlKey(elem);
-					if (params.hasOwnProperty(key)) {
-						elem.value = params[key];
-					}
-				});
-				[].forEach.call(_getUserControls(['select']), function (elem) {
-					// update selected element
-					var key = _getUserControlKey(elem);
-					if (params.hasOwnProperty(key)) {
-						// Joomla uses Chosen as a list box: https://harvesthq.github.io/chosen/
-						jQuery(elem).val(params[key]).trigger('liszt:updated');
-					}
-				});
-				[].forEach.call(_getUserControls(['input[type=radio]']), function (elem) {
-					// check radio button if its value matches the value stored in the parameter object
-					if (elem.value == params[_getUserControlKey(elem)]) {
-						elem.checked = true;
-					}
-				});
-			}
+	// all fields that hold a setting; buttons, files, passwords, checkboxes and hidden fields are left out
+	function _getUserControls() {
+		var skip = ['button', 'submit', 'reset', 'file', 'image', 'password', 'checkbox', 'hidden'];
+		return [].filter.call(form.querySelectorAll('input[name^="jform[params]"],select[name^="jform[params]"],textarea[name^="jform[params]"]'), function (elem) {  // spellchecker: disable-line
+			return !elem.disabled && skip.indexOf(elem.type) < 0 && _getUserControlKey(elem) !== null;
 		});
 	}
+
+	// lets Joomla (for instance the show/hide of dependent fields) notice a value change
+	function _notify(elem) {
+		elem.dispatchEvent(new Event('change', {bubbles: true}));
+	}
+
+	// register click event for export (save) function
+	exportButton.addEventListener('click', function () {
+		var settings = {};
+		_getUserControls().forEach(function (elem) {
+			var key = _getUserControlKey(elem);
+			if (elem.type == 'radio') {
+				if (elem.checked) {  // omit radio buttons that are not checked
+					settings[key] = elem.value;
+				}
+			} else if (elem.tagName == 'SELECT' && elem.multiple) {
+				settings[key] = [].filter.call(elem.options, function (option) {
+					return option.selected;
+				}).map(function (option) {
+					return option.value;
+				});
+			} else {
+				settings[key] = elem.value;
+			}
+		});
+
+		// show generated JSON object string in text area, ready to be copied
+		textarea.value = JSON.stringify(settings, null, 1);  // use line breaks for pretty output
+		_fit();
+		textarea.focus();
+		textarea.select();
+		_say('exported', Object.keys(settings).length, true);
+	});
+
+	// register click event for import (restore) function
+	importButton.addEventListener('click', function () {
+		if (textarea.value.replace(/\s+/g, '') === '') {
+			_say('empty', 0, false);
+			return;
+		}
+
+		// decode JSON object string into parameter object
+		var params = null;
+		try {
+			params = JSON.parse(textarea.value);
+		} catch (e) { }
+		if (params === null || typeof params !== 'object' || Array.isArray(params)) {
+			_say('invalid', 0, false);
+			return;
+		}
+
+		var applied = {};
+		_getUserControls().forEach(function (elem) {
+			var key = _getUserControlKey(elem);
+			if (!Object.prototype.hasOwnProperty.call(params, key)) {
+				return;
+			}
+			var value = params[key];
+
+			if (elem.type == 'radio') {
+				// check radio button if its value matches the value stored in the parameter object
+				if (String(elem.value) === String(value)) {
+					if (!elem.checked) {
+						elem.checked = true;
+						_notify(elem);
+					}
+					applied[key] = true;
+				}
+			} else if (elem.tagName == 'SELECT' && elem.multiple) {
+				var values = Array.isArray(value) ? value.map(String) : [String(value)];
+				[].forEach.call(elem.options, function (option) {
+					option.selected = values.indexOf(option.value) >= 0;
+				});
+				_notify(elem);
+				applied[key] = true;
+			} else if (elem.tagName == 'SELECT') {
+				// skip a value that this list does not offer (for example a library missing on this server)
+				var text = value === null ? '' : String(value);
+				var offered = [].some.call(elem.options, function (option) {
+					return option.value === text;
+				});
+				if (offered) {
+					if (elem.value !== text) {
+						elem.value = text;
+						_notify(elem);
+					}
+					applied[key] = true;
+				}
+			} else {
+				var text = value === null ? '' : String(value);
+				if (elem.value !== text) {
+					elem.value = text;
+					_notify(elem);
+				}
+				applied[key] = true;
+			}
+		});
+
+		_say('imported', Object.keys(applied).length, true);
+	});
 }

@@ -3,7 +3,7 @@
 * @file
 * @brief    sigplus Image Gallery Plus image generation
 * @author   Levente Hunyadi
-* @version  1.8.9
+* @version  1.14.5
 * @copyright (C) 2009-2026 Levente Hunyadi (original work); (C) 2026 perlimpinpin.fr (Joomla 5/6 modernisation)
 * @license   GNU General Public License version 3 or later; see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
 * @see      https://hunyadi.info.hu/sigplus
@@ -150,6 +150,210 @@ class SigPlusNovoWatermarkProperties {
 		$this->x = $x;
 		$this->y = $y;
 		$this->quality = $quality;
+	}
+}
+
+/**
+* Builds the image that is superimposed on a photo as a watermark: a text drawn with one of the bundled fonts, or a logo (PNG, JPEG, GIF
+* or WebP), scaled to a share of the photo width and made translucent. The result is a temporary PNG with an alpha channel, so that both
+* the GD and the Imagick image libraries can use it like an ordinary watermark file. Requires the GD extension.
+*/
+class SigPlusNovoWatermarkStamp {
+	/**
+	* Full path to the font file of a watermark font (it may be missing when the plug-in was not installed completely).
+	*/
+	public static function fontPath(string $font_key): string {
+		$font_file = SigPlusNovoGalleryParameters::WATERMARK_FONTS[$font_key] ?? SigPlusNovoGalleryParameters::WATERMARK_FONTS['dejavu-sans-bold'];
+		return dirname(__DIR__).DIRECTORY_SEPARATOR.'fonts'.DIRECTORY_SEPARATOR.$font_file;
+	}
+
+	/**
+	* Full path to the small log file that records watermark attempts (shown in the Status tab).
+	*/
+	public static function logPath(): string {
+		/** @var string */
+		$cache_path = \Joomla\CMS\Factory::getApplication()->get('cache_path', JPATH_CACHE);
+		return $cache_path.DIRECTORY_SEPARATOR.'sigplus-watermark.log';
+	}
+
+	/**
+	* Records a line in the watermark log. Never throws; the file is kept small.
+	*/
+	public static function log(string $message): void {
+		try {
+			$path = self::logPath();
+			if (is_file($path) && (int) @filesize($path) > 20000) {
+				$lines = @file($path, FILE_IGNORE_NEW_LINES);
+				@file_put_contents($path, implode(PHP_EOL, array_slice(is_array($lines) ? $lines : array(), -30)).PHP_EOL);
+			}
+			@file_put_contents($path, gmdate('Y-m-d H:i:s').' '.str_replace(array("\r", "\n"), ' ', $message).PHP_EOL, FILE_APPEND);
+		} catch (\Throwable $e) {
+			// logging must never break a gallery
+		}
+	}
+
+	/**
+	* Whether text watermarks can be drawn on this server.
+	*/
+	public static function isTextSupported(): bool {
+		return extension_loaded('gd') && function_exists('imagettftext') && function_exists('imagettfbbox');
+	}
+
+	/**
+	* Creates a temporary PNG file with the watermark.
+	* @param SigPlusNovoGalleryParameters $params Gallery settings (text, font, color, size, opacity).
+	* @param string|false $logo_path Full path to the logo image, or `false` when the watermark is text.
+	* @param int $image_width Width of the photo the watermark is meant for, in pixels.
+	* @param string $temp_dir A writable folder inside the site (e.g. the Joomla cache folder) for the temporary file; the system temporary folder is used when empty or unusable.
+	* @return string|false The full path to a temporary PNG file (to be deleted by the caller), or `false` on failure.
+	*/
+	public static function render(SigPlusNovoGalleryParameters $params, $logo_path, int $image_width, string $temp_dir = '') {
+		if (!extension_loaded('gd')) {
+			return false;
+		}
+
+		if ($params->watermark_text !== null) {
+			$stamp = self::drawText($params->watermark_text, $params->watermark_font, (string) $params->watermark_color);
+			$percent = $params->watermark_size > 0 ? $params->watermark_size : 20;  // text has no natural size
+		} elseif ($logo_path !== false) {
+			$stamp = self::loadImage($logo_path);
+			$percent = $params->watermark_size;  // 0 keeps the original size of the logo
+		} else {
+			return false;
+		}
+		if (!$stamp) {
+			return false;
+		}
+
+		// scale to a share of the photo width
+		$w = imagesx($stamp);
+		$h = imagesy($stamp);
+		if ($percent > 0 && $w > 0) {
+			$target_w = max(8, (int) round($image_width * $percent / 100));
+			if ($target_w !== $w) {
+				$target_h = max(1, (int) round($h * $target_w / $w));
+				$scaled = imagecreatetruecolor($target_w, $target_h);
+				if ($scaled) {
+					imagealphablending($scaled, false);
+					imagesavealpha($scaled, true);
+					imagefill($scaled, 0, 0, (int) imagecolorallocatealpha($scaled, 0, 0, 0, 127));
+					imagecopyresampled($scaled, $stamp, 0, 0, 0, 0, $target_w, $target_h, $w, $h);
+					$stamp = $scaled;
+					$w = $target_w;
+					$h = $target_h;
+				}
+			}
+		}
+
+		// opacity
+		if ($params->watermark_opacity < 100) {
+			imagealphablending($stamp, false);
+			imagesavealpha($stamp, true);
+			$factor = $params->watermark_opacity / 100;
+			for ($y = 0; $y < $h; $y++) {
+				for ($x = 0; $x < $w; $x++) {
+					$rgba = imagecolorat($stamp, $x, $y);
+					$alpha = ($rgba >> 24) & 0x7F;  // 0 is opaque, 127 is transparent
+					if ($alpha < 127) {
+						$new_alpha = 127 - (int) round((127 - $alpha) * $factor);
+						imagesetpixel($stamp, $x, $y, ($new_alpha << 24) | ($rgba & 0xFFFFFF));
+					}
+				}
+			}
+		}
+
+		imagesavealpha($stamp, true);
+		$directory = ($temp_dir !== '' && is_dir($temp_dir) && is_writable($temp_dir)) ? $temp_dir : sys_get_temp_dir();
+		$path = @tempnam($directory, 'sigwm');
+		if ($path === false) {
+			return false;
+		}
+		$png = $path.'.png';
+		@unlink($path);
+		$ok = imagepng($stamp, $png);
+		if (version_compare(PHP_VERSION, '8.0', '<')) {
+			imagedestroy($stamp);
+		}
+		return $ok ? $png : false;
+	}
+
+	/**
+	* Draws a text on a transparent truecolor image.
+	* @return \GdImage|resource|false
+	*/
+	private static function drawText(string $text, string $font_key, string $color) {
+		if (!self::isTextSupported()) {
+			return false;
+		}
+		$font = self::fontPath($font_key);
+		if (!is_file($font)) {
+			return false;
+		}
+
+		$size = 100.0;  // drawn large, then scaled down for quality
+		$box = imagettfbbox($size, 0.0, $font, $text);
+		if ($box === false) {
+			return false;
+		}
+		$pad = 6;
+		$left = min($box[0], $box[2], $box[4], $box[6]);
+		$right = max($box[0], $box[2], $box[4], $box[6]);
+		$top = min($box[1], $box[3], $box[5], $box[7]);
+		$bottom = max($box[1], $box[3], $box[5], $box[7]);
+		$w = (int) ($right - $left) + 2 * $pad;
+		$h = (int) ($bottom - $top) + 2 * $pad;
+		if ($w < 1 || $h < 1 || $w > 20000 || $h > 2000) {
+			return false;
+		}
+
+		$img = imagecreatetruecolor($w, $h);
+		if (!$img) {
+			return false;
+		}
+		imagealphablending($img, false);
+		imagesavealpha($img, true);
+		imagefill($img, 0, 0, (int) imagecolorallocatealpha($img, 0, 0, 0, 127));
+		imagealphablending($img, true);
+
+		$hex = ltrim($color, '#');
+		if (strlen($hex) === 3) {
+			$hex = $hex[0].$hex[0].$hex[1].$hex[1].$hex[2].$hex[2];
+		}
+		$ink = (int) imagecolorallocatealpha($img, (int) hexdec(substr($hex, 0, 2)), (int) hexdec(substr($hex, 2, 2)), (int) hexdec(substr($hex, 4, 2)), 0);
+		imagettftext($img, $size, 0.0, (int) ($pad - $left), (int) ($pad - $top), $ink, $font, $text);
+		imagealphablending($img, false);
+		return $img;
+	}
+
+	/**
+	* Loads a logo from a PNG, JPEG, GIF or WebP file into a truecolor image with an alpha channel.
+	* @return \GdImage|resource|false
+	*/
+	private static function loadImage(string $path) {
+		switch (strtolower(pathinfo($path, PATHINFO_EXTENSION))) {
+			case 'png': $src = @imagecreatefrompng($path); break;
+			case 'jpg': case 'jpeg': $src = @imagecreatefromjpeg($path); break;
+			case 'gif': $src = @imagecreatefromgif($path); break;
+			case 'webp': $src = function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($path) : false; break;
+			default: $src = false;
+		}
+		if (!$src) {
+			return false;
+		}
+		$w = imagesx($src);
+		$h = imagesy($src);
+		$img = imagecreatetruecolor($w, $h);
+		if (!$img) {
+			return false;
+		}
+		imagealphablending($img, false);
+		imagesavealpha($img, true);
+		imagefill($img, 0, 0, (int) imagecolorallocatealpha($img, 0, 0, 0, 127));
+		imagecopy($img, $src, 0, 0, 0, 0, $w, $h);
+		if (version_compare(PHP_VERSION, '8.0', '<')) {
+			imagedestroy($src);
+		}
+		return $img;
 	}
 }
 
@@ -996,6 +1200,11 @@ class SigPlusNovoImageLibraryImagick extends SigPlusNovoImageLibrary {
 			$result = $result && $image->compositeImage($watermark, Imagick::COMPOSITE_DEFAULT, $x, $y);
 			$watermark->destroy();
 
+			// apply the JPEG/WebP quality set by the user (other formats are lossless)
+			if (in_array(strtolower(pathinfo($watermarked_image_path, PATHINFO_EXTENSION)), array('jpg', 'jpeg', 'webp'), true)) {
+				$image->setImageCompressionQuality($params->quality);
+			}
+
 			// write target image to disk
 			$result = $result && $image->writeImage($watermarked_image_path);
 			$image->destroy();
@@ -1127,6 +1336,11 @@ class SigPlusNovoImageLibraryGmagick extends SigPlusNovoImageLibrary {
 			// super-impose watermark on target image
 			$image->compositeImage($watermark, Gmagick::COMPOSITE_DEFAULT, $x, $y);
 			$watermark->destroy();
+
+			// apply the JPEG/WebP quality set by the user (other formats are lossless)
+			if (in_array(strtolower(pathinfo($watermarked_image_path, PATHINFO_EXTENSION)), array('jpg', 'jpeg', 'webp'), true)) {
+				$image->setCompressionQuality($params->quality);
+			}
 
 			// write target image to disk
 			$image->writeImage($watermarked_image_path);

@@ -3,11 +3,11 @@
 	<name>plg_content_sigplus</name>
 	<author>Levente Hunyadi (original) / perlimpinpin.fr (Joomla 5/6)</author>
 	<authorEmail>contact@perlimpinpin.fr</authorEmail>
-	<creationDate>2026-12-06</creationDate>
+	<creationDate>2026-12-12</creationDate>
 	<copyright>© 2009-2026 Levente Hunyadi (original work). © 2026 perlimpinpin.fr (modernisation). All rights reserved.</copyright>
 	<license>GNU/GPLv3 https://www.gnu.org/licenses/gpl-3.0.html</license>
 	<authorUrl>https://perlimpinpin.fr</authorUrl>
-	<version>1.8.9</version>
+	<version>1.14.5</version>
 	
 	<description>SIGPLUS_DESCRIPTION</description>
 	<namespace path="src">Hunyadi\Plugin\Content\Sigplus</namespace>
@@ -18,6 +18,7 @@
 		<folder>core</folder>
 		<folder>engines</folder>
 		<folder>fields</folder>
+		<folder>fonts</folder>
 		<folder>sql</folder>
 		<folder>tmpl</folder>
 		<filename>index.html</filename>
@@ -52,10 +53,19 @@
 	<config>
 		<fields name="params">
 			<fieldset name="status" label="SIGPLUS_FIELDSET_STATUS" addfieldprefix="Hunyadi\Plugin\Content\Sigplus\Field">
+				<field name="diagnostic" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="SIGPLUS_DIAG" description="SIGPLUS_DIAG_DESC">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="diag_colors" type="note" description="SIGPLUS_DIAG_COLORS" class="alert alert-info" />
 				<field name="status" type="status" label="" />
 			</fieldset>
 			<fieldset name="images" label="SIGPLUS_FIELDSET_IMAGES" addfieldprefix="Hunyadi\Plugin\Content\Sigplus\Field">
+				<field name="images_note" type="note" description="SIGPLUS_IMAGES_NOTE" class="alert alert-info" />
 				<field type="spacer" label="SIGPLUS_CATEGORY_FOLDER" />
+				<field name="base_note" type="note" description="SIGPLUS_BASE_NOTE" class="alert alert-info" />
+				<field name="base_folder" type="text" default="images" label="SIGPLUS_BASE_FOLDER" description="SIGPLUS_BASE_FOLDER_DESCRIPTION" />
+				<field name="base_url" type="url" default="" label="SIGPLUS_BASE_URL" description="SIGPLUS_BASE_URL_DESCRIPTION" />
 				<field name="cache_image" type="radio" default="media" label="SIGPLUS_CACHE_IMAGE" description="SIGPLUS_CACHE_IMAGE_DESCRIPTION">
 					<option value="cache">SIGPLUS_CACHE_JOOMLA_CACHE_FOLDER</option>
 					<option value="media">SIGPLUS_CACHE_JOOMLA_MEDIA_FOLDER</option>
@@ -64,7 +74,6 @@
 				<field name="folder_thumb" type="text" default="thumb" label="SIGPLUS_FOLDER_THUMB" description="SIGPLUS_FOLDER_THUMB_DESCRIPTION" />
 				<field name="folder_preview" type="text" default="preview" label="SIGPLUS_FOLDER_PREVIEW" description="SIGPLUS_FOLDER_PREVIEW_DESCRIPTION" />
 				<field name="folder_fullsize" type="text" default="fullsize" label="SIGPLUS_FOLDER_FULLSIZE" description="SIGPLUS_FOLDER_FULLSIZE_DESCRIPTION" />
-				<field name="folder_watermarked" type="text" default="watermarked" label="SIGPLUS_FOLDER_WATERMARKED" description="SIGPLUS_FOLDER_WATERMARKED_DESCRIPTION" />
 				<field name="quality" type="text" default="85" label="SIGPLUS_IMAGE_QUALITY" description="SIGPLUS_IMAGE_QUALITY_DESCRIPTION" />
 				<field type="spacer" label="SIGPLUS_CATEGORY_THUMBNAIL" />
 				<field name="thumb_width" type="text" default="60" label="SIGPLUS_THUMB_WIDTH" description="SIGPLUS_THUMB_WIDTH_DESCRIPTION" />
@@ -73,7 +82,33 @@
 					<option value="1">JYES</option>
 					<option value="0">JNO</option>
 				</field>
-				<field type="spacer" label="SIGPLUS_CATEGORY_WATERMARK" />
+				<field type="spacer" hr="true" />
+				<field type="spacer" label="SIGPLUS_CATEGORY_SORTING" />
+				<field name="sort_criterion" type="list" default="labels-filename" label="SIGPLUS_SORT_CRITERION" description="SIGPLUS_SORT_CRITERION_DESCRIPTION">
+					<option value="labels-filename">SIGPLUS_SORT_CRITERION_LABELS_FILENAME</option>
+					<option value="labels-mtime">SIGPLUS_SORT_CRITERION_LABELS_MTIME</option>
+					<option value="labels-filesize">SIGPLUS_SORT_CRITERION_LABELS_FILESIZE</option>
+					<option value="labels-random">SIGPLUS_SORT_CRITERION_LABELS_RANDOM</option>
+					<option value="labels">SIGPLUS_SORT_CRITERION_LABELS</option>
+					<option value="filename">SIGPLUS_SORT_CRITERION_FILENAME</option>
+					<option value="mtime">SIGPLUS_SORT_CRITERION_MTIME</option>
+					<option value="filesize">SIGPLUS_SORT_CRITERION_FILESIZE</option>
+					<option value="random">SIGPLUS_SORT_CRITERION_RANDOM</option>
+				</field>
+				<field name="sort_order" type="list" default="0" showon="sort_criterion!:random" label="SIGPLUS_SORT_ORDER" description="SIGPLUS_SORT_ORDER_DESCRIPTION">
+					<option value="0">SIGPLUS_SORT_ORDER_ASCENDING</option>
+					<option value="1">SIGPLUS_SORT_ORDER_DESCENDING</option>
+				</field>
+				<field name="depth" type="number" min="-1" step="0" default="0" label="SIGPLUS_DEPTH" description="SIGPLUS_DEPTH_DESCRIPTION" />
+				<field type="spacer" hr="true" />
+				<field name="variables_images" type="variables" part="images" hiddenLabel="true" filter="unset" />
+			</fieldset>
+			<fieldset name="watermark" label="SIGPLUS_FIELDSET_WATERMARK" addfieldprefix="Hunyadi\Plugin\Content\Sigplus\Field">
+				<field name="watermark_site" type="radio" layout="joomla.form.field.radio.switcher" default="1" filter="integer" label="SIGPLUS_WATERMARK_SITE" description="SIGPLUS_WATERMARK_SITE_DESCRIPTION">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="watermark_note" type="note" description="SIGPLUS_WATERMARK_NOTE" class="alert alert-info" />
 				<field name="watermark_position" type="list" default="" label="SIGPLUS_WATERMARK_POSITION" description="SIGPLUS_WATERMARK_POSITION_DESCRIPTION">
 					<option value="">SIGPLUS_ALIGNMENT_NONE</option>
 					<option value="n">SIGPLUS_ALIGNMENT_NORTH</option>
@@ -86,19 +121,31 @@
 					<option value="nw">SIGPLUS_ALIGNMENT_NORTHWEST</option>
 					<option value="c">SIGPLUS_ALIGNMENT_CENTER</option>
 				</field>
-				<field name="watermark_x" type="text" showon="watermark_position!:,c,n,s" label="SIGPLUS_WATERMARK_X" description="SIGPLUS_WATERMARK_X_DESCRIPTION" />
-				<field name="watermark_y" type="text" showon="watermark_position!:,c,e,w" label="SIGPLUS_WATERMARK_Y" description="SIGPLUS_WATERMARK_Y_DESCRIPTION" />
-				<field name="watermark_source" type="text" default="watermark.png" showon="watermark_position:n,ne,e,se,s,sw,w,nw,c" label="SIGPLUS_WATERMARK_SOURCE" description="SIGPLUS_WATERMARK_SOURCE_DESCRIPTION" />
-				<field type="spacer" hr="true" />
-				<field name="variables_images" type="variables" part="images" hiddenLabel="true" filter="unset" />
-			</fieldset>
-			<fieldset name="gallery" label="SIGPLUS_FIELDSET_GALLERY" addfieldprefix="Hunyadi\Plugin\Content\Sigplus\Field">
-				<field name="varhints" type="varhints" hiddenLabel="true" filter="unset" />
-				<field name="use_defaults" type="radio" layout="joomla.form.field.radio.switcher" default="1" label="SIGPLUS_USE_DEFAULTS" description="SIGPLUS_USE_DEFAULTS_DESCRIPTION">
+				<field name="watermark_x" type="text" label="SIGPLUS_WATERMARK_X" description="SIGPLUS_WATERMARK_X_DESCRIPTION" />
+				<field name="watermark_y" type="text" label="SIGPLUS_WATERMARK_Y" description="SIGPLUS_WATERMARK_Y_DESCRIPTION" />
+				<field name="watermark_text" type="text" default="" label="SIGPLUS_WATERMARK_TEXT" description="SIGPLUS_WATERMARK_TEXT_DESCRIPTION" />
+				<field name="watermark_font" type="list" default="dejavu-sans-bold" label="SIGPLUS_WATERMARK_FONT" description="SIGPLUS_WATERMARK_FONT_DESCRIPTION">
+					<option value="dejavu-sans">DejaVu Sans</option>
+					<option value="dejavu-sans-bold">DejaVu Sans Bold</option>
+					<option value="dejavu-serif">DejaVu Serif</option>
+					<option value="dejavu-serif-bold">DejaVu Serif Bold</option>
+					<option value="dejavu-serif-italic">DejaVu Serif Italic</option>
+					<option value="dejavu-mono">DejaVu Sans Mono</option>
+					<option value="liberation-sans">Liberation Sans</option>
+				</field>
+				<field name="watermark_color" type="color" default="#ffffff" label="SIGPLUS_WATERMARK_COLOR" description="SIGPLUS_WATERMARK_COLOR_DESCRIPTION" />
+				<field name="watermark_size" type="number" min="0" max="100" step="1" default="0" label="SIGPLUS_WATERMARK_SIZE" description="SIGPLUS_WATERMARK_SIZE_DESCRIPTION" />
+				<field name="watermark_opacity" type="number" min="0" max="100" step="1" default="100" label="SIGPLUS_WATERMARK_OPACITY" description="SIGPLUS_WATERMARK_OPACITY_DESCRIPTION" />
+				<field name="watermark_logo" type="media" types="images" preview="true" label="SIGPLUS_WATERMARK_LOGO" description="SIGPLUS_WATERMARK_LOGO_DESCRIPTION" />
+				<field name="watermark_preview" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="SIGPLUS_WATERMARK_PREVIEW" description="SIGPLUS_WATERMARK_PREVIEW_DESCRIPTION">
 					<option value="0">JNO</option>
 					<option value="1">JYES</option>
 				</field>
-				<field name="base_folder" type="text" default="images" label="SIGPLUS_BASE_FOLDER" description="SIGPLUS_BASE_FOLDER_DESCRIPTION" />
+				<field name="folder_watermarked" type="text" default="watermarked" label="SIGPLUS_FOLDER_WATERMARKED" description="SIGPLUS_FOLDER_WATERMARKED_DESCRIPTION" />
+				<field type="spacer" hr="true" />
+				<field name="variables_watermark" type="variables" part="watermark" hiddenLabel="true" filter="unset" />
+			</fieldset>
+			<fieldset name="gallery" label="SIGPLUS_FIELDSET_GALLERY" addfieldprefix="Hunyadi\Plugin\Content\Sigplus\Field">
 				<field type="spacer" label="SIGPLUS_CATEGORY_LAYOUT" />
 				<field name="layout" type="list" default="fixed" label="SIGPLUS_LAYOUT" description="SIGPLUS_LAYOUT_DESCRIPTION">
 					<option value="fixed">SIGPLUS_LAYOUT_FIXED</option>
@@ -121,6 +168,7 @@
 				<field name="variables_gallery" type="variables" part="gallery" hiddenLabel="true" filter="unset" />
 			</fieldset>
 			<fieldset name="previews" label="SIGPLUS_FIELDSET_PREVIEWS" addfieldprefix="Hunyadi\Plugin\Content\Sigplus\Field">
+				<field name="preview_note" type="note" description="SIGPLUS_PREVIEW_NOTE" class="alert alert-info" />
 				<field type="spacer" label="SIGPLUS_CATEGORY_PREVIEW" />
 				<field name="preview_width" type="text" default="200" label="SIGPLUS_PREVIEW_WIDTH" description="SIGPLUS_PREVIEW_WIDTH_DESCRIPTION" />
 				<field name="preview_height" type="text" default="200" label="SIGPLUS_PREVIEW_HEIGHT" description="SIGPLUS_PREVIEW_HEIGHT_DESCRIPTION" />
@@ -152,27 +200,6 @@
 				<field name="preview_padding" type="dimension" size="6" label="SIGPLUS_CSS_PADDING" description="SIGPLUS_CSS_PADDING_DESCRIPTION" />
 				<field type="spacer" hr="true" />
 				<field name="variables_previews" type="variables" part="previews" hiddenLabel="true" filter="unset" />
-			</fieldset>
-			<fieldset name="sorting" label="SIGPLUS_FIELDSET_SORTING" addfieldprefix="Hunyadi\Plugin\Content\Sigplus\Field">
-				<field type="spacer" label="SIGPLUS_CATEGORY_SORTING" />
-				<field name="sort_criterion" type="list" default="labels-filename" label="SIGPLUS_SORT_CRITERION" description="SIGPLUS_SORT_CRITERION_DESCRIPTION">
-					<option value="labels-filename">SIGPLUS_SORT_CRITERION_LABELS_FILENAME</option>
-					<option value="labels-mtime">SIGPLUS_SORT_CRITERION_LABELS_MTIME</option>
-					<option value="labels-filesize">SIGPLUS_SORT_CRITERION_LABELS_FILESIZE</option>
-					<option value="labels-random">SIGPLUS_SORT_CRITERION_LABELS_RANDOM</option>
-					<option value="labels">SIGPLUS_SORT_CRITERION_LABELS</option>
-					<option value="filename">SIGPLUS_SORT_CRITERION_FILENAME</option>
-					<option value="mtime">SIGPLUS_SORT_CRITERION_MTIME</option>
-					<option value="filesize">SIGPLUS_SORT_CRITERION_FILESIZE</option>
-					<option value="random">SIGPLUS_SORT_CRITERION_RANDOM</option>
-				</field>
-				<field name="sort_order" type="list" default="0" showon="sort_criterion!:random" label="SIGPLUS_SORT_ORDER" description="SIGPLUS_SORT_ORDER_DESCRIPTION">
-					<option value="0">SIGPLUS_SORT_ORDER_ASCENDING</option>
-					<option value="1">SIGPLUS_SORT_ORDER_DESCENDING</option>
-				</field>
-				<field name="depth" type="number" min="-1" step="0" default="0" label="SIGPLUS_DEPTH" description="SIGPLUS_DEPTH_DESCRIPTION" />
-				<field type="spacer" hr="true" />
-				<field name="variables_sorting" type="variables" part="sorting" hiddenLabel="true" filter="unset" />
 			</fieldset>
 			<fieldset name="lightbox" label="SIGPLUS_FIELDSET_LIGHTBOX" addfieldprefix="Hunyadi\Plugin\Content\Sigplus\Field">
 				<field type="spacer" label="SIGPLUS_CATEGORY_LIGHTBOX" />
@@ -385,6 +412,7 @@
 			</fieldset>
 			<fieldset name="access" label="SIGPLUS_FIELDSET_ACCESS" addfieldprefix="Hunyadi\Plugin\Content\Sigplus\Field">
 				<field type="spacer" label="SIGPLUS_CATEGORY_DOWNLOAD" />
+				<field name="access_note" type="note" description="SIGPLUS_ACCESS_NOTE" class="alert alert-info" />
 				<field name="download" type="accesslevel" default="" label="SIGPLUS_DOWNLOAD" description="SIGPLUS_DOWNLOAD_DESCRIPTION">
 					<option value="">JDISABLED</option>
 				</field>
@@ -402,10 +430,6 @@
 				<field type="spacer" label="SIGPLUS_CATEGORY_ACTIVATION" />
 				<field name="tag_gallery" type="text" default="gallery" label="SIGPLUS_TAG_GALLERY" description="SIGPLUS_TAG_GALLERY_DESCRIPTION" />
 				<field name="tag_lightbox" type="text" default="lightbox" label="SIGPLUS_TAG_LIGHTBOX" description="SIGPLUS_TAG_LIGHTBOX_DESCRIPTION" />
-				<field name="settings" type="textarea" cols="40" label="SIGPLUS_SETTINGS_ADDITIONAL" description="SIGPLUS_SETTINGS_ADDITIONAL_DESCRIPTION" />
-				<field type="spacer" label="SIGPLUS_CATEGORY_BACKUP_RESTORE" />
-				<field name="settings_exporter" type="exporter" label="SIGPLUS_SETTINGS_MIGRATE" description="SIGPLUS_SETTINGS_MIGRATE_DESCRIPTION" />
-				<field name="base_url" type="url" default="" label="SIGPLUS_BASE_URL" description="SIGPLUS_BASE_URL_DESCRIPTION" />
 				<field type="spacer" label="SIGPLUS_CATEGORY_LIBRARY" />
 				<field name="library_image" type="imagelibrarylist" default="default" label="SIGPLUS_LIBRARY_IMAGE" description="SIGPLUS_LIBRARY_IMAGE_DESCRIPTION">
 					<option value="none">SIGPLUS_LIBRARY_IMAGE_NONE</option>
@@ -414,7 +438,11 @@
 					<option value="gmagick">SIGPLUS_LIBRARY_IMAGE_GMAGICK</option>
 					<option value="imagick">SIGPLUS_LIBRARY_IMAGE_IMAGICK</option>
 				</field>
+				<field type="spacer" label="SIGPLUS_CATEGORY_BACKUP_RESTORE" />
+				<field name="settings_exporter_note" type="note" description="SIGPLUS_SETTINGS_MIGRATE_NOTE" class="alert alert-info" />
+				<field name="settings_exporter" type="exporter" label="SIGPLUS_SETTINGS_MIGRATE" description="SIGPLUS_SETTINGS_MIGRATE_DESCRIPTION" />
 				<field type="spacer" label="SIGPLUS_CATEGORY_DEBUG" />
+				<field name="debug_note" type="note" description="SIGPLUS_DEBUG_NOTE" class="alert alert-info" />
 				<field name="debug_client" type="list" default="0" label="SIGPLUS_DEBUG_CLIENT" description="SIGPLUS_DEBUG_CLIENT_DESCRIPTION">
 					<option value="1">JYES</option>
 					<option value="0">JNO</option>
@@ -425,6 +453,7 @@
 					<option value="laconic">SIGPLUS_DEBUG_LACONIC</option>
 					<option value="verbose">SIGPLUS_DEBUG_VERBOSE</option>
 				</field>
+				<field name="clean_database_note" type="note" description="SIGPLUS_CLEAN_DATABASE_NOTE" class="alert alert-warning" />
 				<field name="clean_database" type="list" default="0" label="SIGPLUS_CLEAN_DATABASE" description="SIGPLUS_CLEAN_DATABASE_DESCRIPTION">
 					<option value="1">JYES</option>
 					<option value="0">JNO</option>
@@ -433,6 +462,16 @@
 				<field name="variables_advanced" type="variables" part="advanced" hiddenLabel="true" filter="unset" />
 			</fieldset>
 			<fieldset name="variables" label="SIGPLUS_FIELDSET_VARIABLES" addfieldprefix="Hunyadi\Plugin\Content\Sigplus\Field">
+				<field name="varhints" type="varhints" hiddenLabel="true" filter="unset" />
+				<field name="use_defaults" type="radio" layout="joomla.form.field.radio.switcher" default="1" label="SIGPLUS_USE_DEFAULTS" description="SIGPLUS_USE_DEFAULTS_DESCRIPTION">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="site_variables_note" type="note" description="SIGPLUS_SITE_VARIABLES_NOTE" class="alert alert-warning" showon="use_defaults:0" />
+				<field name="site_variables" type="textarea" rows="6" cols="80" default="" filter="raw" showon="use_defaults:0" label="SIGPLUS_SITE_VARIABLES" description="SIGPLUS_SITE_VARIABLES_DESCRIPTION" hint="rows=2 cols=4 lightbox=slimbox2" />
+				<field name="settings_note" type="note" description="SIGPLUS_SETTINGS_NOTE" class="alert alert-info" showon="use_defaults:1" />
+				<field name="settings" type="textarea" rows="4" cols="80" default="" filter="raw" showon="use_defaults:1" label="SIGPLUS_SETTINGS_ADDITIONAL" description="SIGPLUS_SETTINGS_ADDITIONAL_DESCRIPTION" hint="lightbox:contextmenu=0" />
+				<field type="spacer" hr="true" />
 				<field name="variables_list" type="variables" hiddenLabel="true" filter="unset" />
 			</fieldset>
 		</fields>

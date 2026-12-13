@@ -30,38 +30,70 @@ class StatusField extends FormField {
 	}
 
 	protected function getInput(): string {
-		$rows = [];
+		Factory::getApplication()->getLanguage()->load('plg_content_sigplus', JPATH_ADMINISTRATOR);
 
-		$rows[] = [Text::_('SIGPLUS_STATUS_VERSION'), $this->pluginVersion(), null];
-		$rows[] = [Text::_('SIGPLUS_STATUS_JOOMLA'), htmlspecialchars(JVERSION), null];
-		$rows[] = [Text::_('SIGPLUS_STATUS_PHP'), htmlspecialchars(PHP_VERSION), version_compare(PHP_VERSION, '8.1.0', '>=')];
+		// General
+		$general = [];
+		$general[] = [Text::_('SIGPLUS_STATUS_VERSION'), $this->pluginVersion(), null];
+		$general[] = [Text::_('SIGPLUS_STATUS_JOOMLA'), htmlspecialchars(JVERSION), null];
+		$general[] = [Text::_('SIGPLUS_STATUS_PHP'), htmlspecialchars(PHP_VERSION), version_compare(PHP_VERSION, '8.1.0', '>=')];
+		$general[] = [Text::_('SIGPLUS_STATUS_BUTTON'), $this->yesNo(PluginHelper::isEnabled('editors-xtd', 'sigplus')), null];
+		if (defined('SIGPLUS_LOGGING') && SIGPLUS_LOGGING) {
+			$general[] = [Text::_('SIGPLUS_STATUS_LOGGING_MODE'), Text::_('SIGPLUS_STATUS_ENABLED'), false];
+		}
 
-		$rows[] = [Text::_('SIGPLUS_STATUS_LIB_GD'), $this->yesNo(extension_loaded('gd')), extension_loaded('gd')];
-		$rows[] = [Text::_('SIGPLUS_STATUS_LIB_IMAGICK'), $this->yesNo(extension_loaded('imagick')), null];
-		$rows[] = [Text::_('SIGPLUS_STATUS_LIB_GMAGICK'), $this->yesNo(extension_loaded('gmagick')), null];
-		$rows[] = [Text::_('SIGPLUS_STATUS_EXIF'), $this->yesNo(extension_loaded('exif')), null];
-		$rows[] = [Text::_('SIGPLUS_STATUS_MBSTRING'), $this->yesNo(extension_loaded('mbstring')), null];
-		$rows[] = [Text::_('SIGPLUS_STATUS_OPENSSL'), $this->yesNo(extension_loaded('openssl')), null];
-		$rows[] = [Text::_('SIGPLUS_STATUS_URL_FOPEN'), $this->yesNo((bool) ini_get('allow_url_fopen')), null];
+		// Image libraries and watermark: same checks as the list "Image processing library" of the advanced configuration, so both always agree
+		require_once dirname(__DIR__, 2).'/core/librarian.php';
+		$images = [];
+		$images[] = [Text::_('SIGPLUS_STATUS_LIB_GD'), $this->libraryState('gd', is_gd_supported()), extension_loaded('gd') ? is_gd_supported() : false];
+		$images[] = [Text::_('SIGPLUS_STATUS_LIB_IMAGICK'), $this->libraryState('imagick', is_imagick_supported()), extension_loaded('imagick') ? is_imagick_supported() : null];
+		$images[] = [Text::_('SIGPLUS_STATUS_LIB_GMAGICK'), $this->libraryState('gmagick', is_gmagick_supported()), extension_loaded('gmagick') ? is_gmagick_supported() : null];
+		[$used_html, $used_ok] = $this->libraryUsed();
+		$images[] = [Text::_('SIGPLUS_STATUS_LIB_USED'), $used_html, $used_ok];
+		$freetype = extension_loaded('gd') && function_exists('imagettftext') && !empty(gd_info()['FreeType Support']);
+		$images[] = [Text::_('SIGPLUS_STATUS_FREETYPE'), $this->yesNo($freetype), $freetype];
+		$fonts = glob(dirname(__DIR__, 2).'/fonts/*.ttf');
+		$font_count = $fonts === false ? 0 : count($fonts);
+		$images[] = [Text::_('SIGPLUS_STATUS_FONTS'), $font_count.' / 7', $font_count >= 7];
+		[$test_html, $test_ok] = $this->watermarkTest();
+		$images[] = [Text::_('SIGPLUS_STATUS_WMTEST'), $test_html, $test_ok];
+		$images[] = [Text::_('SIGPLUS_STATUS_WMLOG'), $this->watermarkLog(), null];
 
+		// Formats and options (optional PHP extensions)
+		$formats = [];
+		$formats[] = [Text::_('SIGPLUS_STATUS_EXIF'), $this->yesNo(extension_loaded('exif')), null];
+		$formats[] = [Text::_('SIGPLUS_STATUS_MBSTRING'), $this->yesNo(extension_loaded('mbstring')), null];
+		$formats[] = [Text::_('SIGPLUS_STATUS_OPENSSL'), $this->yesNo(extension_loaded('openssl')), null];
+		$formats[] = [Text::_('SIGPLUS_STATUS_URL_FOPEN'), $this->yesNo((bool) ini_get('allow_url_fopen')), null];
+
+		// Database and folders
+		$folders = [];
 		$missing = $this->missingTables();
-		$rows[] = [Text::_('SIGPLUS_STATUS_DATABASE'), $missing === [] ? Text::_('SIGPLUS_STATUS_OK') : Text::_('SIGPLUS_STATUS_MISSING').' '.htmlspecialchars(implode(', ', $missing)), $missing === []];
-
-		$rows[] = [Text::_('SIGPLUS_STATUS_BUTTON'), $this->yesNo(PluginHelper::isEnabled('editors-xtd', 'sigplus')), null];
-
+		$folders[] = [Text::_('SIGPLUS_STATUS_DATABASE'), $missing === [] ? Text::_('SIGPLUS_STATUS_OK') : Text::_('SIGPLUS_STATUS_MISSING').' '.htmlspecialchars(implode(', ', $missing)), $missing === []];
 		$base = trim((string) $this->form->getValue('base_folder', 'params', 'images'));
 		if ($base !== '' && !preg_match('#^([A-Za-z]:)?[\\\\/]#', $base)) {
 			$path = JPATH_ROOT.'/'.$base;
-			$rows[] = [Text::_('SIGPLUS_STATUS_BASEFOLDER').' <code>'.htmlspecialchars($base).'</code>', is_dir($path) ? Text::_('SIGPLUS_STATUS_OK') : Text::_('SIGPLUS_STATUS_MISSING'), is_dir($path)];
+			$folders[] = [Text::_('SIGPLUS_STATUS_BASEFOLDER').' <code>'.htmlspecialchars($base).'</code>', is_dir($path) ? Text::_('SIGPLUS_STATUS_OK') : Text::_('SIGPLUS_STATUS_MISSING'), is_dir($path)];
 		}
 		$cache = JPATH_ROOT.'/cache';
-		$rows[] = [Text::_('SIGPLUS_STATUS_CACHE'), is_writable($cache) ? Text::_('SIGPLUS_STATUS_WRITABLE') : Text::_('SIGPLUS_STATUS_NOT_WRITABLE'), is_writable($cache)];
+		$folders[] = [Text::_('SIGPLUS_STATUS_CACHE'), is_writable($cache) ? Text::_('SIGPLUS_STATUS_WRITABLE') : Text::_('SIGPLUS_STATUS_NOT_WRITABLE'), is_writable($cache)];
 
-		if (defined('SIGPLUS_LOGGING') && SIGPLUS_LOGGING) {
-			$rows[] = [Text::_('SIGPLUS_STATUS_LOGGING_MODE'), Text::_('SIGPLUS_STATUS_ENABLED'), false];
-		}
+		return '<div class="sigplus-info w-100">'
+			.'<p>'.Text::_('SIGPLUS_STATUS_INTRO').'</p>'
+			.$this->table('SIGPLUS_STATUS_SEC_GENERAL', $general)
+			.$this->table('SIGPLUS_STATUS_SEC_IMAGES', $images)
+			.$this->table('SIGPLUS_STATUS_SEC_FORMATS', $formats)
+			.$this->table('SIGPLUS_STATUS_SEC_FOLDERS', $folders)
+			.'</div>';
+	}
 
-		$html = '<table class="table table-striped" style="max-width:48rem"><thead><tr><th>'.Text::_('SIGPLUS_STATUS_ITEM').'</th><th>'.Text::_('SIGPLUS_STATUS_VALUE').'</th></tr></thead><tbody>';
+	/**
+	* A titled table of rows [label, value, state]: state true = correct (green badge), false = to check (orange badge), null = information.
+	* @param array<array{string,string,?bool}> $rows
+	*/
+	private function table(string $title, array $rows): string {
+		$html = '<h4 class="mt-4">'.htmlspecialchars(Text::_($title)).'</h4>'
+			.'<table class="table table-striped" style="max-width:52rem"><thead><tr><th>'.Text::_('SIGPLUS_STATUS_ITEM').'</th><th>'.Text::_('SIGPLUS_STATUS_VALUE').'</th></tr></thead><tbody>';
 		foreach ($rows as [$label, $value, $ok]) {
 			$badge = '';
 			if ($ok === true) {
@@ -72,6 +104,138 @@ class StatusField extends FormField {
 			$html .= '<tr><td>'.$label.'</td><td>'.$value.$badge.'</td></tr>';
 		}
 		return $html.'</tbody></table>';
+	}
+
+	/**
+	* Draws a text watermark on a small generated photo with the image library SIG-Plus uses, to show whether it works on this server.
+	* @return array{string,?bool} The message and whether the test succeeded.
+	*/
+	private function watermarkTest(): array {
+		$files = [];
+		try {
+			require_once dirname(__DIR__, 2).'/fields/constants.php';
+			require_once dirname(__DIR__, 2).'/core/core.php';
+
+			/** @var string $cache */
+			$cache = Factory::getApplication()->get('cache_path', JPATH_CACHE);
+			if (!is_dir($cache) || !is_writable($cache)) {
+				return [Text::sprintf('SIGPLUS_STATUS_WMTEST_FAIL', htmlspecialchars($cache).' ('.Text::_('SIGPLUS_STATUS_NOT_WRITABLE').')'), false];
+			}
+
+			$id = uniqid('sigwt', true);
+			$photo = $cache.DIRECTORY_SEPARATOR.$id.'.jpg';
+			$files[] = $photo;
+			if (extension_loaded('gd')) {
+				$image = imagecreatetruecolor(600, 400);
+				imagefilledrectangle($image, 0, 0, 599, 399, imagecolorallocate($image, 48, 112, 176));
+				imagejpeg($image, $photo, 90);
+			} elseif (extension_loaded('imagick')) {
+				$image = new \Imagick();
+				$image->newImage(600, 400, new \ImagickPixel('#3070b0'));
+				$image->setImageFormat('jpeg');
+				$image->writeImage($photo);
+			}
+			if (!is_file($photo)) {
+				return [Text::sprintf('SIGPLUS_STATUS_WMTEST_FAIL', 'no image library'), false];
+			}
+
+			$params = new \SigPlusNovoGalleryParameters();
+			$params->setArray(['watermark-position' => 'se', 'watermark-text' => '© test', 'watermark-size' => 30], false);
+			$stamp = \SigPlusNovoWatermarkStamp::render($params, false, 600, $cache);
+			if ($stamp === false) {
+				$font = \SigPlusNovoWatermarkStamp::fontPath('dejavu-sans-bold');
+				if (!is_file($font)) {
+					return [Text::sprintf('SIGPLUS_STATUS_WMTEST_FONT', htmlspecialchars($font)), false];
+				}
+				return [Text::sprintf('SIGPLUS_STATUS_WMTEST_FAIL', Text::_('SIGPLUS_STATUS_FREETYPE')), false];
+			}
+			$files[] = $stamp;
+
+			$library = (string) $this->form->getValue('library_image', 'params', 'default');
+			$properties = new \SigPlusNovoWatermarkProperties('se', 10, 10, 85);
+			$attempt = function (\SigPlusNovoImageLibrary $lib) use ($photo, $stamp, $properties, $cache, $id, &$files): string {
+				$out = $cache.DIRECTORY_SEPARATOR.$id.'-'.get_class($lib).'.jpg';
+				$files[] = $out;
+				try {
+					$ok = $lib->createWatermarked($photo, $stamp, $out, $properties);
+				} catch (\Throwable $e) {
+					return $e->getMessage() !== '' ? $e->getMessage() : get_class($e);
+				}
+				return ($ok && is_file($out) && filesize($out) > 0 && @getimagesize($out) !== false) ? '' : 'no file written';
+			};
+
+			$selected = \SigPlusNovoImageLibrary::instantiate($library);
+			$name = str_replace('SigPlusNovoImageLibrary', '', get_class($selected));
+			$name = $name === '' ? 'none' : $name;
+			$error = $attempt($selected);
+			if ($error === '') {
+				return [Text::sprintf('SIGPLUS_STATUS_WMTEST_OK', htmlspecialchars($name)), true];
+			}
+			if (!($selected instanceof \SigPlusNovoImageLibraryGD) && function_exists('is_gd_supported') && is_gd_supported()) {
+				if ($attempt(new \SigPlusNovoImageLibraryGD()) === '') {
+					return [Text::sprintf('SIGPLUS_STATUS_WMTEST_FALLBACK', htmlspecialchars($name), htmlspecialchars($error)), false];
+				}
+			}
+			return [Text::sprintf('SIGPLUS_STATUS_WMTEST_FAIL', htmlspecialchars($name.': '.$error)), false];
+		} catch (\Throwable $e) {
+			return [Text::sprintf('SIGPLUS_STATUS_WMTEST_FAIL', htmlspecialchars($e->getMessage())), false];
+		} finally {
+			foreach ($files as $file) {
+				if (is_string($file) && is_file($file)) {
+					@unlink($file);
+				}
+			}
+		}
+	}
+
+	/**
+	* State of an image library: not installed, installed but unusable (JPEG, PNG or GIF missing, so not offered in the list), or available.
+	*/
+	private function libraryState(string $extension, bool $supported): string {
+		if (!extension_loaded($extension)) {
+			return Text::_('SIGPLUS_STATUS_UNAVAILABLE');
+		}
+		return $supported ? Text::_('SIGPLUS_STATUS_AVAILABLE') : Text::_('SIGPLUS_STATUS_LIB_INCOMPLETE');
+	}
+
+	/**
+	* The library SIG-Plus really uses, resolved from the "Image processing library" setting.
+	* @return array{string,?bool}
+	*/
+	private function libraryUsed(): array {
+		try {
+			require_once dirname(__DIR__, 2).'/fields/constants.php';
+			require_once dirname(__DIR__, 2).'/core/core.php';
+			$setting = (string) $this->form->getValue('library_image', 'params', 'default');
+			$class = get_class(\SigPlusNovoImageLibrary::instantiate($setting));
+			$names = [
+				'SigPlusNovoImageLibraryGD' => Text::_('SIGPLUS_LIBRARY_IMAGE_GD'),
+				'SigPlusNovoImageLibraryGmagick' => Text::_('SIGPLUS_LIBRARY_IMAGE_GMAGICK'),
+				'SigPlusNovoImageLibraryImagick' => Text::_('SIGPLUS_LIBRARY_IMAGE_IMAGICK'),
+			];
+			if (!isset($names[$class])) {
+				return [Text::_('SIGPLUS_STATUS_LIB_USED_NONE'), false];
+			}
+			$labels = ['default' => 'SIGPLUS_LIBRARY_IMAGE_DEFAULT', 'gd' => 'SIGPLUS_LIBRARY_IMAGE_GD', 'gmagick' => 'SIGPLUS_LIBRARY_IMAGE_GMAGICK', 'imagick' => 'SIGPLUS_LIBRARY_IMAGE_IMAGICK', 'none' => 'SIGPLUS_LIBRARY_IMAGE_NONE'];
+			$label = Text::_($labels[$setting] ?? 'SIGPLUS_LIBRARY_IMAGE_DEFAULT');
+			return [Text::sprintf('SIGPLUS_STATUS_LIB_USED_VALUE', htmlspecialchars($names[$class]), htmlspecialchars($label)), true];
+		} catch (\Throwable $e) {
+			return [htmlspecialchars($e->getMessage()), false];
+		}
+	}
+
+	/** Last lines of the watermark log written by the galleries. */
+	private function watermarkLog(): string {
+		try {
+			$path = \SigPlusNovoWatermarkStamp::logPath();
+			$lines = is_file($path) ? file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) : false;
+		} catch (\Throwable $e) {
+			$lines = false;
+		}
+		if (!is_array($lines) || $lines === []) {
+			return Text::_('SIGPLUS_STATUS_WMLOG_EMPTY');
+		}
+		return '<pre class="mb-0" style="white-space:pre-wrap;font-size:.8em">'.htmlspecialchars(implode("\n", array_slice($lines, -8))).'</pre>';
 	}
 
 	private function yesNo(bool $value): string {

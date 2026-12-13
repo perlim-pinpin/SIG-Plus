@@ -3,7 +3,7 @@
 * @file
 * @brief    sigplus Image Gallery Plus module for Joomla
 * @author   Levente Hunyadi
-* @version  1.8.9
+* @version  1.14.5
 * @copyright (C) 2009-2026 Levente Hunyadi (original work); (C) 2026 perlimpinpin.fr (Joomla 5/6 modernisation)
 * @license   GNU General Public License version 3 or later; see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
 * @see      https://hunyadi.info.hu/projects/sigplus
@@ -97,7 +97,8 @@ class SigPlusNovoModuleHelper {
 			throw new SigPlusNovoModuleDependencyException('SIGPLUS_EXCEPTION_DEPENDENCY_MISMATCH');
 		}
 
-		if (SIGPLUS_VERSION_MODULE !== '$__'.'VERSION'.'__$' && SIGPLUS_VERSION_MODULE !== SIGPLUS_VERSION) {
+		// the module and the plug-in are released separately: they must share the same major.minor version (patch releases may differ)
+		if (SIGPLUS_VERSION_MODULE !== '$__'.'VERSION'.'__$' && implode('.', array_slice(explode('.', SIGPLUS_VERSION_MODULE), 0, 2)) !== implode('.', array_slice(explode('.', SIGPLUS_VERSION), 0, 2))) {
 			throw new SigPlusNovoModuleDependencyException('SIGPLUS_EXCEPTION_DEPENDENCY_MISMATCH', SIGPLUS_VERSION);
 		}
 

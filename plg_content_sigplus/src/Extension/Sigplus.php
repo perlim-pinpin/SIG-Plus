@@ -3,7 +3,7 @@
 * @file
 * @brief    sigplus Image Gallery Plus plug-in for Joomla
 * @author   Levente Hunyadi
-* @version  1.8.9
+* @version  1.14.5
 * @copyright (C) 2009-2026 Levente Hunyadi (original work); (C) 2026 perlimpinpin.fr (Joomla 5/6 modernisation)
 * @license   GNU General Public License version 3 or later; see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
 * @see      https://hunyadi.info.hu/projects/sigplus
@@ -44,7 +44,7 @@ use Joomla\Event\SubscriberInterface;
 use Joomla\Registry\Registry;
 
 if (!defined('SIGPLUS_VERSION_PLUGIN')) {
-	define('SIGPLUS_VERSION_PLUGIN', '1.8.9');
+	define('SIGPLUS_VERSION_PLUGIN', '1.14.5');
 }
 if (!defined('SIGPLUS_DEBUG')) {
 	/** Triggers debug mode (uncompressed scripts). */
@@ -183,6 +183,12 @@ final class Sigplus extends CMSPlugin implements SubscriberInterface {
 				$gallery_params = new \SigPlusNovoGalleryParameters();
 				if ((int) $this->params->get('use_defaults', 1) !== 0) {  // gallery defaults may be switched off in the settings
 					$gallery_params->setParameters($this->params);
+				} else {
+					// variables shared by all galleries of the site, written in the Variables tab (a tag still overrides them)
+					$site_variables = trim(strip_tags((string) $this->params->get('site_variables', '')));
+					if ($site_variables !== '') {
+						$gallery_params->setString($site_variables);
+					}
 				}
 				$configuration = new \SigPlusNovoConfigurationParameters($service_params, $gallery_params);
 
@@ -191,7 +197,7 @@ final class Sigplus extends CMSPlugin implements SubscriberInterface {
 					$configuration->gallery->target_media = 'indexing';
 				}
 
-				if (SIGPLUS_LOGGING || $configuration->service->debug_server == 'verbose') {
+				if (SIGPLUS_LOGGING || ($configuration->service->debug_server == 'verbose' && $configuration->service->debugVisible())) {
 					\SigPlusNovoLogging::setService(new \SigPlusNovoHTMLLogging());
 				} else {
 					\SigPlusNovoLogging::setService(new \SigPlusNovoNoLogging());
@@ -201,7 +207,9 @@ final class Sigplus extends CMSPlugin implements SubscriberInterface {
 			} catch (\Exception $e) {
 				/** @var \Joomla\CMS\Application\CMSApplication */
 				$app = $this->getApplication();
-				$app->enqueueMessage($e->getMessage(), 'error');
+				if (!isset($service_params) || $service_params->debugVisible()) {  // configuration errors are for administrators when debugging is reserved to them
+					$app->enqueueMessage($e->getMessage(), 'error');
+				}
 			}
 		}
 
@@ -293,6 +301,9 @@ final class Sigplus extends CMSPlugin implements SubscriberInterface {
 			if (self::starts_with_tag($entire_match, $this->tag_gallery)) {
 				// gallery activation tag matches
 				$body = $this->getGalleryReplacementSingle($inner_text, $param_text);
+				if ($this->getCoreInstance()->diagnosticVisible()) {  // blue banner: information without gravity, administrators only
+					$body = '<div class="alert alert-info">'.Text::sprintf('SIGPLUS_DIAG_INFO', htmlspecialchars(trim((string) $inner_text), ENT_QUOTES, 'UTF-8')).'</div>'.$body;
+				}
 			} elseif (self::starts_with_tag($entire_match, $this->tag_lightbox)) {
 				// lightbox activation tag matches
 				if (isset($inner_text)) {
@@ -304,6 +315,10 @@ final class Sigplus extends CMSPlugin implements SubscriberInterface {
 		} catch (\Exception $e) {
 			// catch all exceptions as we are inside a replace callback
 			$app = $this->getApplication();
+			if ($this->getCoreInstance()->diagnosticVisible()) {
+				// yellow banner: a problem to fix, with its cause, administrators only (the tag is left as written)
+				return '<div class="alert alert-warning">'.Text::sprintf('SIGPLUS_DIAG_ERROR', htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8')).'</div>'.$entire_match;
+			}
 			switch ($this->getCoreInstance()->verbosityLevel()) {
 				case 'none':
 					// display no message, hide activation tag completely

@@ -1,6 +1,6 @@
 #!/bin/sh
 # Change la version de SIG-Plus partout (manifestes, constantes PHP, en-têtes @version, NOTICE).
-# Usage : ./set-version.sh 1.8.1 [AAAA-MM-JJ]
+# Usage : ./set-version.sh 1.9.0 [AAAA-MM-JJ]
 set -e
 cd "$(dirname "$0")"
 NEW="$1"
@@ -26,6 +26,13 @@ find plg_content_sigplus plg_button_sigplus mod_sigplus -name '*.php' -exec \
 	sed -i.bak -E "s|^(\* @version +)[0-9]+\.[0-9]+\.[0-9]+|\1$NEW|" {} +
 for F in NOTICE.txt plg_content_sigplus/NOTICE.txt plg_button_sigplus/NOTICE.txt mod_sigplus/NOTICE.txt; do
 	[ -f "$F" ] && sed -i.bak -E "s|– version [0-9]+\.[0-9]+\.[0-9]+|– version $NEW|" "$F"
+done
+
+# fichier de mises à jour : version, nom du zip et intitulé
+for F in update-server/updates.xml; do
+	[ -f "$F" ] && sed -i.bak -E -e "s|<version>[^<]*</version>|<version>$NEW</version>|" \
+		-e "s|_v[0-9]+\.[0-9]+\.[0-9]+_J6\.zip|_v${NEW}_J6.zip|" \
+		-e "s|SIG-Plus [0-9]+\.[0-9]+\.[0-9]+|SIG-Plus $NEW|g" "$F"
 done
 
 find . -name '*.bak' -delete

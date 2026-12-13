@@ -3,11 +3,11 @@
 	<name>MOD_SIGPLUS</name>
 	<author>Levente Hunyadi (original) / perlimpinpin.fr (Joomla 5/6)</author>
 	<authorEmail>contact@perlimpinpin.fr</authorEmail>
-	<creationDate>2026-12-06</creationDate>
+	<creationDate>2026-12-12</creationDate>
 	<copyright>© 2009-2026 Levente Hunyadi (original work). © 2026 perlimpinpin.fr (modernisation). All rights reserved.</copyright>
 	<license>GNU/GPLv3 https://www.gnu.org/licenses/gpl-3.0.html</license>
 	<authorUrl>https://perlimpinpin.fr</authorUrl>
-	<version>1.8.9</version>
+	<version>1.14.5</version>
 	
 	<description>MOD_SIGPLUS_DESCRIPTION</description>
 	<namespace path="src">Hunyadi\Module\Sigplus</namespace>
@@ -141,6 +141,7 @@
 			</fieldset>
 			<fieldset name="advanced" label="SIGPLUS_FIELDSET_ADVANCED" addfieldprefix="Hunyadi\Plugin\Content\Sigplus\Field">
 				<field type="spacer" label="SIGPLUS_CATEGORY_DOWNLOAD" />
+				<field name="access_note" type="note" description="SIGPLUS_ACCESS_NOTE" class="alert alert-info" />
 				<field name="download" type="accesslevel" default="" label="SIGPLUS_DOWNLOAD" description="SIGPLUS_DOWNLOAD_DESCRIPTION">
 					<option value="">JDISABLED</option>
 				</field>
@@ -186,6 +187,11 @@
 				</field>
 				<field name="depth" type="number" min="-1" step="0" default="0" label="SIGPLUS_DEPTH" description="SIGPLUS_DEPTH_DESCRIPTION" />
 				<field type="spacer" label="SIGPLUS_CATEGORY_WATERMARK" />
+				<field name="watermark_site" type="radio" layout="joomla.form.field.radio.switcher" default="1" filter="integer" label="SIGPLUS_WATERMARK_SITE" description="SIGPLUS_WATERMARK_SITE_DESCRIPTION">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="watermark_note" type="note" description="SIGPLUS_WATERMARK_NOTE" class="alert alert-info" />
 				<field name="watermark_position" type="list" default="" label="SIGPLUS_WATERMARK_POSITION" description="SIGPLUS_WATERMARK_POSITION_DESCRIPTION">
 					<option value="">SIGPLUS_ALIGNMENT_NONE</option>
 					<option value="n">SIGPLUS_ALIGNMENT_NORTH</option>
@@ -198,9 +204,26 @@
 					<option value="nw">SIGPLUS_ALIGNMENT_NORTHWEST</option>
 					<option value="c">SIGPLUS_ALIGNMENT_CENTER</option>
 				</field>
-				<field name="watermark_x" type="text" showon="watermark_position!:,c,n,s" label="SIGPLUS_WATERMARK_X" description="SIGPLUS_WATERMARK_X_DESCRIPTION" />
-				<field name="watermark_y" type="text" showon="watermark_position!:,c,e,w" label="SIGPLUS_WATERMARK_Y" description="SIGPLUS_WATERMARK_Y_DESCRIPTION" />
-				<field name="watermark_source" type="text" default="watermark.png" showon="watermark_position:n,ne,e,se,s,sw,w,nw,c" label="SIGPLUS_WATERMARK_SOURCE" description="SIGPLUS_WATERMARK_SOURCE_DESCRIPTION" />
+				<field name="watermark_x" type="text" label="SIGPLUS_WATERMARK_X" description="SIGPLUS_WATERMARK_X_DESCRIPTION" />
+				<field name="watermark_y" type="text" label="SIGPLUS_WATERMARK_Y" description="SIGPLUS_WATERMARK_Y_DESCRIPTION" />
+				<field name="watermark_text" type="text" default="" label="SIGPLUS_WATERMARK_TEXT" description="SIGPLUS_WATERMARK_TEXT_DESCRIPTION" />
+				<field name="watermark_font" type="list" default="dejavu-sans-bold" label="SIGPLUS_WATERMARK_FONT" description="SIGPLUS_WATERMARK_FONT_DESCRIPTION">
+					<option value="dejavu-sans">DejaVu Sans</option>
+					<option value="dejavu-sans-bold">DejaVu Sans Bold</option>
+					<option value="dejavu-serif">DejaVu Serif</option>
+					<option value="dejavu-serif-bold">DejaVu Serif Bold</option>
+					<option value="dejavu-serif-italic">DejaVu Serif Italic</option>
+					<option value="dejavu-mono">DejaVu Sans Mono</option>
+					<option value="liberation-sans">Liberation Sans</option>
+				</field>
+				<field name="watermark_color" type="color" default="#ffffff" label="SIGPLUS_WATERMARK_COLOR" description="SIGPLUS_WATERMARK_COLOR_DESCRIPTION" />
+				<field name="watermark_size" type="number" min="0" max="100" step="1" default="0" label="SIGPLUS_WATERMARK_SIZE" description="SIGPLUS_WATERMARK_SIZE_DESCRIPTION" />
+				<field name="watermark_opacity" type="number" min="0" max="100" step="1" default="100" label="SIGPLUS_WATERMARK_OPACITY" description="SIGPLUS_WATERMARK_OPACITY_DESCRIPTION" />
+				<field name="watermark_logo" type="media" types="images" preview="true" label="SIGPLUS_WATERMARK_LOGO" description="SIGPLUS_WATERMARK_LOGO_DESCRIPTION" />
+				<field name="watermark_preview" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="SIGPLUS_WATERMARK_PREVIEW" description="SIGPLUS_WATERMARK_PREVIEW_DESCRIPTION">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
 				<field type="spacer" label="SIGPLUS_CATEGORY_THUMBNAIL" />
 				<field name="thumb_width" type="text" default="60" label="SIGPLUS_THUMB_WIDTH" description="SIGPLUS_THUMB_WIDTH_DESCRIPTION" />
 				<field name="thumb_height" type="text" default="60" label="SIGPLUS_THUMB_HEIGHT" description="SIGPLUS_THUMB_HEIGHT_DESCRIPTION" />
@@ -258,6 +281,7 @@
 				<field name="moduleclass_sfx" type="textarea" rows="3" label="COM_MODULES_FIELD_MODULECLASS_SFX_LABEL" description="SIGPLUS_MODULE_CLASS" />
 				<field name="settings" type="textarea" cols="40" label="SIGPLUS_SETTINGS_ADDITIONAL" description="SIGPLUS_SETTINGS_ADDITIONAL_DESCRIPTION" />
 				<field type="spacer" label="SIGPLUS_CATEGORY_BACKUP_RESTORE" />
+				<field name="settings_exporter_note" type="note" description="SIGPLUS_SETTINGS_MIGRATE_NOTE" class="alert alert-info" />
 				<field name="settings_exporter" type="exporter" label="SIGPLUS_SETTINGS_MIGRATE" description="SIGPLUS_SETTINGS_MIGRATE_DESCRIPTION" />
 			</fieldset>
 		</fields>

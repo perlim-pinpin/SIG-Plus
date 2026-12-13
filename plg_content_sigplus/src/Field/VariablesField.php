@@ -37,24 +37,30 @@ class VariablesField extends FormField {
 		$part = (string) ($this->element['part'] ?? '');
 		$tag = trim((string) $this->form->getValue('tag_gallery', 'params', 'gallery'));
 		$tag = preg_match('/^[A-Za-z]+$/', $tag) === 1 ? $tag : 'gallery';
-		$skip = ['varhints', 'variables', 'status', 'spacer'];
+		$skip = ['varhints', 'variables', 'status', 'spacer', 'note'];
 
 		$html = '';
+		$cats = [];
 		if ($part === '') {
-			$html .= '<div class="alert alert-info">'.Text::_('SIGPLUS_VARIABLES_INTRO')
-				.'<br /><code>{'.$tag.' rows=2 cols=4 lightbox=slimbox2}'.Text::_('SIGPLUS_VARIABLES_EXAMPLE_FOLDER').'{/'.$tag.'}</code>'
-				.'<br /><br />'.Text::_('SIGPLUS_VARIABLES_RULE')
-				.'<br /><code>{'.$tag.' caption_title=\'Vacances 2026\' preview_border_color=\'#ff0000\'}'.Text::_('SIGPLUS_VARIABLES_EXAMPLE_FOLDER').'{/'.$tag.'}</code></div>';
+			$html .= '<p>'.Text::_('SIGPLUS_VARIABLES_INTRO')
+				.'<br /><code>{'.$tag.' rows=2 cols=4 lightbox=slimbox2}'.Text::_('SIGPLUS_VARIABLES_EXAMPLE_FOLDER').'{/'.$tag.'}</code></p>'
+				.'<ul><li>'.Text::_('SIGPLUS_VARIABLES_RULE')
+				.'<br /><code>{'.$tag.' caption_title=\'Vacances 2026\' preview_border_color=\'#ff0000\'}'.Text::_('SIGPLUS_VARIABLES_EXAMPLE_FOLDER').'{/'.$tag.'}</code></li>'
+				.'<li>'.Text::_('SIGPLUS_VARIABLES_P_DEFAULT').'</li>'
+				.'<li>'.Text::_('SIGPLUS_VARIABLES_P_PRIORITY').'</li>'
+				.'<li>'.Text::_('SIGPLUS_VARIABLES_P_CATS').'</li></ul>';
 		} else {
 			$html .= '<p>'.Text::_('SIGPLUS_VARIABLES_PART_INTRO').'</p>';
 		}
 
 		$seen = [];
+		$sections = [];
 		foreach ($xml->config->fields->fieldset as $fieldset) {
 			if ($part !== '' && (string) $fieldset['name'] !== $part) {
 				continue;
 			}
 			$rows = '';
+			$count = 0;
 			foreach ($fieldset->field as $field) {
 				$name = (string) $field['name'];
 				$type = strtolower((string) $field['type']);
@@ -63,44 +69,73 @@ class VariablesField extends FormField {
 					continue;
 				}
 				$seen[$name] = true;
+				$count++;
 				$desc = (string) $field['description'];
 				$label = '<strong>'.htmlspecialchars(Text::_((string) $field['label'])).'</strong>';
 				$explanation = $desc !== '' ? '<div class="small">'.Text::_($desc).'</div>' : '';
+				$default = isset($field['default']) ? (string) $field['default'] : '';
 				$rows .= '<tr><td><code style="color:'.($in_tag ? '#c00' : '#666').'">'.htmlspecialchars($name).'</code></td>'
 					.'<td>'.$label.$explanation.'</td>'
-					.'<td>'.$this->values($field, $name).'</td>'
-					.'<td>'.(isset($field['default']) && (string) $field['default'] !== '' ? '<code>'.htmlspecialchars((string) $field['default']).'</code>' : '').'</td>'
-					.($part !== '' ? '<td>'.Text::_($in_tag ? 'JYES' : 'JNO').'</td>' : '').'</tr>';
+					.'<td>'.$this->values($field, $name, $part === '' ? $default : null).'</td>'
+					.($part !== '' ? '<td>'.(isset($field['default']) && $default !== '' ? '<code>'.htmlspecialchars($default).'</code>' : '').'</td><td>'.Text::_($in_tag ? 'JYES' : 'JNO').'</td>' : '').'</tr>';
 			}
 			if ($rows !== '') {
-				$html .= ($part === '' ? '<h4 class="mt-4">'.Text::_((string) $fieldset['label']).'</h4>' : '')
-					.'<table class="table table-striped table-sm"><thead><tr><th>'.Text::_('SIGPLUS_VARIABLES_NAME').'</th><th>'.Text::_('SIGPLUS_VARIABLES_SETTING').'</th><th>'.Text::_('SIGPLUS_VARIABLES_VALUES').'</th><th>'.Text::_('SIGPLUS_VARIABLES_DEFAULT').'</th>'
-					.($part !== '' ? '<th>'.Text::_('SIGPLUS_VARIABLES_IN_TAG').'</th>' : '').'</tr></thead><tbody>'.$rows.'</tbody></table>';
+				$head = '<th scope="col">'.Text::_('SIGPLUS_VARIABLES_NAME').'</th><th scope="col">'.Text::_('SIGPLUS_VARIABLES_SETTING').'</th><th scope="col">'.Text::_('SIGPLUS_VARIABLES_VALUES').'</th>'
+					.($part !== '' ? '<th scope="col">'.Text::_('SIGPLUS_VARIABLES_DEFAULT').'</th><th scope="col">'.Text::_('SIGPLUS_VARIABLES_IN_TAG').'</th>' : '');
+				$sections[(string) $fieldset['name']] = [
+					'label' => Text::_((string) $fieldset['label']),
+					'count' => $count,
+					'table' => '<table class="table table-striped table-sm"><thead><tr>'.$head.'</tr></thead><tbody>'.$rows.'</tbody></table>',
+				];
 			}
+		}
+
+		if ($part !== '') {
+			foreach ($sections as $section) {
+				$html .= $section['table'];
+			}
+			return $html;
+		}
+
+		// Index des catégories (une catégorie par onglet), puis un titre et un tableau par catégorie
+		$links = [];
+		foreach ($sections as $id => $section) {
+			$links[] = '<a href="#sigplus-cat-'.htmlspecialchars($id).'">'.htmlspecialchars($section['label']).'</a> ('.$section['count'].')';
+		}
+		$html .= '<p class="mt-3"><strong>'.Text::_('SIGPLUS_VARIABLES_CATS').'</strong> '.implode(' · ', $links).'</p>';
+		foreach ($sections as $id => $section) {
+			$html .= '<h2 id="sigplus-cat-'.htmlspecialchars($id).'" class="mt-5 mb-1 pb-2" style="border-bottom:2px solid #0594d0;line-height:1.3;height:auto;overflow:visible;position:static">'
+				.htmlspecialchars($section['label']).' <small class="text-muted fs-6">'.htmlspecialchars(sprintf(Text::_('SIGPLUS_VARIABLES_COUNT'), $section['count'])).'</small></h2>'
+				.'<p class="text-muted small mb-2">'.sprintf(Text::_('SIGPLUS_VARIABLES_CAT_TAB'), htmlspecialchars($section['label'])).'</p>'
+				.$section['table'];
 		}
 		return $html;
 	}
 
-	private function values(\SimpleXMLElement $field, string $name): string {
+	private function values(\SimpleXMLElement $field, string $name, ?string $default = null): string {
 		$lines = [];
 		foreach ($field->xpath('.//option') ?: [] as $option) {
 			$value = (string) $option['value'];
 			$label = trim(strip_tags(Text::_(trim((string) $option))));
-			$lines[$value] = '<div><code>'.htmlspecialchars($value === '' ? '""' : $value).'</code>'.($label !== '' ? ' &ndash; '.htmlspecialchars($label) : '').'</div>';
+			$code = htmlspecialchars($value === '' ? '""' : $value);
+			$lines[$value] = '<div><code>'.($default !== null && $value === $default ? '<u>'.$code.'</u>' : $code).'</code>'.($label !== '' ? ' &ndash; '.htmlspecialchars($label) : '').'</div>';
 		}
 		if ($lines !== []) {
 			return implode('', $lines);
 		}
 		$key = 'SIGPLUS_VALUES_'.strtoupper($name);
 		$text = Text::_($key);
-		if ($text !== $key) {
-			return $text;
+		if ($text === $key) {
+			switch ((string) $field['type']) {
+				case 'accesslevel': $text = Text::_('SIGPLUS_VARIABLES_ACCESS'); break;
+				case 'color': $text = Text::_('SIGPLUS_VARIABLES_COLOR'); break;
+				case 'number': case 'text': case 'dimension': $text = Text::_('SIGPLUS_VARIABLES_FREE'); break;
+				default: $text = Text::_('SIGPLUS_VARIABLES_TEXT');
+			}
 		}
-		switch ((string) $field['type']) {
-			case 'accesslevel': return Text::_('SIGPLUS_VARIABLES_ACCESS');
-			case 'color': return Text::_('SIGPLUS_VARIABLES_COLOR');
-			case 'number': case 'text': case 'dimension': return Text::_('SIGPLUS_VARIABLES_FREE');
-			default: return Text::_('SIGPLUS_VARIABLES_TEXT');
+		if ($default !== null && $default !== '') {
+			$text .= '<div class="small">'.Text::_('SIGPLUS_VARIABLES_DEFAULT').' : <u>'.htmlspecialchars($default).'</u></div>';
 		}
+		return $text;
 	}
 }

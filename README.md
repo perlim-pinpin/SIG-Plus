@@ -1,6 +1,6 @@
 # SIG-Plus
 
-![Version](https://img.shields.io/badge/version-1.8.9-0594d0)
+![Version](https://img.shields.io/badge/version-1.14.5-0594d0)
 ![Joomla](https://img.shields.io/badge/Joomla-5%20%7C%206-1a3867)
 ![PHP](https://img.shields.io/badge/PHP-8.1%2B-777bb4)
 ![Licence](https://img.shields.io/badge/licence-GPL--3.0--or--later-green)
@@ -26,7 +26,7 @@ SIG-Plus is a modernised version of [sigplus Image Gallery Plus](https://hunyadi
 - **showplus slideshow** built into the plug-in: transition effects (fade, push, scan, Ken Burns…), captions, thumbnail bar — no separate module
 - **Automatic thumbnails**, progressive loading, galleries of 100+ images
 - **Captions** from a `labels.txt` file or from IPTC/EXIF metadata, multilingual
-- **Watermark**, download and metadata buttons with access levels
+- **Watermark** (text with choice of font and colour, or logo from the media manager; position, size, opacity), download and metadata buttons with access levels
 - **Defaults in the back-end**, each one can be changed per gallery in the tag
 - **Editor button** and **module** included
 - **Joomla! Update System** support
@@ -39,9 +39,20 @@ SIG-Plus is a modernised version of [sigplus Image Gallery Plus](https://hunyadi
 
 ## Installation
 
-1. Download `pkg_sigplus_v1.8.9_J6.zip` from the [Releases](../../releases) page or from [perlimpinpin.fr](https://www.perlimpinpin.fr/media/SIG-Plus/telechargements).
-2. In the Joomla administrator, go to **System › Install › Extensions** and upload the file.
+SIG-Plus is made of three extensions that can be installed together or one by one:
+
+| File | Content | Needs |
+| --- | --- | --- |
+| `pkg_sigplus_v1.14.5_J6.zip` | Package with the three extensions below | |
+| `plg_content_sigplus_v1.14.5_J6.zip` | Content plug-in: galleries, pop-up window, showplus | |
+| `plg_button_sigplus_v1.14.5_J6.zip` | Editor button to insert a gallery | content plug-in |
+| `mod_sigplus_v1.14.5_J6.zip` | Module that shows a gallery | content plug-in |
+
+1. Download the file(s) from the [Releases](../../releases) page or from [perlimpinpin.fr](https://www.perlimpinpin.fr/media/SIG-Plus/telechargements).
+2. In the Joomla administrator, go to **System › Install › Extensions** and upload the file. To install the extensions separately, install the content plug-in first: the button and the module refuse to install without it.
 3. The content plug-in is enabled on install. Set the defaults in **System › Plugins › Content - Image gallery - SIG-Plus**.
+
+Updates are offered by the package (**System › Update › Extensions**); the separate zips are for reinstalling one extension.
 
 Later versions are offered in **System › Update › Extensions**.
 
@@ -101,16 +112,16 @@ See [CHANGELOG.md](CHANGELOG.md) or the [release notes](https://www.perlimpinpin
 ./build.sh
 ```
 
-The installable package is written to `dist/pkg_sigplus_v<version>_J6.zip`, followed by its SHA-256 checksum.
+Four installers are written to `dist/` (`pkg_sigplus`, `plg_content_sigplus`, `plg_button_sigplus` and `mod_sigplus`, each as `<name>_v<version>_J6.zip`). The SHA-256 checksum of the package is written into `update-server/updates.xml`.
 
 ### Releasing a new version
 
 ```
-./set-version.sh 1.8.2      # sets the version everywhere (manifests, PHP constants, @version headers)
+./set-version.sh 1.9.1      # sets the version everywhere (manifests, PHP constants, @version headers)
 ./check-version.sh          # checks that all versions match (build.sh runs it too)
 ```
 
-Then complete `CHANGELOG.md` and `update-server/changelog.xml`, run `./build.sh`, copy the zip name and SHA-256 checksum into `update-server/updates.xml`, and publish the files of `update-server/` and the zip to `media/SIG-Plus/` on the server.
+Then complete `CHANGELOG.md` and `update-server/changelog.xml`, run `./build.sh` (it fills in the checksums), then publish the files of `update-server/` to `media/SIG-Plus/` and the four zips to `media/SIG-Plus/telechargements/` on the server.
 
 ### Repository layout
 

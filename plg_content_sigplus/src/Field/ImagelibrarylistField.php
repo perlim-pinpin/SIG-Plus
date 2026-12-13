@@ -3,7 +3,7 @@
 * @file
 * @brief    sigplus Image Gallery Plus image processing library list control
 * @author   Levente Hunyadi
-* @version  1.8.9
+* @version  1.14.5
 * @copyright (C) 2009-2026 Levente Hunyadi (original work); (C) 2026 perlimpinpin.fr (Joomla 5/6 modernisation)
 * @license   GNU General Public License version 3 or later; see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
 * @see      https://hunyadi.info.hu/projects/sigplus
@@ -54,16 +54,21 @@ class ImagelibrarylistField extends FormField {
 	* @param string $name The value of the HTML name attribute.
 	* @param array<string>|string|null $attribs Additional HTML attributes for the <select> tag.
 	* @param ?string $selected The selected key.
+	* @param ?string $default_library Text key of the library that the option "default" resolves to.
 	* @return string HTML for the select list.
 	*/
-	private function renderHtmlSelect(array $options, string $name, $attribs = null, ?string $selected = null): string {
+	private function renderHtmlSelect(array $options, string $name, $attribs = null, ?string $selected = null, ?string $default_library = null): string {
 		if (is_array($attribs)) {
 			$attribs = ArrayHelper::toString($attribs);
 		}
 
 		$html = '<select name="'. $name .'" '. $attribs .'>';
 		foreach ($options as $value => $text_key) {
-			$html .= '<option '.( $selected == $value ? 'selected="selected" ' : '' ).'value="'.$value.'">'.Text::_($text_key).'</option>';
+			$text = Text::_($text_key);
+			if ($value === 'default' && isset($default_library)) {
+				$text .= ' ('.Text::_($default_library).')';  // shows which library "default" really picks
+			}
+			$html .= '<option '.( $selected == $value ? 'selected="selected" ' : '' ).'value="'.$value.'">'.$text.'</option>';
 		}
 		$html .= '</select>';
 		return $html;
@@ -115,7 +120,8 @@ class ImagelibrarylistField extends FormField {
 					$supported[$key] = $text_key;
 				}
 			}
-			return $this->renderHtmlSelect($supported, $this->name, $class, $this->value === null ? null : (string) $this->value);  // @phpstan-ignore argument.type
+			$default_library = is_imagick_supported() ? 'SIGPLUS_LIBRARY_IMAGE_IMAGICK' : (is_gmagick_supported() ? 'SIGPLUS_LIBRARY_IMAGE_GMAGICK' : 'SIGPLUS_LIBRARY_IMAGE_GD');
+			return $this->renderHtmlSelect($supported, $this->name, $class, $this->value === null ? null : (string) $this->value, $default_library);  // @phpstan-ignore argument.type
 		}
 	}
 }

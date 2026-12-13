@@ -3,7 +3,7 @@
 * @file
 * @brief    sigplus Image Gallery Plus installer script
 * @author   Levente Hunyadi
-* @version  1.8.9
+* @version  1.14.5
 * @copyright (C) 2009-2026 Levente Hunyadi (original work); (C) 2026 perlimpinpin.fr (Joomla 5/6 modernisation)
 * @license   GNU General Public License version 3 or later; see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
 * @see      https://hunyadi.info.hu/projects/sigplus
@@ -40,8 +40,13 @@ if (!defined('SIGPLUS_MEDIA_FOLDER')) {
 }
 
 // protect duplicate class definition when file has already been included from the installation (temporary) directory (e.g. by the plug-in installer)
+// (the module can be installed on its own: without the content plug-in there is nothing to load, and preflight() refuses the installation)
 if (!class_exists('SigPlusNovoDatabaseSetup')) {
-	require_once JPATH_ROOT.DIRECTORY_SEPARATOR.'plugins'.DIRECTORY_SEPARATOR.'content'.DIRECTORY_SEPARATOR.SIGPLUS_PLUGIN_FOLDER.DIRECTORY_SEPARATOR.'core'.DIRECTORY_SEPARATOR.'setup.php';
+	$sigplus_setup_file = JPATH_ROOT.DIRECTORY_SEPARATOR.'plugins'.DIRECTORY_SEPARATOR.'content'.DIRECTORY_SEPARATOR.SIGPLUS_PLUGIN_FOLDER.DIRECTORY_SEPARATOR.'core'.DIRECTORY_SEPARATOR.'setup.php';
+	if (is_file($sigplus_setup_file)) {
+		require_once $sigplus_setup_file;
+	}
+	unset($sigplus_setup_file);
 }
 
 use Joomla\CMS\Factory;
@@ -55,7 +60,31 @@ return new class () implements InstallerScriptInterface {
 
 	public function update(InstallerAdapter $adapter): bool { return true; }
 
-	public function preflight(string $type, InstallerAdapter $adapter): bool { return true; }
+	public function preflight(string $type, InstallerAdapter $adapter): bool {
+		// the module displays galleries with the content plug-in: refuse to install it alone
+		if ($type !== 'uninstall' && !self::contentPluginInstalled()) {
+			$messages = array(
+				'fr' => 'Le module SIG-Plus a besoin du plugin « Contenu - Galerie d\'images - SIG-Plus » (plg_content_sigplus). Installez d\'abord ce plugin (ou le paquet pkg_sigplus), puis le module.',
+				'de' => 'Das SIG-Plus-Modul benötigt das Plugin „Inhalt – Bildergalerie – SIG-Plus“ (plg_content_sigplus). Installieren Sie zuerst dieses Plugin (oder das Paket pkg_sigplus) und danach das Modul.',
+				'es' => 'El módulo SIG-Plus necesita el plugin «Contenido - Galería de imágenes - SIG-Plus» (plg_content_sigplus). Instale primero ese plugin (o el paquete pkg_sigplus) y después el módulo.',
+				'en' => 'The SIG-Plus module needs the "Content - Image gallery - SIG-Plus" plug-in (plg_content_sigplus). Install that plug-in (or the pkg_sigplus package) first, then the module.',
+			);
+			$language = substr(Factory::getApplication()->getLanguage()->getTag(), 0, 2);
+			Factory::getApplication()->enqueueMessage($messages[$language] ?? $messages['en'], 'error');
+			return false;
+		}
+
+		return true;
+	}
+
+	/**
+	* Whether the sigplus content plug-in is installed.
+	*/
+	private static function contentPluginInstalled(): bool {
+		$db = Factory::getContainer()->get('DatabaseDriver');
+		$db->setQuery('SELECT COUNT(*) FROM #__extensions WHERE type = '.$db->quote('plugin').' AND folder = '.$db->quote('content').' AND element = '.$db->quote(SIGPLUS_PLUGIN_FOLDER));
+		return (int) $db->loadResult() > 0;
+	}
 
 	public function postflight(string $type, InstallerAdapter $adapter): bool {
 		// copy language file
@@ -63,7 +92,9 @@ return new class () implements InstallerScriptInterface {
 
 		switch ($type) {
 			case 'update':
-				self::migrateConfiguration();
+				if (class_exists('SigPlusNovoDatabaseSetup')) {
+					self::migrateConfiguration();
+				}
 				break;
 		}
 
