@@ -3,7 +3,7 @@
 * @file
 * @brief    sigplus Image Gallery Plus plug-in for Joomla
 * @author   Levente Hunyadi
-* @version  1.14.5
+* @version  1.20.5
 * @copyright (C) 2009-2026 Levente Hunyadi (original work); (C) 2026 perlimpinpin.fr (Joomla 5/6 modernisation)
 * @license   GNU General Public License version 3 or later; see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
 * @see      https://hunyadi.info.hu/projects/sigplus
@@ -35,16 +35,18 @@ namespace Hunyadi\Plugin\Content\Sigplus\Extension;
 
 use Joomla\CMS\Event\Content\ContentPrepareEvent;
 use Joomla\CMS\Event\Model\AfterSaveEvent;
+use Joomla\CMS\Event\Plugin\AjaxEvent;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Helper\ModuleHelper;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Plugin\CMSPlugin;
+use Joomla\CMS\Session\Session;
 use Joomla\CMS\Uri\Uri;
 use Joomla\Event\SubscriberInterface;
 use Joomla\Registry\Registry;
 
 if (!defined('SIGPLUS_VERSION_PLUGIN')) {
-	define('SIGPLUS_VERSION_PLUGIN', '1.14.5');
+	define('SIGPLUS_VERSION_PLUGIN', '1.20.5');
 }
 if (!defined('SIGPLUS_DEBUG')) {
 	/** Triggers debug mode (uncompressed scripts). */
@@ -85,6 +87,7 @@ final class Sigplus extends CMSPlugin implements SubscriberInterface {
 		return [
 			'onContentPrepare'        => 'onContentPrepare',
 			'onExtensionAfterSave'    => 'onExtensionAfterSave',
+			'onAjaxSigplus'           => 'onAjaxSigplus',
 		];
 	}
 
@@ -300,7 +303,7 @@ final class Sigplus extends CMSPlugin implements SubscriberInterface {
 		try {
 			if (self::starts_with_tag($entire_match, $this->tag_gallery)) {
 				// gallery activation tag matches
-				$body = $this->getGalleryReplacementSingle($inner_text, $param_text);
+				$body = $this->getGalleryReplacement($inner_text, $param_text);
 				if ($this->getCoreInstance()->diagnosticVisible()) {  // blue banner: information without gravity, administrators only
 					$body = '<div class="alert alert-info">'.Text::sprintf('SIGPLUS_DIAG_INFO', htmlspecialchars(trim((string) $inner_text), ENT_QUOTES, 'UTF-8')).'</div>'.$body;
 				}
@@ -351,6 +354,69 @@ final class Sigplus extends CMSPlugin implements SubscriberInterface {
 			}
 		}
 		return $body;
+	}
+
+	/**
+	* Replaces a gallery activation tag. With `folders=1`, shows one preview per subfolder of the folder named in the tag,
+	* each opening a gallery of its own subfolder; otherwise (or when there are no subfolders) shows a regular gallery.
+	* @param ?string $source_text A string that identifies the image source.
+	* @param string $param_text A string that stores parameter key/value pairs.
+	* @return string HTML code for the gallery activation tag.
+	*/
+	private function getGalleryReplacement(?string $source_text, string $param_text) {
+		$core = $this->getCoreInstance();
+
+		// read the settings of the tag that decide how to show the gallery
+		$clean_param_text = self::strip_html($param_text);
+		$core->setParameterString($clean_param_text);
+		$params = $core->getParameters();
+		$folders = $params->folders && !isset($params->trigger_text) && !$params->source;
+		$show_label = $params->folders_label;
+		$alignment = (string) $params->alignment;
+		$core->resetParameters();
+
+		if (!$folders || !isset($source_text)) {
+			return $this->getGalleryReplacementSingle($source_text, $param_text);
+		}
+		$source = trim(html_entity_decode($source_text, ENT_QUOTES, 'utf-8'));
+		if ($source === '' || is_url_http($source) || is_absolute_path($source) || strpbrk($source, '*?') !== false) {
+			return $this->getGalleryReplacementSingle($source_text, $param_text);
+		}
+		$source = trim($source, '/\\');
+
+		$names = $core->getSubfolders($source);
+		$items = array();
+		foreach ($names as $name) {
+			// the name of the subfolder is the title of the thumbnail
+			$title = preg_replace('/[\"\'<>{}\[\]\\\\]/u', '', str_replace('_', ' ', $name));
+			$title = trim((string) preg_replace('/\s+/u', ' ', (string) $title));
+			$extra = ' maxcount=1 folders=0 alignment=left-clear';
+			if ($show_label && $title !== '') {
+				$extra .= ' caption_visibility=always caption_position=below caption_title="'.$title.'"';
+			} else {
+				$extra .= ' caption_visibility=none';
+			}
+			try {
+				$html = $this->getGalleryReplacementSingle($source.'/'.$name, $clean_param_text.$extra);
+			} catch (\SigPlusNovoTimeoutException $e) {
+				throw $e;
+			} catch (\Exception $e) {
+				continue;  // skip a subfolder that cannot be shown
+			}
+			$items[] = '<div class="sigplus-folder">'.$html.'</div>';
+		}
+		if (empty($items)) {  // no subfolder to show: regular gallery of the folder
+			return $this->getGalleryReplacementSingle($source_text, $param_text);
+		}
+
+		if (strpos($alignment, 'left') === 0) {
+			$text_align = 'left';
+		} elseif (strpos($alignment, 'right') === 0) {
+			$text_align = 'right';
+		} else {
+			$text_align = 'center';
+		}
+		return '<div class="sigplus-folders" style="text-align:'.$text_align.'">'.implode('', $items).'</div>';
 	}
 
 	/**
@@ -573,6 +639,30 @@ final class Sigplus extends CMSPlugin implements SubscriberInterface {
 	/** True if the text starts with the given activation tag such as "{tag" or "[tag". */
 	private static function starts_with_tag(string $text, string $tag): bool {
 		return preg_match('#^[\{\[]'.preg_quote($tag, '#').'\b#msSu', $text) != 0;
+	}
+
+	/**
+	* Called by com_ajax (index.php?option=com_ajax&plugin=sigplus&group=content&format=json) from the administrator:
+	* downloads Fancybox 3 into media/sigplus-fancybox3. Restricted to super administrators and protected by the form token.
+	*/
+	public function onAjaxSigplus(AjaxEvent $event): void {
+		$this->loadLanguage();
+		$app = Factory::getApplication();
+		$user = $app->getIdentity();
+
+		if (!$app->isClient('administrator') || $user === null || !$user->authorise('core.admin')) {
+			$event->addResult(['ok' => false, 'message' => Text::_('SIGPLUS_FANCYBOX3_ERR_RIGHTS')]);
+			return;
+		}
+		if (!Session::checkToken('post')) {
+			$event->addResult(['ok' => false, 'message' => Text::_('SIGPLUS_FANCYBOX3_ERR_TOKEN')]);
+			return;
+		}
+
+		require_once dirname(__DIR__, 2).'/core/fancybox.php';
+		$result = \SigPlusNovoFancyboxInstaller::install();
+		$key = ['ok' => 'SIGPLUS_FANCYBOX3_OK', 'download' => 'SIGPLUS_FANCYBOX3_ERR_DOWNLOAD', 'invalid' => 'SIGPLUS_FANCYBOX3_ERR_INVALID', 'write' => 'SIGPLUS_FANCYBOX3_ERR_WRITE'][$result['code']] ?? 'SIGPLUS_FANCYBOX3_ERR_DOWNLOAD';
+		$event->addResult(['ok' => $result['ok'], 'message' => Text::_($key)]);
 	}
 
 	/**

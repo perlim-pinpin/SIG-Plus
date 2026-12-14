@@ -1,0 +1,3 @@
+# SIG-Plus 1.18.0
+
+- Nouvel onglet « Miniatures de dossiers » : avec folders=1 dans la balise, SIG-Plus affiche une miniature par sous-dossier du dossier indiqué (première image du sous-dossier), avec le nom du sous-dossier sous la miniature ; un clic ou un appui ouvre la galerie de ce seul sous-dossier dans la fenêtre pop-up. Réglages : folders (activer) et folders_label (afficher le nom, oui par défaut). Les dossiers cachés, les dossiers de miniatures générées et les sous-dossiers sans image sont ignorés ; sans sous-dossier avec images, la galerie normale s'affiche ; incompatible avec trigger_text. L'onglet contient la description, des avertissements, cinq exemples et le tableau des variables ; l'onglet Variables et les quatre langues sont mis à jour.

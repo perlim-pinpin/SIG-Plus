@@ -83,6 +83,13 @@ display:inline-block !important;
 display:none;
 }
 
+/* one preview per subfolder (folders=1): each opens the gallery of its own subfolder */
+.sigplus-folder {
+display:inline-block;
+vertical-align:top;
+margin:0 4px 12px 4px;
+}
+
 /* image gallery alignment */
 .sigplus-center, .sigplus-center > ul {
 text-align:center !important;  /* for flow layout */
@@ -91,6 +98,13 @@ text-align:center !important;  /* for flow layout */
 .sigplus-center > * {
 float:none !important;
 clear:both !important;
+}
+
+/* a centred gallery, or its list, that has a width of its own (grid layout, fixed-size container) is centred on the page too */
+.sigplus-center,
+.sigplus-center > ul {
+margin-left:auto !important;
+margin-right:auto !important;
 }
 
 .sigplus-left, .sigplus-left > ul {

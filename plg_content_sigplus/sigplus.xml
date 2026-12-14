@@ -3,11 +3,11 @@
 	<name>plg_content_sigplus</name>
 	<author>Levente Hunyadi (original) / perlimpinpin.fr (Joomla 5/6)</author>
 	<authorEmail>contact@perlimpinpin.fr</authorEmail>
-	<creationDate>2026-12-12</creationDate>
+	<creationDate>2026-12-14</creationDate>
 	<copyright>© 2009-2026 Levente Hunyadi (original work). © 2026 perlimpinpin.fr (modernisation). All rights reserved.</copyright>
 	<license>GNU/GPLv3 https://www.gnu.org/licenses/gpl-3.0.html</license>
 	<authorUrl>https://perlimpinpin.fr</authorUrl>
-	<version>1.14.5</version>
+	<version>1.20.5</version>
 	
 	<description>SIGPLUS_DESCRIPTION</description>
 	<namespace path="src">Hunyadi\Plugin\Content\Sigplus</namespace>
@@ -99,7 +99,6 @@
 					<option value="0">SIGPLUS_SORT_ORDER_ASCENDING</option>
 					<option value="1">SIGPLUS_SORT_ORDER_DESCENDING</option>
 				</field>
-				<field name="depth" type="number" min="-1" step="0" default="0" label="SIGPLUS_DEPTH" description="SIGPLUS_DEPTH_DESCRIPTION" />
 				<field type="spacer" hr="true" />
 				<field name="variables_images" type="variables" part="images" hiddenLabel="true" filter="unset" />
 			</fieldset>
@@ -147,6 +146,7 @@
 			</fieldset>
 			<fieldset name="gallery" label="SIGPLUS_FIELDSET_GALLERY" addfieldprefix="Hunyadi\Plugin\Content\Sigplus\Field">
 				<field type="spacer" label="SIGPLUS_CATEGORY_LAYOUT" />
+				<field name="gallery_note" type="note" description="SIGPLUS_GALLERY_NOTE" class="alert alert-info" />
 				<field name="layout" type="list" default="fixed" label="SIGPLUS_LAYOUT" description="SIGPLUS_LAYOUT_DESCRIPTION">
 					<option value="fixed">SIGPLUS_LAYOUT_FIXED</option>
 					<option value="flow">SIGPLUS_LAYOUT_FLOW</option>
@@ -203,6 +203,7 @@
 			</fieldset>
 			<fieldset name="lightbox" label="SIGPLUS_FIELDSET_LIGHTBOX" addfieldprefix="Hunyadi\Plugin\Content\Sigplus\Field">
 				<field type="spacer" label="SIGPLUS_CATEGORY_LIGHTBOX" />
+				<field name="lightbox_note" type="note" description="SIGPLUS_LIGHTBOX_NOTE" class="alert alert-info" />
 				<field name="lightbox" type="groupedlist" default="boxplus/light" label="SIGPLUS_LIGHTBOX" description="SIGPLUS_LIGHTBOX_DESCRIPTION">
 					<option value="none">SIGPLUS_LIGHTBOX_NONE</option>
 					<group label="SIGPLUS_BOXPLUS">
@@ -248,9 +249,6 @@
 					<option value="elastic">SIGPLUS_TRANSITION_ELASTIC</option>
 				</field>
 				<field type="spacer" hr="true" />
-				<field name="variables_lightbox" type="variables" part="lightbox" hiddenLabel="true" filter="unset" />
-			</fieldset>
-			<fieldset name="rotator" label="SIGPLUS_FIELDSET_ROTATOR" addfieldprefix="Hunyadi\Plugin\Content\Sigplus\Field">
 				<field type="spacer" label="SIGPLUS_CATEGORY_ROTATOR" />
 				<field name="rotator_orientation" type="list" default="horizontal" showon="layout:fixed,packed" label="SIGPLUS_ROTATOR_ORIENTATION" description="SIGPLUS_ROTATOR_ORIENTATION_DESCRIPTION">
 					<option value="horizontal">SIGPLUS_ROTATOR_ORIENTATION_HORIZONTAL</option>
@@ -310,7 +308,58 @@
 					<option value="elastic">SIGPLUS_TRANSITION_ELASTIC</option>
 				</field>
 				<field type="spacer" hr="true" />
-				<field name="variables_rotator" type="variables" part="rotator" hiddenLabel="true" filter="unset" />
+				<field name="variables_lightbox" type="variables" part="lightbox" hiddenLabel="true" filter="unset" />
+			</fieldset>
+			<fieldset name="video" label="SIGPLUS_FIELDSET_VIDEO" addfieldprefix="Hunyadi\Plugin\Content\Sigplus\Field">
+				<field type="spacer" label="SIGPLUS_CATEGORY_VIDEO" />
+				<field name="video_note" type="note" description="SIGPLUS_VIDEO_NOTE" class="alert alert-info" />
+				<field name="video_autoplay" type="radio" default="0" label="SIGPLUS_VIDEO_AUTOPLAY" description="SIGPLUS_VIDEO_AUTOPLAY_DESCRIPTION">
+					<option value="1">JYES</option>
+					<option value="0">JNO</option>
+				</field>
+				<field name="video_controls" type="radio" default="0" label="SIGPLUS_VIDEO_CONTROLS" description="SIGPLUS_VIDEO_CONTROLS_DESCRIPTION">
+					<option value="1">JYES</option>
+					<option value="0">JNO</option>
+				</field>
+				<field name="video_loop" type="radio" default="0" label="SIGPLUS_VIDEO_LOOP" description="SIGPLUS_VIDEO_LOOP_DESCRIPTION">
+					<option value="1">JYES</option>
+					<option value="0">JNO</option>
+				</field>
+				<field name="video_muted" type="radio" default="0" label="SIGPLUS_VIDEO_MUTED" description="SIGPLUS_VIDEO_MUTED_DESCRIPTION">
+					<option value="1">JYES</option>
+					<option value="0">JNO</option>
+				</field>
+				<field type="spacer" hr="true" />
+				<field name="variables_video" type="variables" part="video" hiddenLabel="true" filter="unset" />
+			</fieldset>
+			<fieldset name="trigger" label="SIGPLUS_FIELDSET_TRIGGER" addfieldprefix="Hunyadi\Plugin\Content\Sigplus\Field">
+				<field type="spacer" label="SIGPLUS_CATEGORY_TRIGGER" />
+				<field name="trigger_note" type="note" description="SIGPLUS_TRIGGER_NOTE" class="alert alert-info" />
+				<field name="trigger_text" type="text" size="40" default="" label="SIGPLUS_TRIGGER_TEXT" description="SIGPLUS_TRIGGER_TEXT_DESCRIPTION" filter="string" />
+				<field name="trigger_count" type="radio" default="0" label="SIGPLUS_TRIGGER_COUNT" description="SIGPLUS_TRIGGER_COUNT_DESCRIPTION">
+					<option value="1">JYES</option>
+					<option value="0">JNO</option>
+				</field>
+				<field type="spacer" hr="true" />
+				<field name="variables_trigger" type="variables" part="trigger" hiddenLabel="true" filter="unset" />
+			</fieldset>
+			<fieldset name="folders" label="SIGPLUS_FIELDSET_FOLDERS" addfieldprefix="Hunyadi\Plugin\Content\Sigplus\Field">
+				<field type="spacer" label="SIGPLUS_CATEGORY_SUBFOLDERS" />
+				<field name="depth_note" type="note" description="SIGPLUS_DEPTH_NOTE" class="alert alert-info" />
+				<field name="depth" type="number" min="-1" step="0" default="0" label="SIGPLUS_DEPTH" description="SIGPLUS_DEPTH_DESCRIPTION" />
+				<field type="spacer" hr="true" />
+				<field type="spacer" label="SIGPLUS_CATEGORY_FOLDERS" />
+				<field name="folders_note" type="note" description="SIGPLUS_FOLDERS_NOTE" class="alert alert-info" />
+				<field name="folders" type="radio" default="0" label="SIGPLUS_FOLDERS" description="SIGPLUS_FOLDERS_DESCRIPTION">
+					<option value="1">JYES</option>
+					<option value="0">JNO</option>
+				</field>
+				<field name="folders_label" type="radio" default="1" label="SIGPLUS_FOLDERS_LABEL" description="SIGPLUS_FOLDERS_LABEL_DESCRIPTION">
+					<option value="1">JYES</option>
+					<option value="0">JNO</option>
+				</field>
+				<field type="spacer" hr="true" />
+				<field name="variables_folders" type="variables" part="folders" hiddenLabel="true" filter="unset" />
 			</fieldset>
 			<fieldset name="showplus" label="SIGPLUS_FIELDSET_SHOWPLUS" addfieldprefix="Hunyadi\Plugin\Content\Sigplus\Field">
 				<field type="note" class="alert alert-info" label="SIGPLUS_SHOWPLUS_NOTE" description="SIGPLUS_SHOWPLUS_NOTE_DESCRIPTION" />
@@ -438,6 +487,12 @@
 					<option value="gmagick">SIGPLUS_LIBRARY_IMAGE_GMAGICK</option>
 					<option value="imagick">SIGPLUS_LIBRARY_IMAGE_IMAGICK</option>
 				</field>
+				<field name="fancybox3_note" type="note" description="SIGPLUS_FANCYBOX3_NOTE" class="alert alert-info" />
+				<field name="fancybox3_source" type="radio" default="cdn" label="SIGPLUS_FANCYBOX3_SOURCE" description="SIGPLUS_FANCYBOX3_SOURCE_DESCRIPTION" layout="joomla.form.field.radio.switcher">
+					<option value="cdn">SIGPLUS_FANCYBOX3_SOURCE_CDN</option>
+					<option value="local">SIGPLUS_FANCYBOX3_SOURCE_LOCAL</option>
+				</field>
+				<field name="fancybox3_install" type="fancyboxinstall" filter="unset" label="SIGPLUS_FANCYBOX3_INSTALL_LABEL" />
 				<field type="spacer" label="SIGPLUS_CATEGORY_BACKUP_RESTORE" />
 				<field name="settings_exporter_note" type="note" description="SIGPLUS_SETTINGS_MIGRATE_NOTE" class="alert alert-info" />
 				<field name="settings_exporter" type="exporter" label="SIGPLUS_SETTINGS_MIGRATE" description="SIGPLUS_SETTINGS_MIGRATE_DESCRIPTION" />

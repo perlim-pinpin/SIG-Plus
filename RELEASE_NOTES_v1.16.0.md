@@ -1,0 +1,3 @@
+# SIG-Plus 1.16.0
+
+- Nouvel onglet « Vidéos » dans les réglages du plugin : une description (mettre la vidéo et une image d'affiche du même nom dans le dossier de la galerie, formats lus par les navigateurs, limites), un exemple de balise et quatre choix : démarrer la lecture à l'ouverture (video_autoplay), afficher les commandes tout de suite (video_controls), lire en boucle (video_loop) et sans le son (video_muted), puis le tableau de leurs variables. Les quatre variables s'écrivent aussi dans la balise d'une galerie. Réglages appliqués par le moteur de fenêtre pop-up BoxPlus. L'onglet Variables et les quatre langues (français, anglais, allemand, espagnol) sont mis à jour.

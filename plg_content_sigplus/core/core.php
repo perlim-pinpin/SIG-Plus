@@ -3,7 +3,7 @@
 * @file
 * @brief    sigplus Image Gallery Plus plug-in for Joomla
 * @author   Levente Hunyadi
-* @version  1.14.5
+* @version  1.20.5
 * @copyright (C) 2009-2026 Levente Hunyadi (original work); (C) 2026 perlimpinpin.fr (Joomla 5/6 modernisation)
 * @license   GNU General Public License version 3 or later; see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
 * @see      https://hunyadi.info.hu/sigplus
@@ -3205,6 +3205,79 @@ class SigPlusNovoCore {
 	}
 
 	/**
+	* Names of the subfolders of a gallery folder that hold images or videos, sorted by name (descending with a descending sort order).
+	* Folders that hold generated thumbnails, previews or full-size images, and hidden folders are skipped.
+	* @param string $image_source Gallery folder relative to the base folder.
+	* @return list<string>
+	*/
+	public function getSubfolders(string $image_source): array {
+		$params = $this->param_stack->top();
+
+		$path = $this->getImageGalleryPath(trim($image_source, '/\\'));
+		if (!is_dir($path)) {
+			return array();
+		}
+		$entries = scandir($path);
+		if ($entries === false) {
+			return array();
+		}
+
+		$names = array();
+		foreach ($entries as $entry) {
+			if ($this->isSkippedFolder($entry) || !is_dir($path.DIRECTORY_SEPARATOR.$entry)) {
+				continue;
+			}
+			if ($this->folderHoldsImages($path.DIRECTORY_SEPARATOR.$entry, (int) $params->depth)) {
+				$names[] = $entry;
+			}
+		}
+		natcasesort($names);
+		$names = array_values($names);
+		if ($params->sort_order == SIGPLUS_SORT_DESCENDING) {
+			$names = array_reverse($names);
+		}
+		return $names;
+	}
+
+	/**
+	* True for folder names that are never a gallery: special entries, hidden folders and folders of generated images.
+	*/
+	private function isSkippedFolder(string $name): bool {
+		if ($name === '' || $name[0] === '.') {
+			return true;
+		}
+		foreach (array($this->config->folder_thumb, $this->config->folder_preview, $this->config->folder_fullsize) as $generated) {
+			if (is_string($generated) && $generated !== '' && $name === $generated) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	* True if a folder holds an image or a video, or has a subfolder that does within the recursion depth (-1 for no limit).
+	*/
+	private function folderHoldsImages(string $dir, int $depth): bool {
+		$entries = scandir($dir);
+		if ($entries === false) {
+			return false;
+		}
+		foreach ($entries as $entry) {
+			if ($this->isSkippedFolder($entry)) {
+				continue;
+			}
+			$path = $dir.DIRECTORY_SEPARATOR.$entry;
+			if (is_file($path) && (SigPlusNovoMediaTypes::isImageFile($entry) || SigPlusNovoMediaTypes::isVideoFile($entry))) {
+				return true;
+			}
+			if ($depth != 0 && is_dir($path) && $this->folderHoldsImages($path, $depth > 0 ? $depth - 1 : $depth)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
 	* The full file system path to a high-resolution image version.
 	* @param string $image_path An absolute path to an image file.
 	*/
@@ -3338,6 +3411,26 @@ class SigPlusNovoCore {
 		return $gallery_id;
 	}
 
+	/**
+	* CSS classes that align a gallery, or the text link that opens it, on the page (left, centre or right, with text wrap or clear).
+	* The result starts with a space, or is empty when the alignment has no class.
+	*/
+	private function getAlignmentClasses(): string {
+		$params = $this->param_stack->top();
+
+		$style = '';
+		switch ($params->alignment) {
+			case 'left': case 'left-clear': case 'left-float': $style .= ' sigplus-left'; break;
+			case 'center': $style .= ' sigplus-center'; break;
+			case 'right': case 'right-clear': case 'right-float': $style .= ' sigplus-right'; break;
+		}
+		switch ($params->alignment) {
+			case 'left': case 'left-float': case 'right': case 'right-float': $style .= ' sigplus-float'; break;
+			case 'left-clear': case 'right-clear': $style .= ' sigplus-clear'; break;
+		}
+		return $style;
+	}
+
 	private function getGalleryStyle(): string {
 		$params = $this->param_stack->top();
 
@@ -3351,15 +3444,7 @@ class SigPlusNovoCore {
 		if ($params->layout == 'hidden') {
 			$style .= ' sigplus-hidden';
 		}
-		switch ($params->alignment) {
-			case 'left': case 'left-clear': case 'left-float': $style .= ' sigplus-left'; break;
-			case 'center': $style .= ' sigplus-center'; break;
-			case 'right': case 'right-clear': case 'right-float': $style .= ' sigplus-right'; break;
-		}
-		switch ($params->alignment) {
-			case 'left': case 'left-float': case 'right': case 'right-float': $style .= ' sigplus-float'; break;
-			case 'left-clear': case 'right-clear': $style .= ' sigplus-clear'; break;
-		}
+		$style .= $this->getAlignmentClasses();
 
 		if (isset($params->lightbox)) {
 			$instance = SigPlusNovoEngineServices::instance();
@@ -4328,6 +4413,9 @@ class SigPlusNovoCore {
 
 			$js_id = json_encode($id);
 			$instance->addOnReadyScript("__sigplusInitialize({$js_id});");
+			if (!empty($params->trigger_text)) {  // text link opens the first image of the (hidden) gallery, the pop-up window then shows the whole gallery
+				$instance->addOnReadyScript("(function(id){var l=document.getElementById(id+'_trigger');if(l){l.addEventListener('click',function(e){e.preventDefault();var g=document.getElementById(id);var a=g?g.querySelector('a.sigplus-image'):null;if(a){a.click();}});}})({$js_id});");
+			}
 			if (SIGPLUS_CAPTION_CLIENT) {  // client-side template replacement
 				$js_title_template = json_encode($params->caption_title_template);
 				$js_summary_template = json_encode($params->caption_summary_template);

@@ -37,6 +37,8 @@ class VarhintsField extends FormField {
 		'engine', 'showplus_width', 'showplus_height', 'showplus_navigation', 'showplus_buttons', 'showplus_captions',
 		'showplus_background', 'showplus_delay', 'showplus_duration', 'showplus_effects', 'showplus_easing', 'showplus_timing',
 		'showplus_order', 'showplus_click', 'showplus_target',
+		'video_autoplay', 'video_controls', 'video_loop', 'video_muted',
+		'trigger_text', 'trigger_count', 'folders', 'folders_label',
 	];
 
 	protected function getLabel(): string {

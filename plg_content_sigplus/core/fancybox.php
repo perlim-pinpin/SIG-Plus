@@ -1,0 +1,145 @@
+<?php
+/**
+* @file
+* @brief    sigplus Image Gallery Plus Fancybox 3 local copy installer
+* @author   Levente Hunyadi
+* @version  1.20.5
+* @copyright (C) 2009-2026 Levente Hunyadi (original work); (C) 2026 perlimpinpin.fr (Joomla 5/6 modernisation)
+* @license   GNU General Public License version 3 or later; see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
+*/
+
+/*
+* sigplus Image Gallery Plus plug-in for Joomla
+* Copyright 2009-2026 Levente Hunyadi
+*
+* sigplus is free software: you can redistribute it and/or modify
+* it under the terms of the GNU General Public License as published by
+* the Free Software Foundation, either version 3 of the License, or
+* (at your option) any later version.
+*
+* sigplus is distributed in the hope that it will be useful,
+* but WITHOUT ANY WARRANTY; without even the implied warranty of
+* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+* GNU General Public License for more details.
+*
+* You should have received a copy of the GNU General Public License
+* along with this program.  If not, see <https://www.gnu.org/licenses/>.
+*/
+
+declare(strict_types=1);
+
+// no direct access
+defined('_JEXEC') or die('Restricted access');
+
+/**
+* Downloads Fancybox 3 from cdnjs into media/sigplus-fancybox3 on the site.
+*
+* Fancybox 3 is not part of the SIG-Plus package: its licence (GPLv3 for open source use, commercial licence for
+* commercial use) is the responsibility of the site owner, and the files are fetched only at installation time or
+* when the administrator asks for it.
+*/
+final class SigPlusNovoFancyboxInstaller {
+	public const VERSION = '3.5.7';
+	public const FOLDER = 'media/sigplus-fancybox3';
+	public const SOURCE = 'https://cdnjs.cloudflare.com/ajax/libs/fancybox/3.5.7/';
+
+	/** Expected files with a text that must appear in them and a minimum size, to reject error pages. */
+	private const FILES = [
+		'jquery.fancybox.min.js' => ['marker' => 'fancyBox v3', 'min' => 20000],
+		'jquery.fancybox.min.css' => ['marker' => '.fancybox-container', 'min' => 3000],
+	];
+
+	/**
+	* Absolute path of the local folder, with a trailing separator.
+	*/
+	public static function folder(?string $root = null): string {
+		$root = $root ?? (defined('JPATH_ROOT') ? JPATH_ROOT : '');
+		return rtrim($root, '/\\').DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, self::FOLDER).DIRECTORY_SEPARATOR;
+	}
+
+	/**
+	* Whether both Fancybox 3 files are present on the site.
+	*/
+	public static function isInstalled(?string $root = null): bool {
+		$folder = self::folder($root);
+		foreach (array_keys(self::FILES) as $name) {
+			if (!is_file($folder.$name)) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/**
+	* Downloads the two files and writes them only when both are valid.
+	*
+	* @param string|null $source Folder URL to download from (cdnjs by default; a file:// URL is accepted for tests).
+	* @return array{ok: bool, code: string} code is one of: ok, download, invalid, write.
+	*/
+	public static function install(?string $source = null, ?string $root = null): array {
+		$source = rtrim($source ?? self::SOURCE, '/').'/';
+
+		$contents = [];
+		foreach (self::FILES as $name => $check) {
+			$data = self::fetch($source.$name);
+			if ($data === null || $data === '') {
+				return ['ok' => false, 'code' => 'download'];
+			}
+			if (strlen($data) < $check['min'] || strpos($data, $check['marker']) === false) {
+				return ['ok' => false, 'code' => 'invalid'];
+			}
+			$contents[$name] = $data;
+		}
+
+		$folder = self::folder($root);
+		if (!is_dir($folder) && !@mkdir($folder, 0755, true) && !is_dir($folder)) {
+			return ['ok' => false, 'code' => 'write'];
+		}
+		foreach ($contents as $name => $data) {
+			$tmp = $folder.$name.'.tmp';
+			if (@file_put_contents($tmp, $data) === false || !@rename($tmp, $folder.$name)) {
+				@unlink($tmp);
+				return ['ok' => false, 'code' => 'write'];
+			}
+		}
+		@file_put_contents($folder.'index.html', "<!DOCTYPE html><title></title>\n");
+		@file_put_contents(
+			$folder.'LICENSE-fancybox.txt',
+			"fancyBox v".self::VERSION." (c) fancyApps, https://fancyapps.com/fancybox/\n"
+			."Licensed GPLv3 for open source use or fancyBox Commercial License for commercial use.\n"
+			."Downloaded from ".self::SOURCE." by SIG-Plus. The site owner is responsible for holding the licence that fits the site.\n"
+		);
+		return ['ok' => true, 'code' => 'ok'];
+	}
+
+	/**
+	* Reads a URL; returns null on any failure.
+	*/
+	private static function fetch(string $url): ?string {
+		if (stripos($url, 'https://') === 0 && function_exists('curl_init')) {
+			$curl = curl_init($url);
+			if ($curl !== false) {
+				curl_setopt_array($curl, [
+					CURLOPT_RETURNTRANSFER => true,
+					CURLOPT_FOLLOWLOCATION => true,
+					CURLOPT_MAXREDIRS => 3,
+					CURLOPT_CONNECTTIMEOUT => 10,
+					CURLOPT_TIMEOUT => 25,
+					CURLOPT_USERAGENT => 'SIG-Plus',
+				]);
+				$data = curl_exec($curl);
+				$status = (int) curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
+				curl_close($curl);
+				if (is_string($data) && $status === 200) {
+					return $data;
+				}
+			}
+		}
+		if (stripos($url, 'https://') === 0 && !in_array('https', stream_get_wrappers(), true)) {
+			return null;
+		}
+		$context = stream_context_create(['http' => ['timeout' => 25, 'user_agent' => 'SIG-Plus', 'follow_location' => 1]]);
+		$data = @file_get_contents($url, false, $context);
+		return is_string($data) ? $data : null;
+	}
+}

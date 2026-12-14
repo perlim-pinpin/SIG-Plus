@@ -3,7 +3,7 @@
 * @file
 * @brief    sigplus Image Gallery Plus Fancybox3 lightweight pop-up window engine
 * @author   Levente Hunyadi
-* @version  1.14.5
+* @version  1.20.5
 * @copyright (C) 2009-2026 Levente Hunyadi (original work); (C) 2026 perlimpinpin.fr (Joomla 5/6 modernisation)
 * @license   GNU General Public License version 3 or later; see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
 * @see      https://hunyadi.info.hu/projects/sigplus
@@ -15,12 +15,46 @@ declare(strict_types=1);
 defined( '_JEXEC' ) or die( 'Restricted access' );
 
 use Joomla\CMS\Factory;
+use Joomla\CMS\Plugin\PluginHelper;
+use Joomla\CMS\Uri\Uri;
+use Joomla\Registry\Registry;
 
 /**
 * Support class for jQuery-based Fancybox3 pop-up window engine.
 * @see https://fancyapps.com/fancybox/3/
 */
 class SigPlusNovoFancybox3LightboxEngine extends SigPlusNovoLightboxEngine {
+	/** Folder (relative to the site root) holding a local copy of Fancybox 3, see the "fancybox3_source" setting. */
+	public const LOCAL_FOLDER = 'media/sigplus-fancybox3';
+	private const CDN_FOLDER = 'https://cdnjs.cloudflare.com/ajax/libs/fancybox/3.5.7';
+
+	/**
+	* Whether the local copy of Fancybox 3 (jquery.fancybox.min.js and .css) is present on the site.
+	*/
+	public static function hasLocalFiles(): bool {
+		$folder = JPATH_ROOT.DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, self::LOCAL_FOLDER).DIRECTORY_SEPARATOR;
+		return is_file($folder.'jquery.fancybox.min.js') && is_file($folder.'jquery.fancybox.min.css');
+	}
+
+	/**
+	* Folder (URL) Fancybox 3 files are loaded from: the site when chosen and complete, otherwise cdnjs.
+	*/
+	private function sourceUrl(): string {
+		$source = 'cdn';
+		try {
+			$plugin = PluginHelper::getPlugin('content', 'sigplus');
+			if ($plugin && !empty($plugin->params)) {
+				$source = (string) (new Registry($plugin->params))->get('fancybox3_source', 'cdn');
+			}
+		} catch (\Throwable $e) {
+			// fall back to the default
+		}
+		if ($source === 'local' && self::hasLocalFiles()) {
+			return rtrim(Uri::root(true), '/').'/'.self::LOCAL_FOLDER;
+		}
+		return self::CDN_FOLDER;
+	}
+
 	public function getIdentifier(): string {
 		return 'fancybox3';
 	}
@@ -36,7 +70,7 @@ class SigPlusNovoFancybox3LightboxEngine extends SigPlusNovoLightboxEngine {
 	*/
 	public function addStyles(string $selector, SigPlusNovoGalleryParameters $params): void {
 		$document = Factory::getApplication()->getDocument();
-		$document->addStyleSheet('https://cdnjs.cloudflare.com/ajax/libs/fancybox/3.5.7/jquery.fancybox.min.css');
+		$document->addStyleSheet($this->sourceUrl().'/jquery.fancybox.min.css');
 	}
 
 	/**
@@ -50,7 +84,7 @@ class SigPlusNovoFancybox3LightboxEngine extends SigPlusNovoLightboxEngine {
 		$this->addDependencyScripts();
 
 		$document = Factory::getApplication()->getDocument();
-		$document->addScript('https://cdnjs.cloudflare.com/ajax/libs/fancybox/3.5.7/jquery.fancybox.min.js', array(), array('defer' => true));
+		$document->addScript($this->sourceUrl().'/jquery.fancybox.min.js', array(), array('defer' => true));
 
 		$js_params = array();
 		$js_params['loop'] = $params->loop;

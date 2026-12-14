@@ -522,6 +522,10 @@ const BoxPlusXOptionsDefaults = {
 	slideshow: 0,
 	autostart: false,
 	loop: false,
+	videoautoplay: false,
+	videocontrols: false,
+	videoloop: false,
+	videomuted: false,
 	preferredWidth: 800,
 	preferredHeight: 600,
 	useDevicePixelRatio: true,
@@ -1521,8 +1525,19 @@ let BoxPlusXDialog = BoxPlusXDialog_1 = class BoxPlusXDialog {
 				this.preferredWidth = video.videoWidth;
 				this.preferredHeight = video.videoHeight;
 				this.morphDialog(BoxPlusXDimensionBehavior.FixedAspectRatio, currentWidth, currentHeight);
+				if (this.options.videoautoplay) {
+					// the browser may refuse to start a video with sound without a click: the play button then stays available
+					setVisible(play, false);
+					video.controls = true;
+					Promise.resolve(video.play()).catch(() => setVisible(play, true));
+				}
 			}, false);
 			video.addEventListener('error', () => this.displayUnavailable(), false);
+			video.loop = !!this.options.videoloop;
+			video.muted = !!this.options.videomuted;
+			if (this.options.videocontrols) {
+				video.controls = true;
+			}
 			video.src = href;
 			let poster = member.poster;
 			if (poster) {

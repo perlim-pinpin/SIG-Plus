@@ -3,7 +3,7 @@
 * @file
 * @brief    sigplus Image Gallery Plus global and local parameters
 * @author   Levente Hunyadi
-* @version  1.14.5
+* @version  1.20.5
 * @copyright (C) 2009-2026 Levente Hunyadi (original work); (C) 2026 perlimpinpin.fr (Joomla 5/6 modernisation)
 * @license   GNU General Public License version 3 or later; see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
 * @see      https://hunyadi.info.hu/sigplus
@@ -957,6 +957,11 @@ class SigPlusNovoServiceParameters extends SigPlusNovoConfigurationBase {
 	*/
 	public $library_image = 'default';
 	/**
+	* Where to load Fancybox 3 from: the cdnjs content delivery network or a copy on this site (media/sigplus-fancybox3).
+	* @var 'cdn'|'local'
+	*/
+	public $fancybox3_source = 'cdn';
+	/**
 	* Whether to use uncompressed versions of lightbox and rotator engine scripts.
 	* @var bool
 	*/
@@ -1027,6 +1032,7 @@ class SigPlusNovoServiceParameters extends SigPlusNovoConfigurationBase {
 
 		$this->cache_content = (bool) $this->cache_content;
 		$this->metadata_filter = self::as_required_one_of($this->metadata_filter, array('default','all','iptc','minimal','exif','none'));
+		$this->fancybox3_source = self::as_required_one_of($this->fancybox3_source, array('cdn','local'));
 		switch ($this->library_image) {
 			case 'gd':
 				if (!is_gd_supported()) {
@@ -1290,6 +1296,59 @@ class SigPlusNovoGalleryParameters extends SigPlusNovoConfigurationBase {
 	* @var bool
 	*/
 	public $lightbox_autostart = false;
+	/**
+	* Whether a video starts playing as soon as it is opened in the pop-up window (the browser may refuse when the video has sound).
+	* @example <kbd>{gallery video-autoplay=1 video-muted=1}clips{/gallery}</kbd> plays each video as soon as it opens, without sound.
+	* @var bool
+	*/
+	public $video_autoplay = false;
+	/**
+	* Whether the playback controls of a video are shown at once, instead of after pressing the play button.
+	* @example <kbd>{gallery video-controls=1}clips{/gallery}</kbd>
+	* @var bool
+	*/
+	public $video_controls = false;
+	/**
+	* Whether a video starts again from the beginning when it ends.
+	* @example <kbd>{gallery video-loop=1}clips{/gallery}</kbd>
+	* @var bool
+	*/
+	public $video_loop = false;
+	/**
+	* Whether a video is played without sound.
+	* @example <kbd>{gallery video-muted=1}clips{/gallery}</kbd>
+	* @var bool
+	*/
+	public $video_muted = false;
+	/**
+	* Text of a link in the article that opens the whole gallery in the pop-up window; the gallery itself is not shown on the page.
+	* @example <kbd>{gallery trigger-text='Voir les photos' lightbox=boxplusx}dossier{/gallery}</kbd> shows the link "Voir les photos" instead of the image previews.
+	* @var ?string
+	*/
+	public $trigger_text = null;
+	/**
+	* Whether the number of images is appended to the text link, e.g. "Voir les photos (12)".
+	* @example <kbd>{gallery trigger-text='Voir les photos' trigger-count=1}dossier{/gallery}</kbd>
+	* @var bool
+	*/
+	public $trigger_count = false;
+	/**
+	* Whether the activation tag of this gallery sets `alignment` itself; the text link that opens a gallery is then aligned like a gallery (on a line of its own), otherwise it stays in the line of text.
+	* @var bool
+	*/
+	public $alignment_given = false;
+	/**
+	* Show one preview per subfolder of the folder named in the tag, each opening the gallery of its own subfolder, instead of one gallery of all the images.
+	* @example <kbd>{gallery folders=1}voyages{/gallery}</kbd> shows one thumbnail for every subfolder of "voyages", with the name of the subfolder below it.
+	* @var bool
+	*/
+	public $folders = false;
+	/**
+	* Show the name of the subfolder below its thumbnail when one preview per subfolder is shown.
+	* @example <kbd>{gallery folders=1 folders_label=0}voyages{/gallery}</kbd> shows the thumbnails of the subfolders without their names.
+	* @var bool
+	*/
+	public $folders_label = true;
 	/**
 	* Lightbox transition effect easing equation.
 	* @var string
@@ -1634,6 +1693,9 @@ class SigPlusNovoGalleryParameters extends SigPlusNovoConfigurationBase {
 			if (($key === 'watermark_text' || $key === 'watermark_logo') && is_string($value) && trim($value) !== '') {
 				$given[$key] = true;
 			}
+			if ($key === 'alignment' && is_string($value) && trim($value) !== '') {
+				$this->alignment_given = true;
+			}
 		}
 		if (isset($given['watermark_logo']) && !isset($given['watermark_text'])) {
 			$this->watermark_text = null;
@@ -1852,6 +1914,19 @@ class SigPlusNovoGalleryParameters extends SigPlusNovoConfigurationBase {
 		// lightbox animation and transition effects
 		$this->lightbox_slideshow = self::as_nonnegative_integer($this->lightbox_slideshow);
 		$this->lightbox_autostart = self::as_boolean($this->lightbox_autostart);
+		$this->video_autoplay = self::as_boolean($this->video_autoplay);
+		$this->video_controls = self::as_boolean($this->video_controls);
+		$this->video_loop = self::as_boolean($this->video_loop);
+		$this->video_muted = self::as_boolean($this->video_muted);
+		$this->trigger_count = self::as_boolean($this->trigger_count);
+		$this->folders = self::as_boolean($this->folders);
+		$this->folders_label = self::as_boolean($this->folders_label);
+		if (is_string($this->trigger_text)) {
+			$this->trigger_text = trim(strip_tags($this->trigger_text));
+		}
+		if ($this->trigger_text === '' || !is_string($this->trigger_text)) {
+			$this->trigger_text = null;
+		}
 		$this->lightbox_transition = self::as_required_one_of($this->lightbox_transition, array('linear','quad','cubic','quart','quint','expo','circ','sine','back','bounce','elastic'));
 
 		// image rotator alignment, navigation bar positioning, and navigation control settings
@@ -2032,6 +2107,11 @@ class SigPlusNovoGalleryParameters extends SigPlusNovoConfigurationBase {
 		$this->depth = (int) $this->depth;
 		if ($this->depth < -1) {  // @phpstan-ignore smaller.alwaysFalse
 			$this->depth = 0;
+		}
+
+		// a text link opens the gallery in the pop-up window, previews are not shown on the page
+		if ($this->trigger_text !== null) {
+			$this->layout = 'hidden';
 		}
 
 		// force meaningful settings for single-image view (disable slider and activate flow layout)

@@ -3,7 +3,7 @@
 * @file
 * @brief    sigplus Image Gallery Plus installer script
 * @author   Levente Hunyadi
-* @version  1.14.5
+* @version  1.20.5
 * @copyright (C) 2009-2026 Levente Hunyadi (original work); (C) 2026 perlimpinpin.fr (Joomla 5/6 modernisation)
 * @license   GNU General Public License version 3 or later; see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
 * @see      https://hunyadi.info.hu/projects/sigplus
@@ -403,12 +403,32 @@ return new class () implements InstallerScriptInterface {
 				self::removeCacheFolder(false);
 			case 'install':  // runs after installation is complete
 				self::checkDependencies();
+				self::installFancybox();
 				self::minifyAllStylesheets();
 				SigPlusNovoDatabaseSetup::populate();
 				break;
 		}
 
 		return true;
+	}
+
+	/**
+	* Downloads Fancybox 3 onto the site (media/sigplus-fancybox3) unless it is already there. A failure never blocks the installation.
+	*/
+	private static function installFancybox(): void {
+		try {
+			require_once dirname(__FILE__).DIRECTORY_SEPARATOR.'core'.DIRECTORY_SEPARATOR.'fancybox.php';
+			if (SigPlusNovoFancyboxInstaller::isInstalled()) {
+				return;
+			}
+			$result = SigPlusNovoFancyboxInstaller::install();
+			Factory::getApplication()->enqueueMessage(
+				Text::_($result['ok'] ? 'SIGPLUS_INSTALLER_FANCYBOX3_OK' : 'SIGPLUS_INSTALLER_FANCYBOX3_FAIL'),
+				$result['ok'] ? 'message' : 'warning'
+			);
+		} catch (\Throwable $e) {
+			// optional step: the plug-in keeps loading Fancybox 3 from cdnjs
+		}
 	}
 
 	private static function checkDependencies(): void {

@@ -1,6 +1,6 @@
 # SIG-Plus
 
-![Version](https://img.shields.io/badge/version-1.14.5-0594d0)
+![Version](https://img.shields.io/badge/version-1.20.5-0594d0)
 ![Joomla](https://img.shields.io/badge/Joomla-5%20%7C%206-1a3867)
 ![PHP](https://img.shields.io/badge/PHP-8.1%2B-777bb4)
 ![Licence](https://img.shields.io/badge/licence-GPL--3.0--or--later-green)
@@ -43,10 +43,10 @@ SIG-Plus se compose de trois extensions, installables ensemble ou une par une :
 
 | Fichier | Contenu | Nécessite |
 | --- | --- | --- |
-| `pkg_sigplus_v1.14.5_J6.zip` | Paquet avec les trois extensions ci-dessous | |
-| `plg_content_sigplus_v1.14.5_J6.zip` | Plugin de contenu : galeries, fenêtre pop-up, showplus | |
-| `plg_button_sigplus_v1.14.5_J6.zip` | Bouton d'éditeur pour insérer une galerie | plugin de contenu |
-| `mod_sigplus_v1.14.5_J6.zip` | Module qui affiche une galerie | plugin de contenu |
+| `pkg_sigplus_v1.20.5_J6.zip` | Paquet avec les trois extensions ci-dessous | |
+| `plg_content_sigplus_v1.20.5_J6.zip` | Plugin de contenu : galeries, fenêtre pop-up, showplus | |
+| `plg_button_sigplus_v1.20.5_J6.zip` | Bouton d'éditeur pour insérer une galerie | plugin de contenu |
+| `mod_sigplus_v1.20.5_J6.zip` | Module qui affiche une galerie | plugin de contenu |
 
 1. Téléchargez le ou les fichiers depuis la page [Releases](../../releases) ou sur [perlimpinpin.fr](https://www.perlimpinpin.fr/media/SIG-Plus/telechargements).
 2. Dans l'administration de Joomla : **Système › Installer › Extensions**, puis envoyez le fichier. Pour installer les extensions séparément, commencez par le plugin de contenu : le bouton et le module refusent de s'installer sans lui.

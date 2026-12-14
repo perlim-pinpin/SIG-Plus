@@ -1,5 +1,100 @@
 # Changelog
 
+## 1.20.5 — 2026-12-14
+
+### Changed
+- hoverplus : les deux images GIF de chargement (loader-light.gif et loader-dark.gif, de licence incertaine) sont supprimées. Elles n'étaient référencées par aucune feuille de style (celles-ci visaient des fichiers inexistants, ce qui provoquait une requête perdue à chaque survol). L'indicateur de chargement est maintenant un anneau tournant dessiné en CSS, aux couleurs des thèmes clair et sombre. NOTICE.txt mis à jour.
+
+## 1.20.4 — 2026-12-14
+
+### Changed
+- NOTICE.txt : inspection des 52 images et icônes des moteurs. 50 sont identiques au paquet original de Hunyadi ; aucune ne porte de mention de licence ni d'auteur ; origine par moteur détaillée (SVG sans métadonnées, images de Fancybox 1 et de Slimbox 2, animations de chargement « ajaxload.info » de hoverplus, 2 SVG de showplus absents de l'original). Aucun changement de fonctionnement.
+
+## 1.20.3 — 2026-12-14
+
+### Changed
+- NOTICE.txt : le texte complet de la licence BSD de Minify (Ryan Grove et Steve Clay, utilisée pour Minify_CSS_Compressor dans script.php) est reproduit à la fin du fichier, tel que publié dans le dépôt mrclay/minify. Le fichier est aussi fourni dans le plugin installé. Aucun changement de fonctionnement.
+
+## 1.20.2 — 2026-12-14
+
+### Changed
+- NOTICE.txt : licence de Minify_CSS_Compressor précisée (Minify 2.1.5 de Stephen Clay, BSD 3 clauses selon Packagist ; à ne pas confondre avec matthiasmullie/minify de minifier.org, en MIT, que SIG-Plus n'utilise pas). Aucun changement de fonctionnement.
+
+## 1.20.1 — 2026-12-14
+
+### Changed
+- NOTICE.txt complété : liste des composants fournis avec leur licence (moteurs de Levente Hunyadi en GPLv3 ou ultérieure ; Fancybox 1.3.4 en MIT/GPL ; Slimbox 2.05 en MIT ; exif-js en MIT ; polices DejaVu et Liberation) et des éléments non fournis (Fancybox 3, jQuery, Bootstrap). Le fichier précise aussi ce qui n'a pas pu être vérifié (licence de Minify_CSS_Compressor, images et icônes des moteurs). Aucun changement de fonctionnement.
+
+## 1.20.0 — 2026-12-14
+
+### Added
+- Fancybox 3 : SIG-Plus essaie maintenant de le télécharger depuis cdnjs à l'installation (dossier media/sigplus-fancybox3/ du site), et la Configuration avancée a un bouton « Télécharger Fancybox 3 sur mon site » qui fait la même chose à la demande (réservé aux super-administrateurs, protégé par le jeton de session). Les fichiers de Fancybox ne sont pas dans le paquet : la licence (GPLv3 open source ou licence commerciale) reste celle du site. Si le serveur n'a pas accès à cdnjs, l'installation continue et SIG-Plus garde cdnjs. Réglage « Source de Fancybox 3 » inchangé (cdnjs par défaut). Textes en français, anglais, allemand et espagnol.
+
+## 1.19.0 — 2026-12-14
+
+### Changed
+- L'onglet « Défilement » est supprimé : ses réglages (sens, boutons, navigation, liens, déclenchement, pas, durée, délai, boucle, alignement, transition) sont en bas de l'onglet « Fenêtre pop-up », sous un titre « Réglages du défilement ». Les variables restent les mêmes et sont listées avec celles de la fenêtre pop-up dans l'onglet Variables. Textes mis à jour en français, anglais, allemand et espagnol.
+
+## 1.18.2 — 2026-12-14
+
+### Fixed
+- Mode « Sous-dossiers » (folders=1) : correction d'une erreur fatale (« Call to undefined method SigPlusNovoCore::isImageFile() ») qui s'affichait dès qu'une balise contenait folders=1. Les 1.18.0 et 1.18.1 ne doivent pas être installées.
+
+## 1.18.1 — 2026-12-14
+
+### Changed
+- L'onglet « Miniatures de dossiers » devient « Sous-dossiers » et reprend la profondeur (depth) : en haut, la section « Réunir les images en une galerie » (champ Profondeur des sous-dossiers, explications et cinq exemples, déplacés depuis l'onglet Images et dossiers), puis dessous la section « Une miniature par sous-dossier » (folders, folders_label). Le tableau des variables de l'onglet liste depth, folders et folders_label ; l'onglet Variables et les quatre langues sont mis à jour. Les réglages enregistrés sont conservés.
+
+## 1.18.0 — 2026-12-14
+
+### Added
+- Nouvel onglet « Miniatures de dossiers » : avec folders=1 dans la balise, SIG-Plus affiche une miniature par sous-dossier du dossier indiqué (première image du sous-dossier), avec le nom du sous-dossier sous la miniature ; un clic ou un appui ouvre la galerie de ce seul sous-dossier dans la fenêtre pop-up. Réglages : folders (activer) et folders_label (afficher le nom, oui par défaut). Les dossiers cachés, les dossiers de miniatures générées et les sous-dossiers sans image sont ignorés ; sans sous-dossier avec images, la galerie normale s'affiche ; incompatible avec trigger_text. L'onglet contient la description, des avertissements, cinq exemples et le tableau des variables ; l'onglet Variables et les quatre langues sont mis à jour.
+
+## 1.17.3 — 2026-12-14
+
+### Added
+- Onglet Images et dossiers : nouvelle section « Sous-dossiers » avec un encadré qui explique la profondeur (depth) : 0 uniquement le dossier indiqué, 1 ses sous-dossiers directs, 2 deux niveaux, -1 toute l'arborescence ; l'ordre des images niveau par niveau ; réglage général ou balise par galerie. Cinq exemples de balise complets, dont une galerie de tous les sous-dossiers derrière une seule miniature (maxcount=1) ou un lien texte (trigger_text). Quatre langues.
+
+## 1.17.2 — 2026-12-13
+
+### Fixed
+- Lien texte : alignment=center (ou left, right, left-float, right-float) dans la balise s'applique maintenant au lien. Avec trigger_text, la galerie est masquée et seul le lien reste à l'écran : l'alignement ne s'appliquait qu'aux aperçus et le lien restait collé à gauche. Quand la balise contient alignment, le lien passe sur sa propre ligne et s'aligne comme une galerie ; sans alignment dans la balise, il reste dans la ligne de texte (le réglage général d'alignement ne s'applique pas au lien). Testé dans Chrome : lien centré sur l'axe de l'article, aligné à gauche ou à droite pour les autres valeurs. L'encadré de l'onglet Lien texte explique la règle et ajoute un cinquième exemple, en quatre langues.
+
+## 1.17.1 — 2026-12-13
+
+### Changed
+- Onglet « Lien texte » : l'avertissement est mis en évidence. Si le champ « Texte du lien » est rempli dans les réglages généraux, toutes les galeries du site deviennent des liens texte, sauf celles dont la balise donne un autre trigger_text ; pour régler article par article, laissez le champ vide et utilisez la balise. Même avertissement dans l'aide du champ. Quatre langues.
+
+## 1.17.0 — 2026-12-13
+
+### Added
+- Nouvel onglet « Lien texte » dans les réglages du plugin : au lieu d'afficher les aperçus, la galerie est remplacée par un lien texte ; un clic ou un appui sur ce texte ouvre toute la galerie dans la fenêtre pop-up, avec les flèches et le balayage au toucher. Il contient une description (fonctionnement, limites : fenêtre pop-up nécessaire, pas d'ouverture au survol, scripts du navigateur actifs), quatre exemples de balise complets, deux réglages (trigger_text : le texte du lien ; trigger_count : ajouter le nombre d'images, par exemple « Voir les photos (12) ») et le tableau de leurs variables. Les deux variables s'écrivent aussi dans la balise d'une galerie ; avec trigger_text, la disposition passe automatiquement en masquée. Testé dans Chrome : le clic sur le texte ouvre la première image, les flèches parcourent toute la galerie et Échap ferme. L'onglet Variables et les quatre langues (français, anglais, allemand, espagnol) sont mis à jour.
+
+## 1.16.2 — 2026-12-13
+
+### Fixed
+- Galerie : avec alignment=center, une galerie (ou sa liste d'aperçus) qui a une largeur propre, par exemple dans une grille ou un conteneur de taille fixe, n'était pas centrée sur la page et restait collée à gauche ; elle est maintenant centrée. Une galerie en disposition fluide, sur toute la largeur, était déjà centrée.
+
+## 1.16.1 — 2026-12-13
+
+### Changed
+- Onglet Disposition : un encadré explique les réglages de disposition (layout, maxcount, alignment) et la façon d'afficher une seule miniature qui ouvre toute la galerie dans la fenêtre pop-up (maxcount=1), avec cinq exemples de balise complets (une miniature, une miniature à gauche avec le texte autour, les trois premières images, grille de 2 lignes sur 4 colonnes, galerie masquée). Le réglage « Nombre maximum d'aperçus (maxcount) » est mieux expliqué. Quatre langues.
+
+## 1.16.0 — 2026-12-13
+
+### Added
+- Nouvel onglet « Vidéos » dans les réglages du plugin : une description (mettre la vidéo et une image d'affiche du même nom dans le dossier de la galerie, formats lus par les navigateurs, limites), un exemple de balise et quatre choix : démarrer la lecture à l'ouverture (video_autoplay), afficher les commandes tout de suite (video_controls), lire en boucle (video_loop) et sans le son (video_muted), puis le tableau de leurs variables. Les quatre variables s'écrivent aussi dans la balise d'une galerie. Réglages appliqués par le moteur de fenêtre pop-up BoxPlus. L'onglet Variables et les quatre langues (français, anglais, allemand, espagnol) sont mis à jour.
+
+## 1.15.1 — 2026-12-13
+
+### Changed
+- Fenêtre pop-up : si une balise ou un réglage demande un moteur qui n'existe pas (nom mal écrit) ou qui n'est plus fourni, SIG-Plus affiche la galerie avec BoxPlus au lieu d'une erreur. L'onglet Fenêtre pop-up a un encadré qui aide à choisir le moteur (BoxPlus fourni sans jQuery ni site extérieur ; FancyBox, FancyBox3, SlimBox2 et HoverPlus conservés pour les galeries existantes) avec un exemple de balise. Quatre langues.
+
+## 1.15.0 — 2026-12-13
+
+### Added
+- Nouveau réglage « Source de Fancybox 3 » (Configuration avancée, Bibliothèques utilisées) : Fancybox 3 peut être chargé depuis une copie sur votre site (dossier media/sigplus-fancybox3/) au lieu de cdnjs.cloudflare.com, sans appel à un site extérieur. Si un des deux fichiers manque, SIG-Plus revient à cdnjs. L'onglet Statut indique la source utilisée. Explication et étapes en quatre langues.
+
 ## 1.14.5 — 2026-12-12
 
 ### Fixed

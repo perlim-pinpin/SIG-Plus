@@ -3,7 +3,7 @@
 * @file
 * @brief    sigplus Image Gallery Plus javascript engine service classes
 * @author   Levente Hunyadi
-* @version  1.14.5
+* @version  1.20.5
 * @copyright (C) 2009-2026 Levente Hunyadi (original work); (C) 2026 perlimpinpin.fr (Joomla 5/6 modernisation)
 * @license   GNU General Public License version 3 or later; see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
 * @see      https://hunyadi.info.hu/sigplus
@@ -217,8 +217,17 @@ class SigPlusNovoEngineServices {
 	}
 
 	public function getLightboxEngine(string $lightbox_engine): SigPlusNovoLightboxEngine {
-		/** @var SigPlusNovoLightboxEngine */
-		$engine = $this->getEngine('lightbox', $lightbox_engine);
+		try {
+			/** @var SigPlusNovoLightboxEngine */
+			$engine = $this->getEngine('lightbox', $lightbox_engine);
+		} catch (SigPlusNovoEngineUnavailableException $e) {
+			// the requested pop-up engine does not exist (misspelt name, engine no longer shipped): fall back to the default engine
+			if ($lightbox_engine === 'boxplusx') {
+				throw $e;
+			}
+			/** @var SigPlusNovoLightboxEngine */
+			$engine = $this->getEngine('lightbox', 'boxplusx');
+		}
 		return $engine;
 	}
 

@@ -66,6 +66,16 @@ class StatusField extends FormField {
 		$formats[] = [Text::_('SIGPLUS_STATUS_OPENSSL'), $this->yesNo(extension_loaded('openssl')), null];
 		$formats[] = [Text::_('SIGPLUS_STATUS_URL_FOPEN'), $this->yesNo((bool) ini_get('allow_url_fopen')), null];
 
+		// Fancybox 3 source (cdnjs or local copy)
+		$fb_dir = JPATH_ROOT.'/media/sigplus-fancybox3/';
+		$fb_local = is_file($fb_dir.'jquery.fancybox.min.js') && is_file($fb_dir.'jquery.fancybox.min.css');
+		$fb_choice = (string) $this->form->getValue('fancybox3_source', 'params', 'cdn');
+		if ($fb_choice === 'local') {
+			$formats[] = [Text::_('SIGPLUS_STATUS_FANCYBOX3'), $fb_local ? Text::_('SIGPLUS_STATUS_FANCYBOX3_LOCAL') : Text::_('SIGPLUS_STATUS_FANCYBOX3_MISSING'), $fb_local];
+		} else {
+			$formats[] = [Text::_('SIGPLUS_STATUS_FANCYBOX3'), Text::_('SIGPLUS_STATUS_FANCYBOX3_CDN'), null];
+		}
+
 		// Database and folders
 		$folders = [];
 		$missing = $this->missingTables();

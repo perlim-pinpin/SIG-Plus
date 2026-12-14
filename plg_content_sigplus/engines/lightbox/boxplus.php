@@ -3,7 +3,7 @@
 * @file
 * @brief    sigplus Image Gallery Plus boxplusx lightweight pop-up window engine
 * @author   Levente Hunyadi
-* @version  1.14.5
+* @version  1.20.5
 * @copyright (C) 2009-2026 Levente Hunyadi (original work); (C) 2026 perlimpinpin.fr (Joomla 5/6 modernisation)
 * @license   GNU General Public License version 3 or later; see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
 * @see      https://hunyadi.info.hu/projects/sigplus
@@ -145,6 +145,10 @@ class SigPlusNovoBoxPlusLightboxEngine extends SigPlusNovoLightboxEngine {
 		}
 		$js_params['navigation'] = $position;
 		$js_params['protection'] = $params->protection;
+		$js_params['videoautoplay'] = $params->video_autoplay;
+		$js_params['videocontrols'] = $params->video_controls;
+		$js_params['videoloop'] = $params->video_loop;
+		$js_params['videomuted'] = $params->video_muted;
 		$user = Factory::getApplication()->getIdentity() ?? new \Joomla\CMS\User\User();
 		if ($params->metadata !== null && in_array($params->metadata, $user->getAuthorisedViewLevels())) {  // check if user is authorized to view metadata
 			// add Exif.js third-party plug-in to parse EXIF and IPTC metadata

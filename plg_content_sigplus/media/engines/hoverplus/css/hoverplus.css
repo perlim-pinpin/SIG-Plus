@@ -63,3 +63,32 @@ color: rgb(255,255,255) !important;
 #hoverplus .hoverplus-title {
 font-weight:bold;
 }
+
+/**
+* Loading indicator: a ring that turns while the image is being loaded. It sits behind the viewer, which
+* covers it as soon as the image is displayed. The colour follows the text colour of the light or dark theme.
+*/
+
+#hoverplus::before {
+content:"";
+position:absolute;
+z-index:-1;
+top:50%;
+left:50%;
+width:28px;
+height:28px;
+margin:-14px 0 0 -14px;
+box-sizing:border-box;
+border:3px solid rgba(128,128,128,0.35);
+border-top-color:currentColor;
+border-radius:50%;
+animation:hoverplus-spin 0.8s linear infinite;
+}
+
+@keyframes hoverplus-spin {
+to { transform:rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+#hoverplus::before { animation-duration:3s; }
+}

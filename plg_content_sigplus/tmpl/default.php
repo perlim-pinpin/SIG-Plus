@@ -3,7 +3,7 @@
 * @file
 * @brief    sigplus Image Gallery Plus plug-in for Joomla
 * @author   Levente Hunyadi
-* @version  1.14.5
+* @version  1.20.5
 * @copyright (C) 2009-2026 Levente Hunyadi (original work); (C) 2026 perlimpinpin.fr (Joomla 5/6 modernisation)
 * @license   GNU General Public License version 3 or later; see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
 * @see      https://hunyadi.info.hu/projects/sigplus
@@ -41,6 +41,21 @@ defined( '_JEXEC' ) or die( 'Restricted access' );
 use Joomla\CMS\Language\Text;
 
 if (!empty($images)) {
+	// Text link that opens the whole gallery in the pop-up window
+	if (!empty($params->trigger_text) && isset($gallery_id) && $params->target_media == 'display') {
+		$trigger_label = htmlspecialchars($params->trigger_text, ENT_QUOTES, 'UTF-8');
+		if ($params->trigger_count) {
+			$trigger_label .= ' ('.$total.')';
+		}
+		$trigger_link = '<a href="#'.$gallery_id.'" id="'.$gallery_id.'_trigger" class="sigplus-trigger" role="button">'.$trigger_label.'</a>';
+		$trigger_classes = $params->alignment_given ? trim($this->getAlignmentClasses()) : '';  // @phpstan-ignore method.private
+		if ($trigger_classes !== '') {  // alignment set in the tag: the link has a line of its own and is aligned like a gallery
+			print '<div class="sigplus-trigger-block '.$trigger_classes.'">'.$trigger_link.'</div>';
+		} else {
+			print $trigger_link;
+		}
+	}
+
 	// Gallery wrapper prologue
 	print '<div'.(isset($gallery_id) ? ' id="'.$gallery_id.'"' : '').' class="'.$gallery_style.'">';
 
