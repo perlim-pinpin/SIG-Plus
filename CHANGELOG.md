@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.20.6 — 2026-12-15
+
+### Changed
+- Dépôt GitHub : toutes les notes de version sont réunies dans un seul fichier, RELEASE_NOTES.md (au lieu d'un fichier par version). Aucun changement de fonctionnement : le code du plugin, du bouton et du module est identique à celui de la 1.20.5.
+
 ## 1.20.5 — 2026-12-14
 
 ### Changed

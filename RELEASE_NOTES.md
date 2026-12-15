@@ -2,6 +2,10 @@
 
 Toutes les notes de version de SIG-Plus dans un seul fichier, de la plus récente à la plus ancienne. Le détail complet, version par version, est dans `CHANGELOG.md`.
 
+## 1.20.6 — 2026-12-15
+
+- Dépôt GitHub : toutes les notes de version sont réunies dans un seul fichier, RELEASE_NOTES.md (au lieu d'un fichier par version). Aucun changement de fonctionnement : le code du plugin, du bouton et du module est identique à celui de la 1.20.5.
+
 ## 1.20.5 — 2026-12-14
 
 - hoverplus : les deux images GIF de chargement (loader-light.gif et loader-dark.gif, de licence incertaine) sont supprimées. Elles n'étaient référencées par aucune feuille de style (celles-ci visaient des fichiers inexistants, ce qui provoquait une requête perdue à chaque survol). L'indicateur de chargement est maintenant un anneau tournant dessiné en CSS, aux couleurs des thèmes clair et sombre. NOTICE.txt mis à jour.

@@ -2,7 +2,7 @@
 * @file
 * @brief    sigplus Image Gallery Plus settings export/import control
 * @author   Levente Hunyadi
-* @version  1.20.5
+* @version  1.20.6
 * @remarks  Copyright (C) 2009-2026 Levente Hunyadi
 * @remarks  Licensed under GNU/GPLv3, see https://www.gnu.org/licenses/gpl-3.0.html
 * @see      https://hunyadi.info.hu/projects/sigplus
