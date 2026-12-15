@@ -1,3 +1,0 @@
-# SIG-Plus 1.17.2
-
-- Lien texte : alignment=center (ou left, right, left-float, right-float) dans la balise s'applique maintenant au lien. Avec trigger_text, la galerie est masquée et seul le lien reste à l'écran : l'alignement ne s'appliquait qu'aux aperçus et le lien restait collé à gauche. Quand la balise contient alignment, le lien passe sur sa propre ligne et s'aligne comme une galerie ; sans alignment dans la balise, il reste dans la ligne de texte (le réglage général d'alignement ne s'applique pas au lien). Testé dans Chrome : lien centré sur l'axe de l'article, aligné à gauche ou à droite pour les autres valeurs. L'encadré de l'onglet Lien texte explique la règle et ajoute un cinquième exemple, en quatre langues.

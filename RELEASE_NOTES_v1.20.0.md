@@ -1,3 +1,0 @@
-# SIG-Plus 1.20.0
-
-- Fancybox 3 : SIG-Plus essaie maintenant de le télécharger depuis cdnjs à l'installation (dossier media/sigplus-fancybox3/ du site), et la Configuration avancée a un bouton « Télécharger Fancybox 3 sur mon site » qui fait la même chose à la demande (réservé aux super-administrateurs, protégé par le jeton de session). Les fichiers de Fancybox ne sont pas dans le paquet : la licence (GPLv3 open source ou licence commerciale) reste celle du site. Si le serveur n'a pas accès à cdnjs, l'installation continue et SIG-Plus garde cdnjs. Réglage « Source de Fancybox 3 » inchangé (cdnjs par défaut). Textes en français, anglais, allemand et espagnol.
