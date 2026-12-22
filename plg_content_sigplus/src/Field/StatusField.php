@@ -61,7 +61,8 @@ class StatusField extends FormField {
 
 		// Formats and options (optional PHP extensions)
 		$formats = [];
-		$formats[] = [Text::_('SIGPLUS_STATUS_EXIF'), $this->yesNo(extension_loaded('exif')), null];
+		$exif = extension_loaded('exif') && function_exists('exif_read_data');
+		$formats[] = [Text::_('SIGPLUS_STATUS_EXIF'), $this->yesNo($exif).'<div class="small text-muted mt-1">'.Text::_($exif ? 'SIGPLUS_STATUS_EXIF_WHY_OK' : 'SIGPLUS_STATUS_EXIF_WHY_NO').'</div>', $exif];
 		$formats[] = [Text::_('SIGPLUS_STATUS_MBSTRING'), $this->yesNo(extension_loaded('mbstring')), null];
 		$formats[] = [Text::_('SIGPLUS_STATUS_OPENSSL'), $this->yesNo(extension_loaded('openssl')), null];
 		$formats[] = [Text::_('SIGPLUS_STATUS_URL_FOPEN'), $this->yesNo((bool) ini_get('allow_url_fopen')), null];

@@ -3,7 +3,7 @@
 * @file
 * @brief    sigplus Image Gallery Plus Fancybox3 lightweight pop-up window engine
 * @author   Levente Hunyadi
-* @version  1.20.6
+* @version  1.41.5
 * @copyright (C) 2009-2026 Levente Hunyadi (original work); (C) 2026 perlimpinpin.fr (Joomla 5/6 modernisation)
 * @license   GNU General Public License version 3 or later; see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
 * @see      https://hunyadi.info.hu/projects/sigplus
@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 // no direct access
 defined( '_JEXEC' ) or die( 'Restricted access' );
+
+require_once dirname(__DIR__, 2).'/core/fancybox.php';
 
 use Joomla\CMS\Factory;
 use Joomla\CMS\Plugin\PluginHelper;
@@ -55,6 +57,19 @@ class SigPlusNovoFancybox3LightboxEngine extends SigPlusNovoLightboxEngine {
 		return self::CDN_FOLDER;
 	}
 
+	/**
+	* Attributes making the browser refuse a CDN file that differs from the official Fancybox 3.5.7 file.
+	* Empty for the local copy, which is checked when it is installed.
+	*
+	* @param string $name File name, jquery.fancybox.min.js or jquery.fancybox.min.css.
+	*/
+	private function integrityAttributes(string $name): array {
+		if ($this->sourceUrl() !== self::CDN_FOLDER || !isset(SigPlusNovoFancyboxInstaller::INTEGRITY[$name])) {
+			return array();
+		}
+		return array('integrity' => 'sha384-'.SigPlusNovoFancyboxInstaller::INTEGRITY[$name], 'crossorigin' => 'anonymous');
+	}
+
 	public function getIdentifier(): string {
 		return 'fancybox3';
 	}
@@ -70,7 +85,7 @@ class SigPlusNovoFancybox3LightboxEngine extends SigPlusNovoLightboxEngine {
 	*/
 	public function addStyles(string $selector, SigPlusNovoGalleryParameters $params): void {
 		$document = Factory::getApplication()->getDocument();
-		$document->addStyleSheet($this->sourceUrl().'/jquery.fancybox.min.css');
+		$document->addStyleSheet($this->sourceUrl().'/jquery.fancybox.min.css', array(), $this->integrityAttributes('jquery.fancybox.min.css'));
 	}
 
 	/**
@@ -84,7 +99,7 @@ class SigPlusNovoFancybox3LightboxEngine extends SigPlusNovoLightboxEngine {
 		$this->addDependencyScripts();
 
 		$document = Factory::getApplication()->getDocument();
-		$document->addScript($this->sourceUrl().'/jquery.fancybox.min.js', array(), array('defer' => true));
+		$document->addScript($this->sourceUrl().'/jquery.fancybox.min.js', array(), array('defer' => true) + $this->integrityAttributes('jquery.fancybox.min.js'));
 
 		$js_params = array();
 		$js_params['loop'] = $params->loop;

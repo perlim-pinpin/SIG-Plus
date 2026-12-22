@@ -3,7 +3,7 @@
 * @file
 * @brief    sigplus Image Gallery Plus plug-in for Joomla
 * @author   Levente Hunyadi
-* @version  1.20.6
+* @version  1.41.5
 * @copyright (C) 2009-2026 Levente Hunyadi (original work); (C) 2026 perlimpinpin.fr (Joomla 5/6 modernisation)
 * @license   GNU General Public License version 3 or later; see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
 * @see      https://hunyadi.info.hu/projects/sigplus
@@ -46,7 +46,7 @@ use Joomla\Event\SubscriberInterface;
 use Joomla\Registry\Registry;
 
 if (!defined('SIGPLUS_VERSION_PLUGIN')) {
-	define('SIGPLUS_VERSION_PLUGIN', '1.20.6');
+	define('SIGPLUS_VERSION_PLUGIN', '1.41.5');
 }
 if (!defined('SIGPLUS_DEBUG')) {
 	/** Triggers debug mode (uncompressed scripts). */
@@ -439,6 +439,19 @@ final class Sigplus extends CMSPlugin implements SubscriberInterface {
 		// get special-purpose parameter "source"
 		$params = $core->getParameters();
 
+		// restricted gallery: visitors who do not have the required access level see nothing in place of the gallery
+		if ($params->access !== null) {
+			$visitor = $this->getApplication()->getIdentity() ?? new \Joomla\CMS\User\User();
+			if (!in_array($params->access, $visitor->getAuthorisedViewLevels())) {
+				$message = $params->access_message;
+				$core->resetParameters();
+				if ($inherits) {  // pops the extra set of parameters from the parameter stack
+					$core->resetParameters();
+				}
+				return $message !== null ? '<p class="sigplus-access-message">'.htmlspecialchars($message, ENT_QUOTES, 'UTF-8').'</p>' : '';
+			}
+		}
+
 		// set image source
 		$source = null;
 		if (isset($source_text)) {
@@ -659,10 +672,32 @@ final class Sigplus extends CMSPlugin implements SubscriberInterface {
 			return;
 		}
 
+		if ($app->getInput()->post->getString('action', '') === 'report') {
+			// any stray output (PHP notices) would break the JSON answer: it is discarded
+			ob_start();
+			try {
+				$report = $this->imageReport($app->getInput()->post);
+			} catch (\Throwable $e) {
+				$report = ['ok' => false, 'message' => Text::_('SIGPLUS_REPORT_ERR_FOLDER').' ('.$e->getMessage().')'];
+			}
+			ob_end_clean();
+			$event->addResult($report);
+			return;
+		}
+
 		require_once dirname(__DIR__, 2).'/core/fancybox.php';
 		$result = \SigPlusNovoFancyboxInstaller::install();
 		$key = ['ok' => 'SIGPLUS_FANCYBOX3_OK', 'download' => 'SIGPLUS_FANCYBOX3_ERR_DOWNLOAD', 'invalid' => 'SIGPLUS_FANCYBOX3_ERR_INVALID', 'write' => 'SIGPLUS_FANCYBOX3_ERR_WRITE'][$result['code']] ?? 'SIGPLUS_FANCYBOX3_ERR_DOWNLOAD';
 		$event->addResult(['ok' => $result['ok'], 'message' => Text::_($key)]);
+	}
+
+	/**
+	* Read-only report of problematic images below the images base folder (see core/imagereport.php).
+	* @return array<string,mixed>
+	*/
+	private function imageReport($post): array {
+		require_once dirname(__DIR__, 2).'/core/imagereport.php';
+		return \SigPlusNovoImageReport::request($this->params, $post);
 	}
 
 	/**

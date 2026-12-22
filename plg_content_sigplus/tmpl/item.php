@@ -3,7 +3,7 @@
 * @file
 * @brief    sigplus Image Gallery Plus plug-in for Joomla
 * @author   Levente Hunyadi
-* @version  1.20.6
+* @version  1.41.5
 * @copyright (C) 2009-2026 Levente Hunyadi (original work); (C) 2026 perlimpinpin.fr (Joomla 5/6 modernisation)
 * @license   GNU General Public License version 3 or later; see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
 * @see      https://hunyadi.info.hu/projects/sigplus
@@ -56,6 +56,10 @@ $title_text = isset($image->title) ? strip_tags($image->title) : null;
 print '<img class="sigplus-preview"';
 print ' src="'.htmlspecialchars($image->preview_url).'"';
 print ' width="'.$image->preview_width.'" height="'.$image->preview_height.'"';
+print ' decoding="async"';
+if ($params->lazy_after > 0 && $index >= $params->lazy_after) {  // long gallery: previews far from the first screen load on demand
+	print ' loading="lazy"';
+}
 if (isset($title_text)) {
 	print ' alt="'.htmlspecialchars($title_text).'"';
 }

@@ -3,7 +3,7 @@
 * @file
 * @brief    sigplus Image Gallery Plus Fancybox 3 local copy installer
 * @author   Levente Hunyadi
-* @version  1.20.6
+* @version  1.41.5
 * @copyright (C) 2009-2026 Levente Hunyadi (original work); (C) 2026 perlimpinpin.fr (Joomla 5/6 modernisation)
 * @license   GNU General Public License version 3 or later; see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
 */
@@ -50,6 +50,15 @@ final class SigPlusNovoFancyboxInstaller {
 	];
 
 	/**
+	* SHA-384 digests (base64) of the official Fancybox 3.5.7 files, as published in the fancyapps/fancybox
+	* release and served unchanged by cdnjs. A downloaded file with another digest is refused.
+	*/
+	public const INTEGRITY = [
+		'jquery.fancybox.min.js' => 'Zm+UU4tdcfAm29vg+MTbfu//q5B/lInMbMCr4T8c9rQFyOv6PlfQYpB5wItcXWe7',
+		'jquery.fancybox.min.css' => 'Q8BgkilbsFGYNNiDqJm69hvDS7NCJWOodvfK/cwTyQD4VQA0qKzuPpvqNER1UC0F',
+	];
+
+	/**
 	* Absolute path of the local folder, with a trailing separator.
 	*/
 	public static function folder(?string $root = null): string {
@@ -86,6 +95,9 @@ final class SigPlusNovoFancyboxInstaller {
 				return ['ok' => false, 'code' => 'download'];
 			}
 			if (strlen($data) < $check['min'] || strpos($data, $check['marker']) === false) {
+				return ['ok' => false, 'code' => 'invalid'];
+			}
+			if (!hash_equals(self::INTEGRITY[$name], base64_encode(hash('sha384', $data, true)))) {
 				return ['ok' => false, 'code' => 'invalid'];
 			}
 			$contents[$name] = $data;

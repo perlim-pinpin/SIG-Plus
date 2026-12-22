@@ -1,0 +1,7 @@
+/* sigplus: map of the photos that have GPS coordinates */
+.sigplus-map { position: relative; width: 100%; max-width: 100%; margin: 0 0 1em 0; z-index: 0; background: #e8eef0; }
+.sigplus-map .leaflet-container { font: inherit; }
+.sigplus-map img { max-width: none; }
+.sigplus-map-pin { background: transparent !important; border: 0 !important; }
+.sigplus-map-pin span { display: block; width: 28px; height: 28px; margin: 0; border-radius: 50%; background: #1565c0; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.5); color: #fff !important; font: 700 13px/24px Arial, sans-serif !important; text-align: center; box-sizing: border-box; }
+.sigplus-mappop .leaflet-popup-content { width: auto !important; min-width: 0 !important; max-width: none !important; margin: 12px 26px 12px 12px; }

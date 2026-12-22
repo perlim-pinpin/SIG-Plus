@@ -65,6 +65,30 @@ content: "";
 background:url("play.svg") no-repeat 50%;
 }
 
+/* videos played directly on the page (video_inline) */
+.sigplus-videos {
+margin:0 0 1em 0;
+}
+
+.sigplus-videos > figure.sigplus-video {
+display:inline-block;
+vertical-align:top;
+margin:0 1em 1em 0;
+max-width:100%;
+}
+
+.sigplus-videos > figure.sigplus-video > video {
+display:block;
+max-width:100%;
+height:auto;
+background:#000;
+}
+
+.sigplus-videos > figure.sigplus-video > figcaption {
+font-size:90%;
+padding:.2em 0;
+}
+
 .sigplus-gallery ul > li {
 overflow:visible !important;
 }
@@ -172,6 +196,10 @@ display: inline;
 }
 
 .sigplus-gallery.scrollplus-container ul {
+/* the row must be as wide as all its thumbnails, otherwise it is cut to the page width and there is nothing to scroll */
+width: max-content;
+min-width: 100%;
+overflow: visible !important;
 display: inline-flex;
 flex-wrap: nowrap;
 align-items: center;

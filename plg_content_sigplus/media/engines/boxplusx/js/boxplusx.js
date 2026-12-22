@@ -582,7 +582,7 @@ function parseOptionalBoolean(str) {
 * @return True if the path is likely to identify an image.
 */
 function isImageFile(path) {
-	return /\.(gif|jpe?g|png|svg|webp)$/i.test(path);
+	return /\.(gif|jpe?g|png|svg|webp|avif)$/i.test(path);
 }
 /**
 * Sets all undefined properties on an object using a reference object.

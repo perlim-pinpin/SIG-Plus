@@ -37,7 +37,7 @@ class VariablesField extends FormField {
 		$part = (string) ($this->element['part'] ?? '');
 		$tag = trim((string) $this->form->getValue('tag_gallery', 'params', 'gallery'));
 		$tag = preg_match('/^[A-Za-z]+$/', $tag) === 1 ? $tag : 'gallery';
-		$skip = ['varhints', 'variables', 'status', 'spacer', 'note'];
+		$skip = ['varhints', 'variables', 'gpxtm', 'status', 'spacer', 'note', 'cachetools', 'imagereport'];
 
 		$html = '';
 		$cats = [];
@@ -97,6 +97,18 @@ class VariablesField extends FormField {
 			return $html;
 		}
 
+		// variables that exist only in the activation tag (no setting on the configuration screens)
+		$extra = '';
+		foreach (['classname', 'caption_height', 'preview_retina_scale', 'thumb_retina_scale', 'open_graph', 'filter_include', 'filter_exclude'] as $name) {
+			$extra .= '<tr><td><code style="color:#c00">'.$name.'</code></td><td>'.Text::_('SIGPLUS_VARTAG_'.strtoupper($name)).'</td><td>'.Text::_('SIGPLUS_VARTAG_VALUES_'.strtoupper($name)).'</td></tr>';
+		}
+		$sections['tagonly'] = [
+			'label' => Text::_('SIGPLUS_VARIABLES_TAGONLY'),
+			'count' => 7,
+			'table' => '<table class="table table-striped table-sm"><thead><tr><th scope="col">'.Text::_('SIGPLUS_VARIABLES_NAME').'</th><th scope="col">'.Text::_('SIGPLUS_VARIABLES_SETTING').'</th><th scope="col">'.Text::_('SIGPLUS_VARIABLES_VALUES').'</th></tr></thead><tbody>'.$extra.'</tbody></table>',
+			'note' => Text::_('SIGPLUS_VARIABLES_TAGONLY_NOTE'),
+		];
+
 		// Index des catégories (une catégorie par onglet), puis un titre et un tableau par catégorie
 		$links = [];
 		foreach ($sections as $id => $section) {
@@ -106,7 +118,7 @@ class VariablesField extends FormField {
 		foreach ($sections as $id => $section) {
 			$html .= '<h2 id="sigplus-cat-'.htmlspecialchars($id).'" class="mt-5 mb-1 pb-2" style="border-bottom:2px solid #0594d0;line-height:1.3;height:auto;overflow:visible;position:static">'
 				.htmlspecialchars($section['label']).' <small class="text-muted fs-6">'.htmlspecialchars(sprintf(Text::_('SIGPLUS_VARIABLES_COUNT'), $section['count'])).'</small></h2>'
-				.'<p class="text-muted small mb-2">'.sprintf(Text::_('SIGPLUS_VARIABLES_CAT_TAB'), htmlspecialchars($section['label'])).'</p>'
+				.'<p class="text-muted small mb-2">'.(isset($section['note']) ? $section['note'] : sprintf(Text::_('SIGPLUS_VARIABLES_CAT_TAB'), htmlspecialchars($section['label']))).'</p>'
 				.$section['table'];
 		}
 		return $html;

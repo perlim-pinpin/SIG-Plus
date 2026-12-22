@@ -3,7 +3,7 @@
 * @file
 * @brief    sigplus Image Gallery Plus editor button installer script
 * @author   Levente Hunyadi (original) / perlimpinpin.fr (Joomla 5/6)
-* @version  1.20.6
+* @version  1.41.5
 * @remarks  Copyright (C) 2009-2026 Levente Hunyadi
 * @remarks  Licensed under GNU/GPLv3, see https://www.gnu.org/licenses/gpl-3.0.html
 */

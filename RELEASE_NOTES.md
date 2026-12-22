@@ -2,6 +2,209 @@
 
 Toutes les notes de version de SIG-Plus dans un seul fichier, de la plus récente à la plus ancienne. Le détail complet, version par version, est dans `CHANGELOG.md`.
 
+## 1.41.5 — 2026-12-22
+
+- Onglet Lightbox, téléchargement de Fancybox 3 : quand la source « Mon site » est déjà choisie, le message après le téléchargement dit seulement que Fancybox 3 est copié dans media/sigplus-fancybox3/, sans demander de choisir « Mon site » puis d'enregistrer. Le message complet reste affiché quand la source n'est pas « Mon site ». Textes en français, anglais, allemand et espagnol.
+
+## 1.41.4 — 2026-12-22
+
+- Onglet « Accès restreint » : la limite de la variable access est expliquée plus clairement (la galerie est cachée, pas les fichiers : une image reste ouverte par son adresse directe pour qui la connaît, et seul le serveur web peut l'empêcher), avec le conseil pour des images confidentielles (les placer hors du dossier images et de public_html) et l'explication de ce qu'un fichier .htaccess changerait (il bloquerait aussi les visiteurs autorisés, car leur navigateur charge les images par les mêmes adresses ; une vraie protection demanderait que SIG-Plus serve lui-même les images par PHP, ce qui n'existe pas). Le réglage « Niveau d'accès pour voir la galerie » renvoie à ce texte. Textes en français, anglais, allemand et espagnol.
+
+## 1.41.3 — 2026-12-22
+
+- Sécurité (suite de l'audit) : galeries distantes, protection contre le changement d'adresse DNS (DNS rebinding). L'adresse d'un serveur distant est vérifiée (adresses internes refusées) puis imposée à la connexion cURL (CURLOPT_RESOLVE), à chaque redirection : le nom de domaine ne peut plus être résolu une seconde fois vers une adresse interne entre le contrôle et la requête. Sans l'extension PHP cURL, le comportement de la version 1.41.0 est conservé (contrôle suivi de la requête, sans adresse imposée).
+
+## 1.41.2 — 2026-12-22
+
+- Sécurité (suite de l'audit) : les outils de cache de l'onglet « Images et dossiers » (vider les miniatures et aperçus générés, les régénérer) envoient maintenant leurs demandes en POST, avec le jeton de session dans le corps de la requête, et non plus en GET : le jeton n'apparaît plus dans l'adresse ni dans l'historique du navigateur, et une simple adresse ne peut plus déclencher l'action. Le droit « super administrateur » est toujours exigé. Les images d'origine et le dossier fullsize ne sont jamais touchés.
+
+## 1.41.1 — 2026-12-22
+
+- Sécurité (suite de l'audit) : les fichiers de Fancybox 3.5.7 sont contrôlés par empreinte SHA-384. L'installation de la copie locale (onglet Lightbox) refuse tout fichier qui n'est pas identique au fichier officiel, et quand Fancybox est chargé depuis cdnjs, les balises script et link portent l'attribut integrity : le navigateur des visiteurs refuse alors un fichier modifié. Les empreintes ont été vérifiées sur la version officielle (fancyapps/fancybox 3.5.7) et sur cdnjs : fichiers identiques.
+
+## 1.41.0 — 2026-12-22
+
+- Sécurité (audit) : (1) l'identifiant de galerie (id) et les noms de classe (classname) écrits dans une balise sont désormais limités à des noms simples (lettres, chiffres, tiret, tiret bas) ; avant, une balise écrite par un auteur pouvait injecter des attributs HTML dans la page (XSS stocké) ; (2) les galeries distantes : les redirections HTTP sont suivies à la main et chaque adresse est vérifiée avant d'être interrogée (une adresse publique qui redirigeait vers une adresse interne contournait le contrôle), avec un délai maximal de 20 s et une réponse limitée à 50 Mo ; (3) la lecture des flux XML distants interdit l'accès réseau du lecteur XML (LIBXML_NONET).
+
+## 1.40.2 — 2026-12-21
+
+- Onglet « Carte des photos » : un titre « Carte des photos (coordonnées GPS) avec un fichier GPX » précède maintenant le bloc GPX-TrackMap (état du plugin, téléchargement, explication, exemples). Textes en français, anglais, allemand et espagnol.
+
+## 1.40.1 — 2026-12-21
+
+- Onglet « Carte des photos » : le bloc GPX-TrackMap (état du plugin, téléchargement, explication, exemples) s'affiche maintenant sur toute la largeur de l'onglet, comme les autres textes, au lieu d'être décalé vers la droite.
+
+## 1.40.0 — 2026-12-21
+
+- L'onglet « GPX-TrackMap » est fusionné dans l'onglet « Carte des photos », en dernière position avant le tableau des variables : l'état du plugin GPX-TrackMap, le lien de téléchargement, l'explication (la carte de SIG-Plus fonctionne seule ; GPX-TrackMap ajoute la trace d'un fichier GPX ou le placement des photos sans GPS d'après leur heure) et les exemples de balises. Le tableau des variables de l'onglet et l'onglet « Variables » (catégories « Accès restreint » et « Carte des photos ») sont à jour. Textes mis à jour en français, anglais, allemand et espagnol.
+
+## 1.39.1 — 2026-12-21
+
+- Onglet Statut : la ligne « Extension PHP exif » indique maintenant si l'extension est active (coche verte, ou point d'attention orange) et explique à quoi elle sert (légendes et icône d'information issues des photos, rotation des photos en portrait, position GPS de la carte des photos), ce qui manque sans elle, et comment l'activer chez l'hébergeur. Textes en français, anglais, allemand et espagnol.
+
+## 1.39.0 — 2026-12-21
+
+- Carte des photos intégrée à SIG-Plus, sans GPX-TrackMap : les photos JPEG d'une galerie qui contiennent des coordonnées GPS (EXIF) sont placées sur une carte OpenStreetMap, au-dessus ou au-dessous de la galerie (variables map=above|below|none et map_height, réglages par défaut dans le nouvel onglet « Carte des photos »). Une icône par endroit, un clic ouvre les vignettes (un clic sur une vignette ouvre la photo dans la fenêtre pop-up de la galerie), et les photos proches sont regroupées sous une icône portant leur nombre. Aucun fichier GPX n'est nécessaire, les photos d'origine ne sont jamais modifiées ; 300 photos au plus, extension PHP exif requise. Cartographie Leaflet 1.9.4 incluse. L'onglet GPX-TrackMap reste pour ajouter une trace. Textes en français, anglais, allemand et espagnol.
+
+## 1.38.0 — 2026-12-21
+
+- Nouvel onglet « Accès restreint » : le niveau d'accès pour voir la galerie (access) et le message pour les autres visiteurs (access_message) y sont regroupés, avec une explication (quel niveau choisir, limite : seule la galerie est cachée), quatre exemples de balises et le tableau des variables de l'onglet. Ces deux réglages quittent l'onglet « Images et dossiers ». Les réglages déjà enregistrés et les balises sont inchangés. Textes en français, anglais, allemand et espagnol.
+
+## 1.37.0 — 2026-12-21
+
+- Galeries à accès restreint : nouvelle variable access_message (et réglage « Message pour les autres visiteurs » dans l'onglet Images et dossiers). Avec access, les visiteurs qui n'ont pas le niveau d'accès voient ce texte à la place de la galerie, par exemple {gallery access=2 access_message='Galerie réservée aux utilisateurs enregistrés'}dossier{/gallery}. Sans message (par défaut), rien n'est affiché. Textes en français, anglais, allemand et espagnol.
+
+## 1.36.0 — 2026-12-21
+
+- Galeries à accès restreint : nouvelle variable access (par exemple {gallery access=Registered}dossier{/gallery}, ou le numéro du niveau d'accès) et réglage « Niveau d'accès pour voir la galerie » dans l'onglet Images et dossiers (valeur par défaut : tous les visiteurs). Seuls les visiteurs qui ont ce niveau d'accès Joomla voient la galerie ; les autres ne voient rien à sa place et le reste de l'article s'affiche normalement. Seule la galerie est cachée dans la page : les fichiers restent accessibles par leur adresse directe. Textes en français, anglais, allemand et espagnol.
+
+## 1.35.0 — 2026-12-20
+
+- Nouvel onglet « GPX-TrackMap » dans la configuration du plugin : il indique si GPX-TrackMap est installé et activé (avec sa version), donne le lien de téléchargement et explique comment afficher sur une carte les photos d'un dossier d'après leurs coordonnées GPS (EXIF), avec ou sans fichier GPX, et comment placer la galerie SIG-Plus sous la carte (photomap=1 et sigplus=1 dans la balise {gpxtrackmap} de GPX-TrackMap 2.30.0 ou plus récent). Quatre exemples de balises. SIG-Plus fonctionne toujours seul : l'onglet ne règle rien et ne change pas l'affichage des galeries. Textes en français, anglais, allemand et espagnol.
+
+## 1.34.0 — 2026-12-19
+
+- Vidéos : nouvelle variable video_inline=1 (et réglage « Lire la vidéo directement sur la page » dans l'onglet Vidéos). Chaque vidéo du dossier est alors lue directement dans l'article, dans un lecteur avec ses commandes, au lieu de s'ouvrir dans la fenêtre pop-up. La taille du lecteur est celle des aperçus (preview_width et preview_height) et il se réduit sur un petit écran ; video_autoplay (sans le son), video_loop, video_muted et video_controls s'appliquent ; le titre de la vidéo s'écrit sous le lecteur ; maxcount limite le nombre de vidéos. Les images du même dossier restent dans la galerie habituelle.
+- Onglet Vidéos : explications refaites (deux façons d'afficher une vidéo, réglages de la lecture sur la page, exemples de balises) en français, anglais, allemand et espagnol.
+
+## 1.33.0 — 2026-12-19
+
+- Onglet « Contrôle des images » : dans chaque carte du rapport, les images sont rangées par dossier et sous-dossier (en-tête de dossier avec le nombre d'images, sous-dossiers en retrait). Seul le nom du fichier est affiché, le chemin complet apparaît au survol du lien.
+- Contrôle des images : les cartes « trop lourds » et « trop grands » ont maintenant des colonnes Poids et Dimensions (au lieu d'une seule colonne de détail très étroite qui renvoyait le texte à la ligne). Chaque carte défile dans une zone limitée en hauteur, avec l'en-tête fixe.
+- Contrôle des images : une image qui est à la fois trop lourde et trop grande est placée dans une carte à part « Originaux trop lourds et trop grands » (les premières à réduire) et n'apparaît plus dans les deux autres cartes, qui deviennent « trop lourds (dimensions correctes) » et « trop grands (poids correct) ». Textes en français, anglais, allemand et espagnol.
+
+## 1.32.5 — 2026-12-18
+
+- Barre de défilement (disposition « condensée ») : contraste plus élevé. Rail gris plus soutenu (#d4d4d4) et curseur plus foncé, encore plus marqué au survol de la souris.
+
+## 1.32.4 — 2026-12-18
+
+- Disposition « condensée » (packed) : la barre de défilement ne masque plus le bas des vignettes. Elle est placée dans un espace réservé sous les images, et la barre de défilement native du navigateur est masquée pour que la position ne dépende plus du navigateur.
+
+## 1.32.3 — 2026-12-18
+
+- Disposition « condensée » (packed) : la ligne d'images était rognée à la largeur de la page (le navigateur voyait un contenu aussi large que la zone visible) et la barre de défilement ne bougeait donc pas. La ligne prend maintenant la largeur de toutes ses miniatures (width: max-content) et ne rogne plus son contenu (overflow visible), même si le thème impose ses propres styles aux listes.
+
+## 1.32.2 — 2026-12-18
+
+- Disposition « condensée » (packed) : la barre de défilement grise sous les images ne bougeait pas quand les images se chargeaient après l'initialisation (le curseur restait sur toute la largeur et le glisser ne faisait rien). Le moteur de défilement recalcule maintenant le curseur au chargement des images et au changement de taille ; la barre est aussi un peu plus épaisse (10 px) pour être plus facile à saisir. Le libellé de la disposition dans le menu (« sans défilement ») est corrigé : « une ligne, défilement manuel » (4 langues).
+
+## 1.32.1 — 2026-12-18
+
+- Onglet « Contrôle des images » : une ligne de séparation en double (restée après le regroupement des blocs de cache) est supprimée.
+
+## 1.32.0 — 2026-12-18
+
+- Onglet « Contrôle des images » : les blocs « Transformer les images existantes » et « Cache des miniatures et des aperçus » faisaient la même chose ; ils sont regroupés en un seul bloc « Cache des miniatures et des aperçus » avec un champ « Dossier » et deux étapes indépendantes : « 1. Vider le cache (facultatif) » et « 2. Régénérer les images » (crée les copies manquantes dans le format enregistré, saute celles déjà faites, reprenable après un arrêt). L'option « Convertir aussi les grandes images » reste grisée tant que le format est « Original ». La note sous le choix du format renvoie vers ce bloc. Textes en français, anglais, allemand et espagnol.
+
+## 1.31.1 — 2026-12-18
+
+- Cache des miniatures et « Transformer les images » : la durée affichée à la fin (ou à l'arrêt) d'une régénération est maintenant en heures, minutes et secondes (par exemple « 6 min 6 s » au lieu de « 366 secondes »).
+
+## 1.31.0 — 2026-12-18
+
+- Onglet « Filigrane » renommé « Filigrane et Légendes » : le contenu de l'ancien onglet « Légendes » (visibilité, position, titre et résumé par défaut, modèles, source des légendes, multilingue) est placé sous les réglages du filigrane, et l'onglet « Légendes » est supprimé. Onglet « Variables » mis à jour : la catégorie « Filigrane et Légendes » réunit les deux séries de variables, et une nouvelle section « Variables de balise sans réglage » liste les variables qui ne s'utilisent que dans la balise (classname, caption_height, preview_retina_scale, thumb_retina_scale, open_graph, filter_include, filter_exclude). Textes en français, anglais, allemand et espagnol.
+
+## 1.30.0 — 2026-12-18
+
+- « Transformer les images existantes » : deux étapes indépendantes au lieu d'un seul bouton. Étape 1 (facultative) « Supprimer les anciennes copies » : vide les copies générées du dossier indiqué (ou de tous). Étape 2 « Transformer les images » : crée les copies au format choisi uniquement pour les images qui n'en ont pas encore ; les images déjà transformées sont sautées, donc on peut arrêter puis relancer sans tout recommencer. Textes en français, anglais, allemand et espagnol.
+
+## 1.29.0 — 2026-12-18
+
+- Onglet « Contrôle des images » : il regroupe maintenant tous les outils (actions) : l'analyse des dossiers, la section « Transformer les images existantes » (bouton vert « Tout transformer maintenant », avec champ dossier) et « Cache des miniatures et des aperçus » (Vider le cache, Régénérer maintenant). Ils quittent l'onglet « Images et dossiers », qui ne garde que les réglages (dossiers, qualité, choix du format WebP/AVIF, conversion des grandes images). Une note sous le choix du format renvoie vers le bouton de l'onglet « Contrôle des images ». Français, anglais, allemand, espagnol.
+
+## 1.28.0 — 2026-12-18
+
+- Section WebP/AVIF : le bouton « Tout transformer maintenant » peut maintenant travailler dossier par dossier. Un champ « Dossier à transformer » (vide = tous les dossiers) limite l'opération au dossier indiqué et à ses sous-dossiers : seules les copies de ce dossier sont supprimées puis refaites dans le format enregistré. Pratique pour essayer WebP/AVIF sur un dossier avant de tout transformer. Les originaux ne sont jamais touchés.
+
+## 1.27.3 — 2026-12-18
+
+- Cache des miniatures : « Vider le cache » et « Tout transformer » ne supprimaient pas les copies .avif (seuls JPEG, PNG, GIF et WebP l'étaient) ; elles sont maintenant supprimées aussi. L'encadré précise que « Régénérer » refait les copies dans le format enregistré (un seul format à la fois : Original, WebP ou AVIF).
+
+## 1.27.2 — 2026-12-18
+
+- WebP/AVIF : plus d'images cassées quand le serveur ne sait pas écrire le format choisi. SIG-Plus teste maintenant réellement la compression WebP/AVIF d'ImageMagick/GraphicsMagick (la simple présence du format dans la liste ne suffit pas, surtout pour AVIF) ; si une copie ne peut pas être créée, l'image garde son format d'origine au lieu d'afficher un cadre vide, et les vues restées sans aperçu après un essai raté sont refaites à la visite suivante. « Régénérer maintenant » et « Tout transformer » ne comptent plus que les dossiers qui contiennent des images, traitent chaque dossier séparément (un dossier parent ne traite plus tout son arbre) et affichent le total d'images (« 130 sur 412 dossiers — 5 310 images sur 41 000 »).
+
+## 1.27.1 — 2026-12-18
+
+- Onglet Images et dossiers : le cadre d'explications « Dossiers d'images et qualité » décrit maintenant le dossier des images générées (cache, media ou source), les sous-dossiers thumb, preview et watermarked, et le dossier facultatif des originaux haute résolution « fullsize » (téléchargement), en précisant que les photos d'origine ne sont jamais modifiées. Textes en français, anglais, allemand et espagnol.
+
+## 1.27.0 — 2026-12-18
+
+- Onglet Images et dossiers, section WebP/AVIF : le groupe est maintenant séparé par des traits et un titre, avec un encadré d'explications en 3 étapes. L'interrupteur « Convertir aussi les grandes images » est toujours affiché mais grisé tant que le format est « Original », et s'active dès qu'on choisit WebP ou AVIF. Nouveau bouton « Tout transformer maintenant » : vide les copies existantes puis refait tout, dossier par dossier, dans le format enregistré (aperçus, miniatures et, si l'interrupteur est sur Oui, grandes images), avec progression et bouton Arrêter. Les originaux ne sont jamais touchés.
+
+## 1.26.1 — 2026-12-18
+
+- WebP/AVIF : avec le choix « dossier source des images » pour ranger les images générées, le format WebP ou AVIF n'était pas appliqué (les copies restaient en JPEG/PNG). Les copies WebP/AVIF sont maintenant bien créées dans ce mode aussi, sous le nom de l'original avec l'extension .webp ou .avif.
+
+## 1.26.0 — 2026-12-18
+
+- Nouveau : option « Convertir aussi les grandes images de la fenêtre pop-up » (variable convert_full, avec image_format=webp ou avif). La grande image affichée dans la fenêtre pop-up devient une copie WebP ou AVIF de l'image JPEG ou PNG ; les fichiers originaux sont conservés intacts, le téléchargement donne toujours l'original, et une copie qui échoue est remplacée par l'original. Avec un filigrane, la copie le porte. Le moteur BoxPlus reconnaît maintenant les fichiers AVIF.
+
+## 1.25.0 — 2026-12-18
+
+- Nouveau : aperçus et miniatures en WebP ou AVIF pour alléger les pages. Réglage « Format des aperçus et miniatures » (variable image_format : original, webp ou avif) dans l'onglet Images et dossiers : les images JPEG et PNG sont écrites dans le format choisi, en général 25 à 35 % plus légères en WebP ; les GIF, SVG et WebP gardent leur format et les images d'origine ne sont jamais modifiées. Si le serveur ne sait pas écrire le format choisi, SIG-Plus garde le format d'origine sans erreur. Changer de format crée de nouvelles copies à la prochaine visite (les anciennes restent jusqu'au vidage du cache). Nouveau aussi : chargement différé des galeries longues (variable lazy_after, onglet Aperçus) : les n premiers aperçus se chargent tout de suite, les suivants quand le visiteur défile la page ; 0 (par défaut) désactive. Les aperçus reçoivent aussi decoding="async".
+
+## 1.24.1 — 2026-12-18
+
+- Cache des miniatures : le champ « Dossier » s'applique désormais aussi à « Vider le cache ». Avec un dossier indiqué, seules les copies générées pour ce dossier et ses sous-dossiers sont supprimées (avant, le bouton vidait tout le cache, quel que soit le dossier saisi). Sans dossier, tout est vidé, comme avant. Le champ est placé au-dessus des deux boutons, et la confirmation rappelle le dossier concerné.
+
+## 1.24.0 — 2026-12-18
+
+- Nouveau dans l'onglet « Images et dossiers » : un bouton « Vider le cache » (supprime les aperçus, miniatures et copies avec filigrane générés, avec confirmation) et un bouton « Régénérer maintenant » (refait les copies dossier par dossier, avec progression et bouton Arrêter), sans passer par FTP. Seuls les fichiers image des dossiers générés sont effacés : les images d'origine et le dossier « fullsize » ne sont jamais touchés, et les liens symboliques ne sont pas suivis. Réservé aux administrateurs, avec jeton de sécurité.
+
+## 1.23.0 — 2026-12-18
+
+- Réglages : le contenu de l'onglet « Disposition » (disposition de la galerie, lignes, colonnes, nombre maximal d'aperçus, alignement, avec son encadré d'explications) est déplacé dans l'onglet « Aperçus », sous « Style des aperçus », et l'onglet « Disposition » est supprimé. L'onglet « Variables » et la liste des variables de l'onglet « Aperçus » sont mis à jour (14 variables). Les balises existantes (layout, rows, cols, maxcount, alignment) et les réglages enregistrés ne changent pas.
+
+## 1.22.4 — 2026-12-18
+
+- Contrôle technique du dépôt JED : le nom interne de la fonction qui vérifie qu'une galerie reste dans le site (ajoutée en 1.22.3) est changé, car le mot « assert » dans un nom de fonction était signalé par l'analyseur JAMSS (schéma n°17). Aucun changement de fonctionnement.
+
+## 1.22.3 — 2026-12-18
+
+- Sécurité (audit) : (1) une galerie ne peut plus lire un dossier situé en dehors du site et du dossier de base configuré (« ../../ » dans la balise, chemin absolu ailleurs sur le serveur, lien symbolique vers l'extérieur) : la source est refusée comme une source invalide ; le même contrôle s'applique au téléchargement d'une image. (2) Les images distantes (adresse http ou https écrite dans une balise) ne peuvent plus viser une adresse interne du serveur (127.0.0.1, localhost, réseaux privés 10.x, 172.16-31.x et 192.168.x, adresse de métadonnées cloud 169.254.169.254, IPv6 locales) : la requête n'est pas envoyée. (3) Le nom de fichier proposé au téléchargement est nettoyé (guillemets, retours à la ligne et caractères spéciaux remplacés par « _ »). Les réglages et les galeries situés dans le site ou dans le dossier de base ne sont pas touchés ; seul un dossier d'images placé ailleurs sur le serveur (autre que le dossier de base configuré) doit être déclaré comme dossier de base.
+
+## 1.22.2 — 2026-12-18
+
+- Réglages : le contenu de l'onglet « Accès et téléchargement » (niveau d'accès au téléchargement, niveau d'accès aux métadonnées, protection des images) est déplacé dans l'onglet « Images et dossiers », sous l'ordre des images, et l'onglet « Accès et téléchargement » est supprimé. Les variables download, metadata et protection restent inchangées dans les balises ; le tableau des variables de l'onglet « Images et dossiers » et la liste de l'onglet « Variables » (catégorie « Images et dossiers », 9 variables) les reprennent, et le texte d'aide du réglage « Utiliser les valeurs par défaut » ne cite plus l'onglet supprimé (français, anglais, allemand, espagnol). Les réglages déjà enregistrés sont conservés.
+
+## 1.22.1 — 2026-12-18
+
+- Contrôle des images : le cadre gris en haut de l'onglet explique maintenant à quoi sert le contrôle, le champ « Dossier à analyser », le « Poids maximal (Mo) » et la « Taille maximale (pixels) », le déroulement de l'analyse et la lecture des quatre cartes du rapport (français, anglais, allemand, espagnol).
+
+## 1.22.0 — 2026-12-18
+
+- Contrôle des images : l'analyse parcourt maintenant les dossiers un par un, avec l'avancement affiché (dossier N sur M, nombre d'images examinées) et un bouton « Arrêter l'analyse » ; elle ne s'arrête plus au bout de 25 secondes et peut examiner tout le dossier des images, même très gros. Le rapport est présenté en quatre cartes séparées (rouge pour les fichiers illisibles, orange pour les autres problèmes, vert quand il n'y a rien), avec un signal d'alerte ⚠. Quand l'analyse est incomplète, un message d'alerte rouge l'indique et « Aucun problème trouvé » devient « Aucun problème trouvé dans la partie analysée ».
+
+## 1.21.5 — 2026-12-18
+
+- Contrôle des images : le rapport ne passe plus par com_ajax. Sur certains sites, une règle de redirection renvoie cet appel vers une page 404 (« Impossible de joindre le serveur »). La demande est maintenant envoyée à la page de réglages du plugin elle-même, avec la même session : droits de super-administrateur et jeton de sécurité vérifiés comme avant, réponse en JSON. Le détail d'erreur affiché en cas de problème reste disponible.
+
+## 1.21.4 — 2026-12-18
+
+- Contrôle des images : l'adresse de l'appel au serveur est maintenant relative au site (/administrator/index.php…) au lieu d'être une adresse complète. Quand l'adresse complète différait de celle de la page (www ou non, http ou https, adresse du site réglée dans la configuration), le navigateur n'envoyait pas la session et recevait une page HTML au lieu de la réponse attendue (« Impossible de joindre le serveur »). Même correction pour le bouton « Télécharger Fancybox 3 ». Le détail d'erreur indique aussi l'adresse finale, une éventuelle redirection et le titre de la page reçue.
+
+## 1.21.3 — 2026-12-18
+
+- Contrôle des images : quand le serveur ne répond pas par du JSON valide, le message « Impossible de joindre le serveur » est maintenant suivi d'un détail repliable (code HTTP et début de la réponse) pour trouver la cause. Côté serveur, toute sortie parasite de PHP (avis, avertissements) est écartée avant la réponse, et une erreur dans l'analyse est renvoyée sous forme de message au lieu de faire échouer la requête.
+
+## 1.21.2 — 2026-12-18
+
+- Contrôle des images : le bouton « Analyser les images » ne réagissait pas. Joomla place le script de l'onglet dans l'en-tête de la page, avant que le formulaire existe, si bien que le bouton n'était jamais relié. Le script attend maintenant la fin du chargement de la page. Même correction pour le bouton « Télécharger Fancybox 3 ».
+
+## 1.21.1 — 2026-12-18
+
+- Contrôle des images : le test de fin de fichier JPEG n'écrit plus d'octets en notation hexadécimale dans le code (« \xFF\xD9 ») mais les construit avec chr(), car le contrôle automatique de la Joomla Extensions Directory (JAMSS, schéma n°21) signalait cette notation. Aucun changement de fonctionnement.
+
+## 1.21.0 — 2026-12-18
+
+- Nouvel onglet « Contrôle des images » dans les réglages du plugin : un bouton analyse le dossier des images (ou un sous-dossier), sans rien modifier, et affiche quatre listes : fichiers illisibles ou incomplets (fichier vide, pas une image, envoi interrompu), extension qui ne correspond pas au vrai format (un PNG nommé .jpg), originaux trop lourds (poids maximal réglable, 5 Mo par défaut) et originaux trop grands (taille maximale réglable, 4000 px par défaut, ou trop de pixels pour la mémoire de PHP). Les dossiers de miniatures, d'aperçus et de filigranes générés sont ignorés ; l'analyse est réservée aux super-administrateurs et protégée par le jeton du formulaire. Textes en français, anglais, allemand et espagnol.
+
+## 1.20.7 — 2026-12-17
+
+- Lecture des images : SIG-Plus reconnaît maintenant le vrai format d'une image à son contenu (JPEG, PNG, GIF, WebP) au lieu de se fier à l'extension du fichier. Une image PNG enregistrée sous le nom « photo.jpg » (ou l'inverse) s'affiche normalement, avec ses miniatures et son filigrane, au lieu de produire des avertissements « imagecreatefromjpeg(): Not a JPEG file ». Un fichier qui n'est pas une image est ignoré sans afficher d'avertissement. Le même contrôle s'applique à l'image du logo du filigrane.
+
 ## 1.20.6 — 2026-12-15
 
 - Dépôt GitHub : toutes les notes de version sont réunies dans un seul fichier, RELEASE_NOTES.md (au lieu d'un fichier par version). Aucun changement de fonctionnement : le code du plugin, du bouton et du module est identique à celui de la 1.20.5.

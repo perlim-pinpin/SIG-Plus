@@ -238,6 +238,12 @@ function ScrollPlus(elem, options) {
 	}
 
 	view.addEventListener('scroll', updateThumbPosition);
+	// recompute the thumb size when images load after initialization (the content width changes)
+	content.addEventListener('load', updateThumbPosition, true);
+	window.addEventListener('load', updateThumbPosition);
+	if (window['ResizeObserver'] && content.firstElementChild) {
+		new ResizeObserver(updateThumbPosition).observe(/** @type {!Element} */ (content.firstElementChild));
+	}
 	window.addEventListener('resize', updateThumbPosition);
 	track.addEventListener('click', function (event) {
 		let mouseEvent = /** @type {!MouseEvent} */ (event);

@@ -3,7 +3,7 @@
 * @file
 * @brief    sigplus Image Gallery Plus plug-in for Joomla
 * @author   Levente Hunyadi
-* @version  1.20.6
+* @version  1.41.5
 * @copyright (C) 2009-2026 Levente Hunyadi (original work); (C) 2026 perlimpinpin.fr (Joomla 5/6 modernisation)
 * @license   GNU General Public License version 3 or later; see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
 * @see      https://hunyadi.info.hu/sigplus
@@ -39,6 +39,7 @@ require_once dirname(__FILE__).DIRECTORY_SEPARATOR.'params.php';
 require_once dirname(__FILE__).DIRECTORY_SEPARATOR.'imagegenerator.php';  // spellchecker: disable-line
 require_once dirname(__FILE__).DIRECTORY_SEPARATOR.'engines.php';
 require_once dirname(__FILE__).DIRECTORY_SEPARATOR.'gallery.php';
+require_once dirname(__FILE__).DIRECTORY_SEPARATOR.'photomap.php';
 
 use Joomla\CMS\Document\HtmlDocument;
 use Joomla\CMS\Factory;
@@ -1258,7 +1259,7 @@ abstract class SigPlusNovoGalleryBase {
 				return false;
 			}
 		} else {
-			$xml = simplexml_load_file($image_path);
+			$xml = simplexml_load_file($image_path, 'SimpleXMLElement', LIBXML_NONET);
 			if ($xml !== false) {
 				$xml_attributes = $xml->attributes();
 				if (isset($xml_attributes->width) && isset($xml_attributes->height)) {
@@ -1441,6 +1442,9 @@ abstract class SigPlusNovoGalleryBase {
 		}
 		if ($config->caption_source != SIGPLUS_DEFAULT_CAPTION_SOURCE) {
 			$parts[] = rawurlencode((string) $config->caption_source);  // ensure safety with special characters in file name
+		}
+		if ($config->image_format !== 'original') {  // previews in another file format form a separate view
+			$parts[] = 'fmt'.$config->image_format.($config->isFullConverted() ? 'F' : '');
 		}
 		return md5(implode(':', $parts), true);
 	}
@@ -1778,6 +1782,28 @@ abstract class SigPlusNovoLocalBase extends SigPlusNovoGalleryBase {
 		$source_path = $image_path;  // file from which previews and thumbnails are generated
 		$preview_watermark = ($this->config->gallery->getPreviewWatermarkTag() !== '');
 
+		// WebP/AVIF copy of the large image (pop-up window) without watermark; the original file is kept
+		if (!isset($this->config->gallery->watermark_position) && $this->config->gallery->isFullConverted() && $resource_path == $image_path
+			&& in_array(strtolower(pathinfo($image_path, PATHINFO_EXTENSION)), array('jpg', 'jpeg', 'png'), true)) {
+			$converted_path = $this->getWatermarkedPath($image_path, $watermark_params, SIGPLUS_TEST);
+			if ($converted_path === false || !(fsx::filemtime($converted_path) >= fsx::filemtime($image_path))) {
+				$converted_path = $this->getWatermarkedPath($image_path, $watermark_params, SIGPLUS_CREATE);
+				$converted_ok = false;
+				try {
+					$converted_ok = $image_library->createThumbnail($image_path, array(
+						new SigPlusNovoThumbnailProperties($converted_path, $image_width, $image_height, false, $watermark_params->quality)
+					));
+				} catch (\Throwable $exception) {  // a failing conversion must not break the gallery: the original is shown
+					SigPlusNovoLogging::appendError('Unable to convert <code>'.htmlspecialchars($image_path).'</code>. '.htmlspecialchars($exception->getMessage()));
+				}
+				if (!$converted_ok || !is_file($converted_path) || filesize($converted_path) === 0) {
+					@unlink($converted_path);
+				} else {
+					SigPlusNovoLogging::appendStatus('Saved converted image to <code>'.$converted_path.'</code>.');
+				}
+			}
+		}
+
 		// create watermarked image
 		if (isset($this->config->gallery->watermark_position) && $resource_path == $image_path) {
 			$watermarked_path = $this->getWatermarkedPath($image_path, $watermark_params, SIGPLUS_TEST);
@@ -1987,7 +2013,11 @@ abstract class SigPlusNovoLocalBase extends SigPlusNovoGalleryBase {
 				if ($subfolder) {
 					$directory .= DIRECTORY_SEPARATOR.$subfolder;
 				}
-				$path = $directory.DIRECTORY_SEPARATOR.basename($image_path);
+				$file_name = basename($image_path);
+				if (property_exists($params, 'format') && ($params->format === 'webp' || $params->format === 'avif') && preg_match('/\.(jpe?g|png)$/i', $file_name)) {
+					$file_name = (string) preg_replace('/\.[^.]+$/', '.'.$params->format, $file_name);  // WebP/AVIF copy keeps the name of the original
+				}
+				$path = $directory.DIRECTORY_SEPARATOR.$file_name;
 				break;
 		}
 		switch ($action) {
@@ -2126,6 +2156,37 @@ abstract class SigPlusNovoLocalBase extends SigPlusNovoGalleryBase {
 	}
 
 	protected function populateImageView(string $resource_path, int $image_id, int $view_id): void {
+		$gallery = $this->config->gallery;
+		$format = $gallery->image_format;
+		if ($format !== 'original') {
+			// WebP/AVIF copies: if one cannot be written, this image keeps its original format instead of showing a broken picture
+			$failed = false;
+			try {
+				$image_path = $this->getGeneratedImages($resource_path);
+				$preview = $this->getPreviewPath($image_path, new SigPlusNovoPreviewParameters($gallery), SIGPLUS_TEST);
+				$failed = ($preview === false || !is_file($preview) || filesize($preview) === 0);
+				if ($failed && $preview !== false && is_file($preview)) {
+					@unlink($preview);  // empty file left by a failed conversion
+				}
+			} catch (\Throwable $exception) {
+				$failed = true;
+				SigPlusNovoLogging::appendError('Conversion to '.htmlspecialchars($format).' failed for <code>'.htmlspecialchars($resource_path).'</code>: '.htmlspecialchars($exception->getMessage()));
+			}
+			if ($failed) {
+				SigPlusNovoLogging::appendStatus('Falling back to the original format for <code>'.$resource_path.'</code>.');
+				$gallery->image_format = 'original';
+				try {
+					$this->populateImageViewOf($resource_path, $image_id, $view_id);
+				} finally {
+					$gallery->image_format = $format;
+				}
+				return;
+			}
+		}
+		$this->populateImageViewOf($resource_path, $image_id, $view_id);
+	}
+
+	private function populateImageViewOf(string $resource_path, int $image_id, int $view_id): void {
 		// generate missing images
 		$image_path = $this->getGeneratedImages($resource_path);
 
@@ -2243,6 +2304,9 @@ abstract class SigPlusNovoLocalBase extends SigPlusNovoGalleryBase {
 		$db = SigPlusNovoDatabase::getDriver();
 		// when a watermark is active, a view without a watermarked image (e.g. a failed earlier attempt) is generated again
 		$watermark_condition = isset($this->config->gallery->watermark_position) ? ' AND v.'.$db->quoteName('watermark_fileurl').' IS NOT NULL' : '';
+		if ($this->config->gallery->image_format !== 'original') {  // a view left without preview by an earlier failed WebP/AVIF attempt is generated again
+			$watermark_condition .= ' AND v.'.$db->quoteName('preview_fileurl').' IS NOT NULL';
+		}
 		$db->setQuery(
 			// spellchecker:disable
 			'SELECT'.PHP_EOL.
@@ -2473,7 +2537,7 @@ abstract class SigPlusNovoAtomFeedGallery extends SigPlusNovoXMLGallery {
 		}
 
 		// get XML file of list of photos in an album
-		$simple_xml = simplexml_load_string($feed_data);
+		$simple_xml = simplexml_load_string($feed_data, 'SimpleXMLElement', LIBXML_NONET);
 		if ($simple_xml === false) {
 			SigPlusNovoLogging::appendError('Unable to retrieve Atom feed for <code>'.htmlspecialchars($url).'</code>; cannot parse response as XML.');
 			throw new SigPlusNovoXMLFeedException($url);
@@ -2556,7 +2620,7 @@ class SigPlusNovoFlickrGallery extends SigPlusNovoXMLGallery {
 			SigPlusNovoLogging::appendError('Unable to retrieve Flickr Web Album with user ID <code>'.htmlspecialchars($user_id).'</code> and photo set ID <code>'.htmlspecialchars($photoset_id).'</code>; cannot access Flickr API.');
 			throw new SigPlusNovoXMLFeedException($url);
 		}
-		$simple_xml = simplexml_load_string($feed_data);
+		$simple_xml = simplexml_load_string($feed_data, 'SimpleXMLElement', LIBXML_NONET);
 		if ($simple_xml === false) {
 			SigPlusNovoLogging::appendError('Unable to retrieve Flickr Web Album with user ID <code>'.htmlspecialchars($user_id).'</code> and photo set ID <code>'.htmlspecialchars($photoset_id).'</code>; cannot parse response as XML.');
 			throw new SigPlusNovoXMLFeedException($url);
@@ -2600,7 +2664,7 @@ class SigPlusNovoFlickrGallery extends SigPlusNovoXMLGallery {
 			SigPlusNovoLogging::appendError('Unable to retrieve Flickr Web Album photos with user ID <code>'.htmlspecialchars($user_id).'</code> and photo set ID <code>'.htmlspecialchars($photoset_id).'</code>; HTTP request failed.');
 			throw new SigPlusNovoXMLFeedException($url);
 		}
-		$simple_xml = simplexml_load_string($feed_data);
+		$simple_xml = simplexml_load_string($feed_data, 'SimpleXMLElement', LIBXML_NONET);
 		if ($simple_xml === false) {
 			SigPlusNovoLogging::appendError('Unable to retrieve Flickr Web Album photos with user ID <code>'.htmlspecialchars($user_id).'</code> and photo set ID <code>'.htmlspecialchars($photoset_id).'</code>; cannot parse response as XML.');
 			throw new SigPlusNovoXMLFeedException($url);
@@ -3138,6 +3202,9 @@ class SigPlusNovoRemoteImage extends SigPlusNovoGalleryBase {
 * Exposes the sigplus public services.
 */
 class SigPlusNovoCore {
+	/** @var array<string,array<int,array<string,mixed>>> Photos with coordinates, per gallery identifier. */
+	private $map_photos = array();
+
 	/**
 	* Global service configuration.
 	* @var SigPlusNovoServiceParameters
@@ -3202,6 +3269,27 @@ class SigPlusNovoCore {
 		} else {
 			return $root;
 		}
+	}
+
+	/**
+	* Refuses a local gallery source that lies outside the site folder and outside the configured base folder
+	* (for instance "../../private" or an absolute path elsewhere on the server). A source that does not exist is left to the usual error handling.
+	* @param string $source Full path of the gallery folder, file or wildcard pattern.
+	* @param string $image_source Source as written in the gallery tag, used in the error message.
+	*/
+	private function requireSourceInsideSite(string $source, string $image_source): void {
+		$probe = (strpos($source, '*') !== false || strpos($source, '?') !== false) ? dirname($source) : $source;
+		$real = realpath($probe);
+		if ($real === false) {
+			return;
+		}
+		foreach (array(JPATH_ROOT, $this->config->base_folder) as $root) {
+			$root_real = realpath(is_absolute_path($root) ? $root : JPATH_ROOT.DIRECTORY_SEPARATOR.$root);
+			if ($root_real !== false && is_inside_folder($real, $root_real)) {
+				return;
+			}
+		}
+		throw new SigPlusNovoImageSourceException($image_source);
 	}
 
 	/**
@@ -3541,6 +3629,10 @@ class SigPlusNovoCore {
 			$source = $this->getImageGalleryPath(trim($image_source, '/\\'));  // remove leading and trailing slash and backslash
 		}
 
+		if (!is_url_http($source)) {
+			$this->requireSourceInsideSite($source, $image_source);
+		}
+
 		// add depth condition
 		if ($params->depth >= 0) {
 			$depth_condition = ' AND depthnum <= '.((int) $params->depth);  // spellchecker:disable-line
@@ -3611,7 +3703,7 @@ class SigPlusNovoCore {
 			if ($file_size !== false) {
 				header('Content-Length: '.$file_size);
 			}
-			header('Content-Disposition: attachment; filename="'.$file_name.'"');
+			header('Content-Disposition: attachment; filename="'.(preg_replace('/[^\p{L}\p{N}._ ()+,@-]/u', '_', $file_name) ?? 'image').'"');
 			flush();
 
 			@fsx::readfile($file_path);
@@ -3696,6 +3788,8 @@ class SigPlusNovoCore {
 			} else {
 				$source = $this->getImageGalleryPath(trim($image_source, '/\\'));  // remove leading and trailing slash and backslash
 			}
+
+			$this->requireSourceInsideSite($source, $image_source);
 
 			// parse wildcard patterns in file name component
 			if (strpos($source, '*') !== false || strpos($source, '?') !== false) {  // contains wildcard character
@@ -4085,6 +4179,28 @@ class SigPlusNovoCore {
 		}
 		$limit = $params->maxcount > 0 ? min($params->maxcount, $total) : $total;  // spellchecker: disable-line
 
+		// videos played directly on the page (video_inline) leave the gallery and get a player of their own
+		/** @var array<SigPlusNovoGalleryImage> $inline_videos */
+		$inline_videos = array();
+		if ($params->video_inline && $params->target_media == 'display' && !empty($images)) {
+			$other_images = array();
+			foreach ($images as $candidate) {
+				if (SigPlusNovoMediaTypes::isVideoFile($candidate->file_url)) {
+					$inline_videos[] = $candidate;
+				} else {
+					$other_images[] = $candidate;
+				}
+			}
+			if (!empty($inline_videos)) {
+				$images = $other_images;
+				$total = count($images);
+				$limit = $params->maxcount > 0 ? min($params->maxcount, $total) : $total;  // spellchecker: disable-line
+				if (empty($images)) {  // only videos: no gallery, so no gallery script either
+					$gallery_id = null;
+				}
+			}
+		}
+
 		// check if any of the generated image sizes has to be determined automatically
 		if ($params->preview_width == 0 || $params->preview_height == 0 || $params->thumb_width == 0 || $params->thumb_height == 0) {
 			$sizes_query =
@@ -4153,7 +4269,7 @@ class SigPlusNovoCore {
 
 		// generate HTML code for each image
 		ob_start();  // start output buffering
-		$this->printGallery($gallery_id, $gallery_style, $images, $limit, $total);
+		$this->printGallery($gallery_id, $gallery_style, $images, $limit, $total, $inline_videos);
 		$body = ob_get_clean();  // fetch output buffer
 
 		return $body !== false ? $body : '';
@@ -4162,8 +4278,26 @@ class SigPlusNovoCore {
 	/**
 	* @param int|false $limit
 	* @param array<SigPlusNovoGalleryImage> $images
+	* @param array<SigPlusNovoGalleryImage> $inline_videos
 	*/
-	private function printGallery(?string $gallery_id, string $gallery_style, array $images, $limit, int $total): void {
+	/**
+	* Prints the map of the gallery photos that have GPS coordinates, and remembers them for the script that draws it.
+	* @param array<SigPlusNovoGalleryImage> $images
+	*/
+	private function printMap(?string $gallery_id, array $images): void {
+		$params = $this->param_stack->top();
+		if ($params->map === 'none' || !isset($gallery_id)) {
+			return;
+		}
+		$photos = SigPlusNovoPhotoMap::collect($images, JPATH_ROOT, rtrim(\Joomla\CMS\Uri\Uri::root(true), '/'));
+		if ($photos === []) {
+			return;
+		}
+		$this->map_photos[$gallery_id] = $photos;
+		print '<div id="'.$gallery_id.'_map" class="sigplus-map" style="height:'.htmlspecialchars($params->map_height, ENT_QUOTES, 'UTF-8').'"></div>';
+	}
+
+	private function printGallery(?string $gallery_id, string $gallery_style, array $images, $limit, int $total, array $inline_videos = array()): void {
 		$params = $this->param_stack->top();  // current gallery parameters
 		$layout_path = PluginHelper::getLayoutPath('content', SIGPLUS_PLUGIN_FOLDER, 'default');
 		require($layout_path);
@@ -4415,6 +4549,14 @@ class SigPlusNovoCore {
 			$instance->addOnReadyScript("__sigplusInitialize({$js_id});");
 			if (!empty($params->trigger_text)) {  // text link opens the first image of the (hidden) gallery, the pop-up window then shows the whole gallery
 				$instance->addOnReadyScript("(function(id){var l=document.getElementById(id+'_trigger');if(l){l.addEventListener('click',function(e){e.preventDefault();var g=document.getElementById(id);var a=g?g.querySelector('a.sigplus-image'):null;if(a){a.click();}});}})({$js_id});");
+			}
+			if (isset($this->map_photos[$id])) {  // map of the photos that have GPS coordinates
+				$instance->addStylesheet('/media/sigplus/js/leaflet/leaflet.css');
+				$instance->addStylesheet('/media/sigplus/css/sigplusmap.css');
+				$instance->addScript('/media/sigplus/js/leaflet/leaflet.js');
+				$instance->addScript('/media/sigplus/js/sigplusmap.js');
+				$js_photos = json_encode($this->map_photos[$id], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+				$instance->addOnReadyScript("__sigplusMap({$js_id}, {$js_photos});");
 			}
 			if (SIGPLUS_CAPTION_CLIENT) {  // client-side template replacement
 				$js_title_template = json_encode($params->caption_title_template);

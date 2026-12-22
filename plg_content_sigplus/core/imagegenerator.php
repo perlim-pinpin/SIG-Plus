@@ -3,7 +3,7 @@
 * @file
 * @brief    sigplus Image Gallery Plus image generation
 * @author   Levente Hunyadi
-* @version  1.20.6
+* @version  1.41.5
 * @copyright (C) 2009-2026 Levente Hunyadi (original work); (C) 2026 perlimpinpin.fr (Joomla 5/6 modernisation)
 * @license   GNU General Public License version 3 or later; see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
 * @see      https://hunyadi.info.hu/sigplus
@@ -330,9 +330,9 @@ class SigPlusNovoWatermarkStamp {
 	* @return \GdImage|resource|false
 	*/
 	private static function loadImage(string $path) {
-		switch (strtolower(pathinfo($path, PATHINFO_EXTENSION))) {
+		switch (SigPlusNovoImageLibrary::detectFormat($path)) {
 			case 'png': $src = @imagecreatefrompng($path); break;
-			case 'jpg': case 'jpeg': $src = @imagecreatefromjpeg($path); break;
+			case 'jpg': $src = @imagecreatefromjpeg($path); break;
 			case 'gif': $src = @imagecreatefromgif($path); break;
 			case 'webp': $src = function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($path) : false; break;
 			default: $src = false;
@@ -429,6 +429,25 @@ class SigPlusNovoThumbnailIterator implements Iterator {
 }
 
 class SigPlusNovoImageLibrary {
+	/**
+	* Determines the actual format of an image from its content rather than from its file name extension.
+	* A PNG image saved with a *.jpg extension is thus read as PNG. Falls back to the extension if the content is not recognized.
+	* @return string One of 'jpg', 'gif', 'png', 'webp', or the lowercase extension (with 'jpeg' normalized to 'jpg').
+	*/
+	public static function detectFormat(string $image_path): string {
+		$size = @fsx::getimagesize($image_path);
+		if ($size !== false && isset($size[2])) {
+			switch ($size[2]) {
+				case IMAGETYPE_JPEG: return 'jpg';
+				case IMAGETYPE_GIF: return 'gif';
+				case IMAGETYPE_PNG: return 'png';
+				case IMAGETYPE_WEBP: return 'webp';
+			}
+		}
+		$ext = strtolower(pathinfo($image_path, PATHINFO_EXTENSION));
+		return $ext === 'jpeg' ? 'jpg' : $ext;
+	}
+
 	/**
 	* Reads EXIF data from image data held in memory (no temporary file, no data URI).
 	* @param string $blob Raw image data.
@@ -633,26 +652,26 @@ class SigPlusNovoImageLibraryGD extends SigPlusNovoImageLibrary {
 	* @return GdImage|false The image object in memory, or `false` on failure.
 	*/
 	private static function imageFromFile(string $image_path, ?int &$orientation = null) {
-		$ext = strtolower(pathinfo($image_path, PATHINFO_EXTENSION));
+		$ext = SigPlusNovoImageLibrary::detectFormat($image_path);
 		switch ($ext) {
-			case 'jpg': case 'jpeg':
-				$image = fsx::imagecreatefromjpeg($image_path);
+			case 'jpg':
+				$image = @fsx::imagecreatefromjpeg($image_path);
 				break;
 			case 'gif':
-				$image = fsx::imagecreatefromgif($image_path);
+				$image = @fsx::imagecreatefromgif($image_path);
 				break;
 			case 'png':
-				$image = fsx::imagecreatefrompng($image_path);
+				$image = @fsx::imagecreatefrompng($image_path);
 				break;
 			case 'webp':
-				$image = fsx::imagecreatefromwebp($image_path);
+				$image = @fsx::imagecreatefromwebp($image_path);
 				break;
 			default:
-				$image = false;  // missing or unrecognized extension
+				$image = false;  // missing or unrecognized format
 				break;
 		}
 
-		if ($image !== false && function_exists('exif_read_data') && func_num_args() > 1) {
+		if ($image !== false && $ext === 'jpg' && function_exists('exif_read_data') && func_num_args() > 1) {
 			$exif = @exif_read_data($image_path, 'IFD0');
 			if (isset($exif['Orientation']) && is_int($exif['Orientation']) && $exif['Orientation'] !== 0) {
 				$orientation = $exif['Orientation'];
@@ -679,6 +698,8 @@ class SigPlusNovoImageLibraryGD extends SigPlusNovoImageLibrary {
 				return fsx::imagepng($image, $image_path, 9);
 			case 'webp':
 				return fsx::imagewebp($image, $image_path, $quality);
+			case 'avif':
+				return function_exists('imageavif') && @imageavif($image, $image_path, $quality);
 			default:
 				return false;  // missing or unrecognized extension
 		}
@@ -1201,7 +1222,7 @@ class SigPlusNovoImageLibraryImagick extends SigPlusNovoImageLibrary {
 			$watermark->destroy();
 
 			// apply the JPEG/WebP quality set by the user (other formats are lossless)
-			if (in_array(strtolower(pathinfo($watermarked_image_path, PATHINFO_EXTENSION)), array('jpg', 'jpeg', 'webp'), true)) {
+			if (in_array(strtolower(pathinfo($watermarked_image_path, PATHINFO_EXTENSION)), array('jpg', 'jpeg', 'webp', 'avif'), true)) {
 				$image->setImageCompressionQuality($params->quality);
 			}
 
@@ -1338,7 +1359,7 @@ class SigPlusNovoImageLibraryGmagick extends SigPlusNovoImageLibrary {
 			$watermark->destroy();
 
 			// apply the JPEG/WebP quality set by the user (other formats are lossless)
-			if (in_array(strtolower(pathinfo($watermarked_image_path, PATHINFO_EXTENSION)), array('jpg', 'jpeg', 'webp'), true)) {
+			if (in_array(strtolower(pathinfo($watermarked_image_path, PATHINFO_EXTENSION)), array('jpg', 'jpeg', 'webp', 'avif'), true)) {
 				$image->setCompressionQuality($params->quality);
 			}
 

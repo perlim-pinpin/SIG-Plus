@@ -3,7 +3,7 @@
 * @file
 * @brief    sigplus Image Gallery Plus plug-in for Joomla
 * @author   Levente Hunyadi
-* @version  1.20.6
+* @version  1.41.5
 * @copyright (C) 2009-2026 Levente Hunyadi (original work); (C) 2026 perlimpinpin.fr (Joomla 5/6 modernisation)
 * @license   GNU General Public License version 3 or later; see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
 * @see      https://hunyadi.info.hu/projects/sigplus
@@ -40,6 +40,45 @@ defined( '_JEXEC' ) or die( 'Restricted access' );
 
 use Joomla\CMS\Language\Text;
 
+/** @var array<SigPlusNovoGalleryImage> $inline_videos */
+
+// Videos played directly on the page (video_inline): each one is a player of its own, the other images keep the usual gallery
+if (!empty($inline_videos)) {
+	if ($params->maxcount > 0) {
+		$inline_videos = array_slice($inline_videos, 0, $params->maxcount);
+	}
+	$video_classes = trim($this->getAlignmentClasses());  // @phpstan-ignore method.private
+	print '<div class="sigplus-videos'.($video_classes !== '' ? ' '.$video_classes : '').'">';
+	foreach ($inline_videos as $video) {
+		$video_label = trim(strip_tags((string) ($video->title ? $video->title : $video->summary)));
+		$video_attr = ' controls';
+		if ($params->video_autoplay && !$params->video_controls) {
+			$video_attr = '';  // a video that starts by itself is shown without the player bar unless asked for
+		}
+		if ($params->video_autoplay) {
+			$video_attr .= ' autoplay';
+		}
+		if ($params->video_loop) {
+			$video_attr .= ' loop';
+		}
+		if ($params->video_muted || $params->video_autoplay) {
+			$video_attr .= ' muted';  // browsers refuse to start a video with sound on its own
+		}
+		print '<figure class="sigplus-video">';
+		print '<video src="'.htmlspecialchars($video->file_url).'" poster="'.htmlspecialchars($video->preview_url).'"';
+		print ' width="'.$video->preview_width.'" height="'.$video->preview_height.'"'.$video_attr.' playsinline preload="metadata"';
+		if ($video_label !== '') {
+			print ' title="'.htmlspecialchars($video_label).'"';
+		}
+		print '></video>';
+		if ($video_label !== '') {
+			print '<figcaption>'.htmlspecialchars($video_label).'</figcaption>';
+		}
+		print '</figure>';
+	}
+	print '</div>';
+}
+
 if (!empty($images)) {
 	// Text link that opens the whole gallery in the pop-up window
 	if (!empty($params->trigger_text) && isset($gallery_id) && $params->target_media == 'display') {
@@ -54,6 +93,11 @@ if (!empty($images)) {
 		} else {
 			print $trigger_link;
 		}
+	}
+
+	// Map of the photos that have GPS coordinates, above the gallery
+	if ($params->map === 'above') {
+		$this->printMap($gallery_id, $images);  // @phpstan-ignore method.private
 	}
 
 	// Gallery wrapper prologue
@@ -85,6 +129,11 @@ if (!empty($images)) {
 
 	// Gallery wrapper epilogue
 	print '</div>';
-} else {
+
+	// Map of the photos that have GPS coordinates, below the gallery
+	if ($params->map === 'below') {
+		$this->printMap($gallery_id, $images);  // @phpstan-ignore method.private
+	}
+} elseif (empty($inline_videos)) {
 	print Text::_('SIGPLUS_GALLERY_EMPTY');
 }

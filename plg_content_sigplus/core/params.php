@@ -3,7 +3,7 @@
 * @file
 * @brief    sigplus Image Gallery Plus global and local parameters
 * @author   Levente Hunyadi
-* @version  1.20.6
+* @version  1.41.5
 * @copyright (C) 2009-2026 Levente Hunyadi (original work); (C) 2026 perlimpinpin.fr (Joomla 5/6 modernisation)
 * @license   GNU General Public License version 3 or later; see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
 * @see      https://hunyadi.info.hu/sigplus
@@ -320,6 +320,11 @@ class SigPlusNovoImageParameters extends SigPlusNovoCachingParameters {
 	* @var string
 	*/
 	public $watermark = '';
+	/**
+	* File format of generated previews and thumbnails: 'original' keeps the format of each image.
+	* @var 'original'|'webp'|'avif'
+	*/
+	public $format = 'original';
 
 	public function getNamingPrefix(): ?string {
 		if ($this->width === null || $this->height === null) {
@@ -347,6 +352,11 @@ class SigPlusNovoImageParameters extends SigPlusNovoCachingParameters {
 			default:
 				$quality = '';
 		}
+		// photographs (JPEG, PNG) may be written as WebP or AVIF; animated GIF, SVG and WebP files keep their format
+		if (($this->format === 'webp' || $this->format === 'avif') && in_array(strtolower($extension), array('.jpg', '.jpeg', '.png'), true)) {
+			$extension = '.'.$this->format;
+			$quality = '@'.$this->quality;
+		}
 
 		$hash_base = 'sigplus_'.$this->getNamingPrefix().$quality.'_'.$image_hash_base;
 		return md5($hash_base).$extension;
@@ -360,6 +370,7 @@ class SigPlusNovoPreviewParameters extends SigPlusNovoImageParameters {
 			$this->height = $params->preview_height;
 			$this->crop = $params->preview_crop;
 			$this->quality = $params->quality;
+			$this->format = $params->image_format;
 			$this->watermark = $params->getPreviewWatermarkTag();
 		}
 	}
@@ -372,6 +383,7 @@ class SigPlusNovoThumbParameters extends SigPlusNovoImageParameters {
 			$this->height = $params->thumb_height;
 			$this->crop = $params->thumb_crop;
 			$this->quality = $params->quality;
+			$this->format = $params->image_format;
 			$this->watermark = $params->getPreviewWatermarkTag();
 		}
 	}
@@ -404,9 +416,15 @@ class SigPlusNovoWatermarkParameters extends SigPlusNovoCachingParameters {
 	* @var string
 	*/
 	public $signature = '';
+	/**
+	* File format of the image shown in the pop-up window ('original', 'webp' or 'avif').
+	* @var 'original'|'webp'|'avif'
+	*/
+	public $format = 'original';
 
 	public function __construct(?SigPlusNovoGalleryParameters $params = null) {
 		if ($params) {
+			$this->format = $params->isFullConverted() ? $params->image_format : 'original';
 			$this->quality = $params->quality;
 			$this->x = $params->watermark_x;
 			$this->y = $params->watermark_y;
@@ -438,6 +456,11 @@ class SigPlusNovoWatermarkParameters extends SigPlusNovoCachingParameters {
 			$position = '#'.$this->x.$this->position.$this->y.($this->signature !== '' ? '~'.$this->signature : '');
 		} else {
 			$position = '';
+		}
+		// the large image of the pop-up window may be a WebP or AVIF copy of a JPEG or PNG original
+		if (($this->format === 'webp' || $this->format === 'avif') && in_array(strtolower($extension), array('.jpg', '.jpeg', '.png'), true)) {
+			$extension = '.'.$this->format;
+			$quality = '@'.$this->quality;
 		}
 
 		$hash_base = 'sigplus_'.$this->getNamingPrefix().$quality.$position.'_'.$image_hash_base;
@@ -1264,6 +1287,31 @@ class SigPlusNovoGalleryParameters extends SigPlusNovoConfigurationBase {
 	*/
 	public $quality = 85;
 	/**
+	* File format of previews and thumbnails: 'original' keeps the format of each image, 'webp' and 'avif' give lighter files.
+	* @var 'original'|'webp'|'avif'
+	* @example <kbd>{gallery image_format=webp}fruit{/gallery}</kbd> writes the previews of JPEG and PNG images as WebP files.
+	*/
+	public $image_format = 'original';
+	/**
+	* Native lazy loading: previews from this position onward (1-based count of images already loaded immediately) are loaded when they come near the screen; 0 loads everything at once.
+	* @var int<0,max>
+	* @example <kbd>{gallery lazy_after=12}fruit{/gallery}</kbd> loads the first 12 previews at once and the others while the visitor scrolls.
+	*/
+	public $lazy_after = 0;
+	/**
+	* Also write the large images of the pop-up window in the format chosen with image_format (the original images are kept).
+	* @var bool
+	* @example <kbd>{gallery image_format=webp convert_full=1}fruit{/gallery}</kbd> shows WebP copies of the JPEG and PNG images in the pop-up window.
+	*/
+	public $convert_full = false;
+
+	/**
+	* True when the large images of the pop-up window are WebP/AVIF copies.
+	*/
+	public function isFullConverted(): bool {
+		return self::as_boolean($this->convert_full) && ($this->image_format === 'webp' || $this->image_format === 'avif');
+	}
+	/**
 	* Alignment of image gallery.
 	* @var 'left'|'center'|'right'|'before'|'after'|'left-float'|'right-float'|'before-float'|'after-float'|'left-clear'|'right-clear'|'before-clear'|'after-clear'
 	* @example <kbd>{gallery alignment=before-float}fruit{/gallery}</kbd> left-aligns the gallery on an English site, allowing text to wrap around.
@@ -1302,6 +1350,12 @@ class SigPlusNovoGalleryParameters extends SigPlusNovoConfigurationBase {
 	* @var bool
 	*/
 	public $video_autoplay = false;
+	/**
+	* Whether each video is played directly on the page, in a player of its own, instead of opening in the pop-up window. Playback controls are then always shown, unless the video starts by itself.
+	* @example <kbd>{gallery video-inline=1 preview_width=640 preview_height=360}clips{/gallery}</kbd> shows each video of the folder as a player on the page.
+	* @var bool
+	*/
+	public $video_inline = false;
 	/**
 	* Whether the playback controls of a video are shown at once, instead of after pressing the play button.
 	* @example <kbd>{gallery video-controls=1}clips{/gallery}</kbd>
@@ -1528,6 +1582,29 @@ class SigPlusNovoGalleryParameters extends SigPlusNovoConfigurationBase {
 	* @var ?string
 	*/
 	public $caption_summary_template = null;
+	/**
+	* Map of the photos that have GPS coordinates: not shown, above the gallery or below it.
+	* @var string
+	* @example <kbd>{gallery map=above map_height=400px}my-folder{/gallery}</kbd>
+	*/
+	public $map = 'none';
+	/**
+	* Height of the photo map (CSS length).
+	* @var string
+	*/
+	public $map_height = '350px';
+	/**
+	* Access level required to see the gallery at all. Visitors without this access level see nothing in place of the gallery.
+	* @var ?int
+	* @example <kbd>{gallery access="Registered"}my-folder{/gallery}</kbd> shows the gallery to registered users only (on a standard Joomla installation).
+	*/
+	public $access = null;
+	/**
+	* Message shown in place of the gallery to visitors who lack the required access level, or `null` for none.
+	* @var ?string
+	* @example <kbd>{gallery access=2 access_message='Gallery reserved for registered users'}my-folder{/gallery}</kbd>
+	*/
+	public $access_message = null;
 	/**
 	* Access level required to download original image.
 	* @var ?int
@@ -1779,8 +1856,15 @@ class SigPlusNovoGalleryParameters extends SigPlusNovoConfigurationBase {
 			}
 		}
 
-		// force type for gallery identifier
-		$this->id = !empty($this->id) ? (string) $this->id : null;
+		// gallery identifier and custom class names end up in HTML attributes and in CSS selectors: only plain names are accepted
+		$this->id = (!empty($this->id) && is_scalar($this->id) && preg_match('/^[A-Za-z][A-Za-z0-9_-]{0,63}$/', (string) $this->id)) ? (string) $this->id : null;
+		if (!empty($this->classname) && is_scalar($this->classname)) {
+			$class_names = preg_split('/\s+/', trim((string) $this->classname), -1, PREG_SPLIT_NO_EMPTY);
+			$class_names = array_filter($class_names !== false ? $class_names : array(), static function ($name) { return preg_match('/^[A-Za-z_][A-Za-z0-9_-]{0,63}$/', $name) === 1; });
+			$this->classname = $class_names !== array() ? implode(' ', $class_names) : null;
+		} else {
+			$this->classname = null;
+		}
 
 		// get engines to use
 		if (isset($this->lightbox)) {
@@ -1872,6 +1956,9 @@ class SigPlusNovoGalleryParameters extends SigPlusNovoConfigurationBase {
 		$this->preview_retina_scale = floatval($this->preview_retina_scale);
 		$this->preview_crop = self::as_boolean($this->preview_crop);
 		$this->quality = self::as_percentage($this->quality);
+		$this->image_format = in_array($this->image_format, array('webp', 'avif'), true) ? $this->image_format : 'original';
+		$this->lazy_after = max(0, (int) $this->lazy_after);
+		$this->convert_full = self::as_boolean($this->convert_full);
 		if ($this->preview_crop) {  // cropping enabled, both width and height are required
 			if (!$preview_width) {
 				$preview_width = 100;
@@ -1915,6 +2002,7 @@ class SigPlusNovoGalleryParameters extends SigPlusNovoConfigurationBase {
 		$this->lightbox_slideshow = self::as_nonnegative_integer($this->lightbox_slideshow);
 		$this->lightbox_autostart = self::as_boolean($this->lightbox_autostart);
 		$this->video_autoplay = self::as_boolean($this->video_autoplay);
+		$this->video_inline = self::as_boolean($this->video_inline);
 		$this->video_controls = self::as_boolean($this->video_controls);
 		$this->video_loop = self::as_boolean($this->video_loop);
 		$this->video_muted = self::as_boolean($this->video_muted);
@@ -1999,7 +2087,21 @@ class SigPlusNovoGalleryParameters extends SigPlusNovoConfigurationBase {
 			$this->caption_summary_template = self::as_bbcode($this->caption_summary_template);
 		}
 
-		// download and metadata
+		// photo map
+		$map = is_string($this->map) ? strtolower(trim($this->map)) : (string) $this->map;
+		$this->map = in_array($map, array('above','top','1','true','yes'), true) ? 'above' : (in_array($map, array('below','bottom','2'), true) ? 'below' : 'none');
+		$map_height = is_string($this->map_height) || is_numeric($this->map_height) ? trim((string) $this->map_height) : '';
+		if (ctype_digit($map_height)) {
+			$map_height .= 'px';
+		}
+		$this->map_height = preg_match('#^[1-9][0-9]*(?:[.][0-9]+)?(?:px|em|rem|vh|%)$#', $map_height) ? $map_height : '350px';
+
+		// gallery visibility, download and metadata
+		$this->access = self::as_accesslevel($this->access);  // spellchecker: disable-line
+		$this->access_message = is_string($this->access_message) ? trim(strip_tags($this->access_message)) : '';
+		if ($this->access_message === '') {
+			$this->access_message = null;
+		}
 		$this->download = self::as_accesslevel($this->download);  // spellchecker: disable-line
 		$this->metadata = self::as_accesslevel($this->metadata);  // spellchecker: disable-line
 
@@ -2133,6 +2235,10 @@ class SigPlusNovoConfigurationParameters {
 	public function __construct(SigPlusNovoServiceParameters $service, SigPlusNovoGalleryParameters $gallery) {
 		$this->service = $service;
 		$this->gallery = $gallery;
+		// WebP/AVIF output depends on the image library of the server: keep the original format if it cannot write it
+		if ($gallery->image_format !== 'original' && !is_image_format_supported($gallery->image_format, (string) $service->library_image)) {
+			$gallery->image_format = 'original';
+		}
 	}
 }
 

@@ -3,7 +3,7 @@
 * @file
 * @brief    sigplus Image Gallery Plus file system functions
 * @author   Levente Hunyadi
-* @version  1.20.6
+* @version  1.41.5
 * @copyright (C) 2009-2026 Levente Hunyadi (original work); (C) 2026 perlimpinpin.fr (Joomla 5/6 modernisation)
 * @license   GNU General Public License version 3 or later; see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
 * @see      https://hunyadi.info.hu/sigplus
@@ -953,6 +953,149 @@ function is_url_http(?string $subject): bool {
 }
 
 /**
+* Tests whether a (canonical) path is the given folder or lies inside it. Both paths must already be canonicalized with realpath.
+*/
+function is_inside_folder(string $path, string $folder): bool {
+	$folder = rtrim($folder, '/\\');
+	if ($folder === '') {
+		return false;
+	}
+	$path = rtrim($path, '/\\');
+	if (preg_match('#(^|[/\\\\])\.\.([/\\\\]|$)#', $path) === 1) {
+		return false;  // not canonical
+	}
+	if (DIRECTORY_SEPARATOR === '\\') {  // case-insensitive file system
+		return strcasecmp($path, $folder) === 0 || strncasecmp($path, $folder.DIRECTORY_SEPARATOR, strlen($folder) + 1) === 0;
+	}
+	return $path === $folder || strncmp($path, $folder.DIRECTORY_SEPARATOR, strlen($folder) + 1) === 0;
+}
+
+/**
+* Tests whether a HTTP(S) URL points to a public host. Addresses in private, loopback, link-local and reserved ranges
+* (for instance 127.0.0.1, 10.x, 192.168.x, 169.254.169.254) are refused, so that a gallery tag cannot make the server
+* query internal services. Non-HTTP URLs are not examined.
+*/
+function is_public_http_url(string $url): bool {
+	if (!is_url_http($url)) {
+		return true;
+	}
+	$host = parse_url($url, PHP_URL_HOST);
+	return is_string($host) && $host !== '' && public_host_addresses($host) !== null;
+}
+
+/**
+* Resolves a host name and returns its addresses, or `null` when the host is unresolvable or any of its addresses is
+* internal (loopback, private network, reserved range, cloud metadata service).
+*
+* @param string $host Host name or IP address (IPv6 addresses may be in brackets).
+* @return array<int,string>|null
+*/
+function public_host_addresses(string $host): ?array {
+	$host = trim($host, '[]');
+	$ips = array();
+	if (filter_var($host, FILTER_VALIDATE_IP) !== false) {
+		$ips[] = $host;
+	} else {
+		$v4 = gethostbynamel($host);
+		if (is_array($v4)) {
+			$ips = $v4;
+		}
+		if (function_exists('dns_get_record')) {
+			$v6 = @dns_get_record($host, DNS_AAAA);
+			if (is_array($v6)) {
+				foreach ($v6 as $record) {
+					if (isset($record['ipv6'])) {
+						$ips[] = $record['ipv6'];
+					}
+				}
+			}
+		}
+	}
+	if (empty($ips)) {
+		return null;  // unresolvable host
+	}
+	foreach ($ips as $ip) {
+		if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
+			return null;
+		}
+	}
+	return array_values(array_unique($ips));
+}
+
+/**
+* Sends one HTTP request with cURL, connecting only to the given (already checked) addresses, so that the address that
+* was checked is the address that is used (a host name that resolves to another address between the check and the
+* connection, "DNS rebinding", cannot reach an internal server). Redirects are not followed.
+*
+* @param string $url An http or https URL.
+* @param string $method HTTP method.
+* @param array<string> $request_headers Request header lines.
+* @param array<int,string> $addresses Public addresses of the host, from public_host_addresses.
+* @return array{0:array<int,string>,1:?string}|null Response header lines and body (`null` when the status is 400 or more), or `null` on connection failure.
+*/
+function http_curl_request(string $url, string $method, array $request_headers, array $addresses): ?array {
+	$parts = parse_url($url);
+	if (!is_array($parts) || !isset($parts['scheme'], $parts['host'])) {
+		return null;
+	}
+	$curl = curl_init($url);
+	if ($curl === false) {
+		return null;
+	}
+	$host = trim($parts['host'], '[]');
+	$options = array(
+		CURLOPT_FOLLOWLOCATION => false,
+		CURLOPT_CONNECTTIMEOUT => 10,
+		CURLOPT_TIMEOUT => 20,
+		CURLOPT_USERAGENT => 'SIG-Plus',
+		CURLOPT_HTTPHEADER => $request_headers
+	);
+	if (filter_var($host, FILTER_VALIDATE_IP) === false) {
+		// pin the host name to the addresses that were checked
+		$port = isset($parts['port']) ? (int) $parts['port'] : (strtolower($parts['scheme']) === 'https' ? 443 : 80);
+		$pinned = array();
+		foreach ($addresses as $address) {
+			$pinned[] = strpos($address, ':') !== false ? '['.$address.']' : $address;
+		}
+		$options[CURLOPT_RESOLVE] = array($host.':'.$port.':'.implode(',', $pinned));
+	}
+	if ($method === 'HEAD') {
+		$options[CURLOPT_NOBODY] = true;
+	} elseif ($method !== 'GET') {
+		$options[CURLOPT_CUSTOMREQUEST] = $method;
+	}
+	$lines = array();
+	$body = '';
+	$too_large = false;
+	$options[CURLOPT_HEADERFUNCTION] = static function ($handle, string $line) use (&$lines): int {
+		$trimmed = rtrim($line, "\r\n");
+		if (strncmp($trimmed, 'HTTP/', 5) === 0) {
+			$lines = array();  // only the headers of the last response are kept
+		}
+		if ($trimmed !== '') {
+			$lines[] = $trimmed;
+		}
+		return strlen($line);
+	};
+	$options[CURLOPT_WRITEFUNCTION] = static function ($handle, string $chunk) use (&$body, &$too_large): int {
+		$body .= $chunk;
+		if (strlen($body) > 52428800) {  // at most 50 MB
+			$too_large = true;
+			return 0;  // abort the transfer
+		}
+		return strlen($chunk);
+	};
+	curl_setopt_array($curl, $options);
+	$ok = curl_exec($curl);
+	$status = (int) curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
+	curl_close($curl);
+	if ($too_large || $ok === false || $status === 0 || empty($lines)) {
+		return null;
+	}
+	return array($lines, $status < 400 ? $body : null);
+}
+
+/**
 * Check if a path is a UNIX- or Windows-style absolute file system path.
 */
 function is_absolute_path(?string $subject): bool {
@@ -1108,6 +1251,11 @@ function http_fetch_modified(string $url, ?string $last_modified = null, ?string
 	$data = false;
 	$response_headers = false;
 
+	// never query internal addresses (loopback, private networks, cloud metadata services)
+	if (!is_public_http_url($url)) {
+		return array(false, false);
+	}
+
 	// add If-Modified-Since header
 	if (!empty($last_modified)) {
 		$date = DateTime::createFromFormat('Y-m-d H:i:s', $last_modified, new DateTimeZone('UTC'));
@@ -1121,22 +1269,78 @@ function http_fetch_modified(string $url, ?string $last_modified = null, ?string
 		$request_headers[] = 'If-None-Match: '.$etag;
 	}
 
-	// create stream context
-	if (!empty($request_headers)) {
-		$options = array(
-			'http' => array(
-				'method' => $method,
-				'header' => implode("\r\n", $request_headers)."\r\n"
-			)
-		);
-		$context = stream_context_create($options);
-		$stream = fopen($url, 'r', false, $context);
-	} else {
-		$stream = fopen($url, 'r');
+	// Redirects are followed by hand (at most 3), so that every address is checked before it is queried:
+	// a public address that redirects to an internal one must not bypass the check above.
+	$stream = false;
+	$body = null;
+	$http_response_header = null;
+	$use_curl = function_exists('curl_init');
+	for ($redirects = 0; $redirects <= 3; $redirects++) {
+		if ($use_curl) {
+			// cURL connects to the addresses that were just checked (see http_curl_request)
+			$host = parse_url($url, PHP_URL_HOST);
+			$addresses = is_string($host) ? public_host_addresses($host) : null;
+			if ($addresses === null) {
+				return array(false, false);
+			}
+			$response = http_curl_request($url, $method, $request_headers, $addresses);
+			if ($response === null) {
+				$http_response_header = null;
+				break;
+			}
+			list($http_response_header, $body) = $response;
+		} else {
+			$options = array(
+				'http' => array(
+					'method' => $method,
+					'header' => !empty($request_headers) ? implode("\r\n", $request_headers)."\r\n" : '',
+					'follow_location' => 0,
+					'timeout' => 20
+				)
+			);
+			$stream = @fopen($url, 'r', false, stream_context_create($options));
+
+			if (version_compare(PHP_VERSION, '8.4', '>=')) {
+				$http_response_header = http_get_last_response_headers();
+			}
+		}
+		if (!isset($http_response_header) || !is_array($http_response_header) || !isset($http_response_header[0])) {
+			break;  // HTTP wrappers are disabled
+		}
+		if (!preg_match('#^HTTP/[\d.]+\s+(30[1278])\b#', $http_response_header[0])) {
+			break;  // not a redirect
+		}
+		$location = null;
+		foreach ($http_response_header as $header) {
+			if (preg_match('#^Location:\s*(\S+)#i', $header, $matches)) {
+				$location = $matches[1];
+			}
+		}
+		if ($stream !== false) {
+			fclose($stream);
+			$stream = false;
+		}
+		if ($location === null) {
+			break;
+		}
+		if (!is_url_http($location)) {  // relative redirect target
+			$parts = parse_url($url);
+			if (!is_array($parts) || !isset($parts['scheme'], $parts['host'])) {
+				break;
+			}
+			$origin = $parts['scheme'].'://'.$parts['host'].(isset($parts['port']) ? ':'.$parts['port'] : '');
+			$location = $location[0] === '/' ? $origin.$location : $origin.'/'.$location;
+		}
+		if (!is_public_http_url($location)) {
+			return array(false, false);
+		}
+		$url = $location;
+		$http_response_header = null;
+		$body = null;
 	}
 
 	// test for HTTP ETag match, $http_response_header is a predefined PHP variable
-	if (version_compare(PHP_VERSION, '8.4', '>=')) {
+	if (!$use_curl && version_compare(PHP_VERSION, '8.4', '>=')) {
 		$http_response_header = http_get_last_response_headers();
 	}
 	if (!isset($http_response_header)) {  // HTTP wrappers are disabled
@@ -1158,9 +1362,14 @@ function http_fetch_modified(string $url, ?string $last_modified = null, ?string
 			}
 		}
 
-		if ($stream !== false) {
+		if ($body !== null) {
+			$data = $body;  // already read by cURL
+		} elseif ($stream !== false) {
 			// read data if HTTP ETag does not match
-			$data = stream_get_contents($stream);
+			$data = stream_get_contents($stream, 52428801);  // at most 50 MB
+			if (is_string($data) && strlen($data) > 52428800) {
+				$data = false;
+			}
 		} else {
 			$data = false;  // cannot access resource
 		}

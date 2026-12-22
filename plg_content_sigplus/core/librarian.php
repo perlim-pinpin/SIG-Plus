@@ -3,7 +3,7 @@
 * @file
 * @brief    sigplus Image Gallery Plus library dependencies
 * @author   Levente Hunyadi
-* @version  1.20.6
+* @version  1.41.5
 * @copyright (C) 2009-2026 Levente Hunyadi (original work); (C) 2026 perlimpinpin.fr (Joomla 5/6 modernisation)
 * @license   GNU General Public License version 3 or later; see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
 * @see      https://hunyadi.info.hu/sigplus
@@ -109,4 +109,53 @@ function is_gmagick_supported(): bool {
 	$formats = $image->queryformats();
 	$supported = in_array('GIF', $formats, true) && in_array('JPEG', $formats, true) && in_array('PNG', $formats, true);
 	return $supported;
+}
+
+/**
+* Whether the given image library can write previews in the given format (webp or avif).
+* @param string $format 'webp' or 'avif'.
+* @param string $library 'gd', 'imagick' or 'gmagick' (as resolved by the service parameters).
+*/
+function is_image_format_supported(string $format, string $library): bool {
+	$format = strtolower($format);
+	if ($format !== 'webp' && $format !== 'avif') {
+		return false;
+	}
+	if ($library === 'default') {  // same order as the image library selection
+		$library = is_imagick_supported() ? 'imagick' : (is_gmagick_supported() ? 'gmagick' : 'gd');
+	}
+	switch ($library) {
+		case 'gd':
+			if (!is_gd_supported() || !function_exists('gd_info') || !function_exists('image'.$format)) {
+				return false;
+			}
+			$gd = gd_info();
+			return !empty($gd[$format === 'webp' ? 'WebP Support' : 'AVIF Support']);
+		case 'imagick':
+			// the format list also names formats that can only be read: really encode a tiny image
+			if (!is_imagick_supported() || !in_array(strtoupper($format), \Imagick::queryFormats(strtoupper($format)), true)) {
+				return false;
+			}
+			try {
+				$image = new \Imagick();
+				$image->newImage(8, 8, new \ImagickPixel('white'));
+				$image->setImageFormat($format);
+				return strlen((string) $image->getImageBlob()) > 0;
+			} catch (\Throwable $e) {
+				return false;
+			}
+		case 'gmagick':
+			if (!is_gmagick_supported() || !class_exists('Gmagick') || !in_array(strtoupper($format), (new \Gmagick())->queryformats(strtoupper($format)), true)) {
+				return false;
+			}
+			try {
+				$image = new \Gmagick();
+				$image->newImage(8, 8, 'white');
+				$image->setImageFormat($format);
+				return strlen((string) $image->getImageBlob()) > 0;
+			} catch (\Throwable $e) {
+				return false;
+			}
+	}
+	return false;
 }
