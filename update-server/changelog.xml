@@ -3,6 +3,14 @@
 	<changelog>
 		<element>pkg_sigplus</element>
 		<type>package</type>
+		<version>1.41.6</version>
+		<change>
+			<item>Contrôle JED (JAMSS) : la vérification des fichiers de Fancybox 3 compare maintenant l'empreinte SHA-384 en hexadécimal, sans fonction d'encodage (core/fancybox.php) ; même protection qu'avant. Le fichier NOTICE.txt du dépôt cite Leaflet 1.9.4 (BSD-2-Clause), déjà cité dans celui du paquet.</item>
+		</change>
+	</changelog>
+	<changelog>
+		<element>pkg_sigplus</element>
+		<type>package</type>
 		<version>1.41.5</version>
 		<change>
 			<item>Onglet Lightbox, téléchargement de Fancybox 3 : quand la source « Mon site » est déjà choisie, le message après le téléchargement dit seulement que Fancybox 3 est copié dans media/sigplus-fancybox3/, sans demander de choisir « Mon site » puis d'enregistrer. Le message complet reste affiché quand la source n'est pas « Mon site ». Textes en français, anglais, allemand et espagnol.</item>

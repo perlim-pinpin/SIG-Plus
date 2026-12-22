@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.41.6 — 2026-12-22
+
+### Changed
+- Contrôle JED (JAMSS) : la vérification des fichiers de Fancybox 3 compare maintenant l'empreinte SHA-384 en hexadécimal, sans fonction d'encodage (core/fancybox.php) ; même protection qu'avant. Le fichier NOTICE.txt du dépôt cite Leaflet 1.9.4 (BSD-2-Clause), déjà cité dans celui du paquet.
+
 ## 1.41.5 — 2026-12-22
 
 ### Changed

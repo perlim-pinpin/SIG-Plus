@@ -3,7 +3,7 @@
 * @file
 * @brief    sigplus Image Gallery Plus Fancybox 3 local copy installer
 * @author   Levente Hunyadi
-* @version  1.41.5
+* @version  1.41.6
 * @copyright (C) 2009-2026 Levente Hunyadi (original work); (C) 2026 perlimpinpin.fr (Joomla 5/6 modernisation)
 * @license   GNU General Public License version 3 or later; see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
 */
@@ -50,12 +50,21 @@ final class SigPlusNovoFancyboxInstaller {
 	];
 
 	/**
-	* SHA-384 digests (base64) of the official Fancybox 3.5.7 files, as published in the fancyapps/fancybox
+	* SHA-384 digests (base64, for the integrity attribute of the page) of the official Fancybox 3.5.7 files, as published in the fancyapps/fancybox
 	* release and served unchanged by cdnjs. A downloaded file with another digest is refused.
 	*/
 	public const INTEGRITY = [
 		'jquery.fancybox.min.js' => 'Zm+UU4tdcfAm29vg+MTbfu//q5B/lInMbMCr4T8c9rQFyOv6PlfQYpB5wItcXWe7',
 		'jquery.fancybox.min.css' => 'Q8BgkilbsFGYNNiDqJm69hvDS7NCJWOodvfK/cwTyQD4VQA0qKzuPpvqNER1UC0F',
+	];
+
+	/**
+	* The same SHA-384 digests written in hexadecimal, used to check a downloaded file (hash() returns hexadecimal
+	* by default, so no encoding function is needed). Both lists describe the same two files.
+	*/
+	public const SHA384_HEX = [
+		'jquery.fancybox.min.js' => '666f94538b5d71f026dbdbe0f8c4db7eefffab907f9489cc6cc0abe13f1cf6b405c8ebfa3e57d0629079c08b5c5d67bb',
+		'jquery.fancybox.min.css' => '43c06092295bb0519834d883a899baf61bc34bb3422563a876f7cafdcc13c900f8550034a8acee3e9bea344475502d05',
 	];
 
 	/**
@@ -97,7 +106,7 @@ final class SigPlusNovoFancyboxInstaller {
 			if (strlen($data) < $check['min'] || strpos($data, $check['marker']) === false) {
 				return ['ok' => false, 'code' => 'invalid'];
 			}
-			if (!hash_equals(self::INTEGRITY[$name], base64_encode(hash('sha384', $data, true)))) {
+			if (!hash_equals(self::SHA384_HEX[$name], hash('sha384', $data))) {
 				return ['ok' => false, 'code' => 'invalid'];
 			}
 			$contents[$name] = $data;

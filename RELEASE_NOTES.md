@@ -2,6 +2,10 @@
 
 Toutes les notes de version de SIG-Plus dans un seul fichier, de la plus récente à la plus ancienne. Le détail complet, version par version, est dans `CHANGELOG.md`.
 
+## 1.41.6 — 2026-12-22
+
+- Contrôle JED (JAMSS) : la vérification des fichiers de Fancybox 3 compare maintenant l'empreinte SHA-384 en hexadécimal, sans fonction d'encodage (core/fancybox.php) ; même protection qu'avant. Le fichier NOTICE.txt du dépôt cite Leaflet 1.9.4 (BSD-2-Clause), déjà cité dans celui du paquet.
+
 ## 1.41.5 — 2026-12-22
 
 - Onglet Lightbox, téléchargement de Fancybox 3 : quand la source « Mon site » est déjà choisie, le message après le téléchargement dit seulement que Fancybox 3 est copié dans media/sigplus-fancybox3/, sans demander de choisir « Mon site » puis d'enregistrer. Le message complet reste affiché quand la source n'est pas « Mon site ». Textes en français, anglais, allemand et espagnol.

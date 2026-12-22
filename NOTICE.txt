@@ -1,4 +1,4 @@
-sigplus Image Gallery Plus – version 1.41.5 (Joomla 5/6)
+sigplus Image Gallery Plus – version 1.41.6 (Joomla 5/6)
 
 Original work: Copyright (C) 2009-2026 Levente Hunyadi
   https://hunyadi.info.hu/projects/sigplus
@@ -107,3 +107,8 @@ Licence of Minify (Minify_CSS_Compressor, script.php)
   ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
   (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
   SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+Third-party component bundled for the photo map (media/js/leaflet):
+  Leaflet 1.9.4, Copyright (c) 2010-2023 Vladimir Agafonkin, (c) 2010-2011 CloudMade
+  BSD 2-Clause License, https://leafletjs.com
+  Map tiles: (c) OpenStreetMap contributors, https://www.openstreetmap.org/copyright
