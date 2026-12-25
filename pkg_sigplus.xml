@@ -1,15 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  SIG-Plus (pkg_sigplus) - Joomla 5/6 manifest
+  Copyright (C) 2009-2026 Levente Hunyadi (original work)
+  Copyright (C) 2026 perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
+  License: GNU General Public License version 3 or later, see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
+  Original project: https://hunyadi.info.hu/projects/sigplus - Development and maintenance: https://github.com/perlim-pinpin/SIG-Plus
+  Website: https://www.perlimpinpin.fr/software/sig-plus
+  The version below is set for the whole package by set-version.sh.
+-->
 <extension type="package" method="upgrade">
 	<packagename>sigplus</packagename>
 	<packager>perlimpinpin.fr</packager>
 	<name>PKG_SIGPLUS</name>
 	<author>Levente Hunyadi (original) / perlimpinpin.fr (Joomla 5/6)</author>
 	<authorEmail>contact@perlimpinpin.fr</authorEmail>
-	<creationDate>2026-12-22</creationDate>
-	<copyright>© 2009-2026 Levente Hunyadi (original work). © 2026 perlimpinpin.fr (modernisation). All rights reserved.</copyright>
+	<creationDate>2026-12-25</creationDate>
+	<copyright>© 2009-2026 Levente Hunyadi (original work). © 2026 perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation). All rights reserved.</copyright>
 	<license>GNU/GPLv3 https://www.gnu.org/licenses/gpl-3.0.html</license>
 	<authorUrl>https://perlimpinpin.fr</authorUrl>
-	<version>1.41.6</version>
+	<version>1.50.1</version>
 	<description>PKG_SIGPLUS_DESCRIPTION</description>
 	<changelogurl>https://www.perlimpinpin.fr/media/SIG-Plus/changelog.xml</changelogurl>
 	<files>
@@ -22,6 +31,16 @@
 		<language tag="fr-FR">fr-FR/fr-FR.pkg_sigplus.sys.ini</language>
 		<language tag="de-DE">de-DE/de-DE.pkg_sigplus.sys.ini</language>
 		<language tag="es-ES">es-ES/es-ES.pkg_sigplus.sys.ini</language>
+		<language tag="it-IT">it-IT/it-IT.pkg_sigplus.sys.ini</language>
+		<language tag="pl-PL">pl-PL/pl-PL.pkg_sigplus.sys.ini</language>
+		<language tag="ru-RU">ru-RU/ru-RU.pkg_sigplus.sys.ini</language>
+		<language tag="ar-AA">ar-AA/ar-AA.pkg_sigplus.sys.ini</language>
+		<language tag="uk-UA">uk-UA/uk-UA.pkg_sigplus.sys.ini</language>
+		<language tag="pt-PT">pt-PT/pt-PT.pkg_sigplus.sys.ini</language>
+		<language tag="nl-NL">nl-NL/nl-NL.pkg_sigplus.sys.ini</language>
+		<language tag="sv-SE">sv-SE/sv-SE.pkg_sigplus.sys.ini</language>
+		<language tag="nb-NO">nb-NO/nb-NO.pkg_sigplus.sys.ini</language>
+		<language tag="fi-FI">fi-FI/fi-FI.pkg_sigplus.sys.ini</language>
 	</languages>
 	<updateservers>
 		<server type="extension" priority="1" name="SIG-Plus">https://www.perlimpinpin.fr/media/SIG-Plus/updates.xml</server>

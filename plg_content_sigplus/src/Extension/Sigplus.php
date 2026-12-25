@@ -1,24 +1,30 @@
 <?php
 /**
 * @file
-* @brief    sigplus Image Gallery Plus plug-in for Joomla
-* @author   Levente Hunyadi
-* @version  1.41.6
-* @copyright (C) 2009-2026 Levente Hunyadi (original work); (C) 2026 perlimpinpin.fr (Joomla 5/6 modernisation)
+* @brief     sigplus Image Gallery Plus plug-in for Joomla
+* @package   SIG-Plus (plg_content_sigplus)
+* @version   1.50.1
+* @author    Levente Hunyadi (original work)
+* @author    perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
+* @copyright (C) 2009-2026 Levente Hunyadi (original work)
+* @copyright (C) 2026 perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
 * @license   GNU General Public License version 3 or later; see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
-* @see      https://hunyadi.info.hu/projects/sigplus
+* @see       https://hunyadi.info.hu/projects/sigplus (original project)
+* @link      https://github.com/perlim-pinpin/SIG-Plus
+* @link      https://www.perlimpinpin.fr/software/sig-plus
 */
 
 /*
-* sigplus Image Gallery Plus plug-in for Joomla
-* Copyright 2009-2026 Levente Hunyadi
+* SIG-Plus (sigplus Image Gallery Plus) for Joomla 5/6
+* Copyright (C) 2009-2026 Levente Hunyadi (original work)
+* Copyright (C) 2026 perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
 *
-* sigplus is free software: you can redistribute it and/or modify
+* SIG-Plus is free software: you can redistribute it and/or modify
 * it under the terms of the GNU General Public License as published by
 * the Free Software Foundation, either version 3 of the License, or
 * (at your option) any later version.
 *
-* sigplus is distributed in the hope that it will be useful,
+* SIG-Plus is distributed in the hope that it will be useful,
 * but WITHOUT ANY WARRANTY; without even the implied warranty of
 * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 * GNU General Public License for more details.
@@ -46,7 +52,7 @@ use Joomla\Event\SubscriberInterface;
 use Joomla\Registry\Registry;
 
 if (!defined('SIGPLUS_VERSION_PLUGIN')) {
-	define('SIGPLUS_VERSION_PLUGIN', '1.41.6');
+	define('SIGPLUS_VERSION_PLUGIN', '1.50.1');
 }
 if (!defined('SIGPLUS_DEBUG')) {
 	/** Triggers debug mode (uncompressed scripts). */
@@ -482,7 +488,10 @@ final class Sigplus extends CMSPlugin implements SubscriberInterface {
 				if ($core->downloadImage($source)) {  // an image has been requested for download
 					$this->getApplication()->close();  // do not produce a page
 				}
-			} catch (\SigPlusNovoImageDownloadAccessException $e) {  // signal download errors but do not stop page processing
+				if ($core->downloadZip($source)) {  // the ZIP archive of the gallery has been requested for download
+					$this->getApplication()->close();  // do not produce a page
+				}
+			} catch (\SigPlusNovoImageDownloadAccessException | \SigPlusNovoZipDownloadException $e) {  // signal download errors but do not stop page processing
 				$app = $this->getApplication();
 				$app->enqueueMessage($e->getMessage(), 'error');
 			}

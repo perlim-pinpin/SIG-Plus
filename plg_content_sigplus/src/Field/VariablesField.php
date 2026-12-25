@@ -1,10 +1,36 @@
 <?php
 /**
 * @file
-* @brief    SIG-Plus: table of all variables usable in the activation tag
-* @author   Levente Hunyadi (original), modernised for Joomla 5/6
-* @copyright (C) 2009-2026 Levente Hunyadi (original work); (C) 2026 perlimpinpin.fr (Joomla 5/6 modernisation)
+* @brief     SIG-Plus: table of all variables usable in the activation tag
+* @package   SIG-Plus (plg_content_sigplus)
+* @version   1.50.1
+* @author    Levente Hunyadi (original work)
+* @author    perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
+* @copyright (C) 2009-2026 Levente Hunyadi (original work)
+* @copyright (C) 2026 perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
 * @license   GNU General Public License version 3 or later; see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
+* @see       https://hunyadi.info.hu/projects/sigplus (original project)
+* @link      https://github.com/perlim-pinpin/SIG-Plus
+* @link      https://www.perlimpinpin.fr/software/sig-plus
+*/
+
+/*
+* SIG-Plus (sigplus Image Gallery Plus) for Joomla 5/6
+* Copyright (C) 2009-2026 Levente Hunyadi (original work)
+* Copyright (C) 2026 perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
+*
+* SIG-Plus is free software: you can redistribute it and/or modify
+* it under the terms of the GNU General Public License as published by
+* the Free Software Foundation, either version 3 of the License, or
+* (at your option) any later version.
+*
+* SIG-Plus is distributed in the hope that it will be useful,
+* but WITHOUT ANY WARRANTY; without even the implied warranty of
+* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+* GNU General Public License for more details.
+*
+* You should have received a copy of the GNU General Public License
+* along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
 declare(strict_types=1);
@@ -45,7 +71,7 @@ class VariablesField extends FormField {
 			$html .= '<p>'.Text::_('SIGPLUS_VARIABLES_INTRO')
 				.'<br /><code>{'.$tag.' rows=2 cols=4 lightbox=slimbox2}'.Text::_('SIGPLUS_VARIABLES_EXAMPLE_FOLDER').'{/'.$tag.'}</code></p>'
 				.'<ul><li>'.Text::_('SIGPLUS_VARIABLES_RULE')
-				.'<br /><code>{'.$tag.' caption_title=\'Vacances 2026\' preview_border_color=\'#ff0000\'}'.Text::_('SIGPLUS_VARIABLES_EXAMPLE_FOLDER').'{/'.$tag.'}</code></li>'
+				.'<br /><code>{'.$tag.' caption_title=\''.Text::_('SIGPLUS_VARIABLES_EXAMPLE_TITLE').'\' preview_border_color=\'#ff0000\'}'.Text::_('SIGPLUS_VARIABLES_EXAMPLE_FOLDER').'{/'.$tag.'}</code></li>'
 				.'<li>'.Text::_('SIGPLUS_VARIABLES_P_DEFAULT').'</li>'
 				.'<li>'.Text::_('SIGPLUS_VARIABLES_P_PRIORITY').'</li>'
 				.'<li>'.Text::_('SIGPLUS_VARIABLES_P_CATS').'</li></ul>';
@@ -99,12 +125,12 @@ class VariablesField extends FormField {
 
 		// variables that exist only in the activation tag (no setting on the configuration screens)
 		$extra = '';
-		foreach (['classname', 'caption_height', 'preview_retina_scale', 'thumb_retina_scale', 'open_graph', 'filter_include', 'filter_exclude'] as $name) {
+		foreach (['classname', 'caption_height', 'preview_retina_scale', 'thumb_retina_scale', 'open_graph', 'filter_include', 'filter_exclude', 'zip_width', 'zip_only'] as $name) {
 			$extra .= '<tr><td><code style="color:#c00">'.$name.'</code></td><td>'.Text::_('SIGPLUS_VARTAG_'.strtoupper($name)).'</td><td>'.Text::_('SIGPLUS_VARTAG_VALUES_'.strtoupper($name)).'</td></tr>';
 		}
 		$sections['tagonly'] = [
 			'label' => Text::_('SIGPLUS_VARIABLES_TAGONLY'),
-			'count' => 7,
+			'count' => 9,
 			'table' => '<table class="table table-striped table-sm"><thead><tr><th scope="col">'.Text::_('SIGPLUS_VARIABLES_NAME').'</th><th scope="col">'.Text::_('SIGPLUS_VARIABLES_SETTING').'</th><th scope="col">'.Text::_('SIGPLUS_VARIABLES_VALUES').'</th></tr></thead><tbody>'.$extra.'</tbody></table>',
 			'note' => Text::_('SIGPLUS_VARIABLES_TAGONLY_NOTE'),
 		];
@@ -133,7 +159,9 @@ class VariablesField extends FormField {
 			$lines[$value] = '<div><code>'.($default !== null && $value === $default ? '<u>'.$code.'</u>' : $code).'</code>'.($label !== '' ? ' &ndash; '.htmlspecialchars($label) : '').'</div>';
 		}
 		if ($lines !== []) {
-			return implode('', $lines);
+			$note_key = 'SIGPLUS_VALUESNOTE_'.strtoupper($name);
+			$note = Text::_($note_key);
+			return implode('', $lines).($note !== $note_key ? '<div class="small mt-1">'.$note.'</div>' : '');
 		}
 		$key = 'SIGPLUS_VALUES_'.strtoupper($name);
 		$text = Text::_($key);

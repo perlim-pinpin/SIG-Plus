@@ -1,24 +1,30 @@
 <?php
 /**
 * @file
-* @brief    sigplus Image Gallery Plus plug-in for Joomla
-* @author   Levente Hunyadi
-* @version  1.41.6
-* @copyright (C) 2009-2026 Levente Hunyadi (original work); (C) 2026 perlimpinpin.fr (Joomla 5/6 modernisation)
+* @brief     sigplus Image Gallery Plus plug-in for Joomla
+* @package   SIG-Plus (plg_editors-xtd_sigplus)
+* @version   1.50.1
+* @author    Levente Hunyadi (original work)
+* @author    perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
+* @copyright (C) 2009-2026 Levente Hunyadi (original work)
+* @copyright (C) 2026 perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
 * @license   GNU General Public License version 3 or later; see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
-* @see      https://hunyadi.info.hu/projects/sigplus
+* @see       https://hunyadi.info.hu/projects/sigplus (original project)
+* @link      https://github.com/perlim-pinpin/SIG-Plus
+* @link      https://www.perlimpinpin.fr/software/sig-plus
 */
 
 /*
-* sigplus Image Gallery Plus plug-in for Joomla
-* Copyright 2009-2026 Levente Hunyadi
+* SIG-Plus (sigplus Image Gallery Plus) for Joomla 5/6
+* Copyright (C) 2009-2026 Levente Hunyadi (original work)
+* Copyright (C) 2026 perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
 *
-* sigplus is free software: you can redistribute it and/or modify
+* SIG-Plus is free software: you can redistribute it and/or modify
 * it under the terms of the GNU General Public License as published by
 * the Free Software Foundation, either version 3 of the License, or
 * (at your option) any later version.
 *
-* sigplus is distributed in the hope that it will be useful,
+* SIG-Plus is distributed in the hope that it will be useful,
 * but WITHOUT ANY WARRANTY; without even the implied warranty of
 * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 * GNU General Public License for more details.
@@ -111,7 +117,7 @@ final class Sigplus extends CMSPlugin implements SubscriberInterface {
 			return;
 		}
 
-		$button = $this->createButton($event->getEditorId(), $event->getAsset(), $event->getAuthor());
+		$button = $this->createButton((string) $event->getEditorId(), $event->getAsset(), (int) $event->getAuthor());
 		if ($button !== null) {
 			$event->getButtonsRegistry()->add($button);
 		}
@@ -120,7 +126,8 @@ final class Sigplus extends CMSPlugin implements SubscriberInterface {
 	/**
 	* Creates the editor button, or null if the user may not edit content or the content plug-in is missing.
 	*/
-	private function createButton(string $editorname, string $asset, int $author): ?Button {
+	private function createButton(string $editorname, $asset, int $author): ?Button {
+		// the asset is an asset name (string) or, for an existing item, an asset identifier (integer)
 		$app = $this->getApplication();
 		$user = $app->getIdentity();
 		if ($user === null) {
@@ -135,11 +142,11 @@ final class Sigplus extends CMSPlugin implements SubscriberInterface {
 			$extension = $parts[0];
 		}
 
-		$asset = $asset !== '' ? $asset : $extension;
+		$asset = ($asset !== null && $asset !== '' && $asset !== 0 && $asset !== '0') ? $asset : $extension;
 
 		if (!$user->authorise('core.edit', $asset) &&
 			!$user->authorise('core.create', $asset) &&
-			!(count($user->getAuthorisedCategories($asset, 'core.create')) > 0) &&
+			!(count($user->getAuthorisedCategories((string) $extension, 'core.create')) > 0) &&
 			!($user->authorise('core.edit.own', $asset) && $author === $user->id) &&
 			!(count($user->getAuthorisedCategories($extension, 'core.edit')) > 0) &&
 			!(count($user->getAuthorisedCategories($extension, 'core.edit.own')) > 0 && $author === $user->id)) {
@@ -167,7 +174,7 @@ final class Sigplus extends CMSPlugin implements SubscriberInterface {
 			}
 
 			// regenerate dialog form if content plug-in has been upgraded
-			if (!file_exists($html_file) || !(filemtime($html_file) >= filemtime($xml_file))) {
+			if (!file_exists($html_file) || !(filemtime($html_file) >= max(filemtime($xml_file), filemtime(__FILE__)))) {  // also regenerate when this plug-in has been upgraded
 				// load configuration XML file
 				$form = new Form(SIGPLUS_PLUGIN_FOLDER);
 				$form->loadFile($xml_file, true, '/extension/config/fields');
@@ -196,7 +203,7 @@ final class Sigplus extends CMSPlugin implements SubscriberInterface {
 				print '</head>'.PHP_EOL;
 				print '<body>'.PHP_EOL;
 				print '<form id="sigplus-settings-form">'.PHP_EOL;
-				print '<button id="sigplus-settings-submit" class="btn btn-primary" type="button">'.Text::_('SIGPLUS_EDITOR_BUTTON_INSERT').'</button>'.PHP_EOL;
+				print '<div class="sigplus-bar"><button id="sigplus-settings-submit" class="btn btn-primary" type="button">'.Text::_('SIGPLUS_EDITOR_BUTTON_INSERT').'</button></div>'.PHP_EOL;
 				foreach ($fieldSets as $name => $fieldSet) {
 					$fields = $form->getFieldset($name);
 
@@ -214,7 +221,8 @@ final class Sigplus extends CMSPlugin implements SubscriberInterface {
 
 					// field group title
 					$label = isset($fieldSet->label) && is_string($fieldSet->label) && $fieldSet->label !== '' ? $fieldSet->label : 'COM_PLUGINS_'.$name.'_FIELDSET_LABEL';
-					print '<h3>'.Text::_($label).'</h3>';
+					// each group of settings is a closed section that opens when its title is clicked
+					print '<details class="sigplus-group"><summary>'.Text::_($label).'</summary>'.PHP_EOL;
 					if (isset($fieldSet->description) && is_string($fieldSet->description) && trim($fieldSet->description)) {
 						print '<p class="tip">'.Text::_($fieldSet->description).'</p>';
 					}
@@ -241,6 +249,7 @@ final class Sigplus extends CMSPlugin implements SubscriberInterface {
 					print '</ul>'.PHP_EOL;
 					print $hidden_fields;
 					print '</fieldset>'.PHP_EOL;
+					print '</details>'.PHP_EOL;
 				}
 				print '</form>'.PHP_EOL;
 				print '<p>'.Text::_('SIGPLUS_EDITOR_BUTTON_DOCUMENTATION').'</p>'.PHP_EOL;  // spellchecker: disable-line
@@ -275,7 +284,8 @@ final class Sigplus extends CMSPlugin implements SubscriberInterface {
 
 			// add modal window
 			$css_dir = $media_dir.DIRECTORY_SEPARATOR.'css';
-			$link = 'media/plg_button_'.SIGPLUS_PLUGIN_FOLDER.'/html/button.html';
+			// the dialog page generated above for the current language (button.html is only an empty placeholder)
+			$link = 'media/plg_button_'.SIGPLUS_PLUGIN_FOLDER.'/html/button.'.$lang->getTag().'.html';
 
 			return new Button(
 				$this->_name,
@@ -291,8 +301,8 @@ final class Sigplus extends CMSPlugin implements SubscriberInterface {
 					'textHeader' => 'sigplus',
 					'iconHeader' => 'icon-pictures',
 					'src'        => Uri::root(true).'/'.$link,
-					'width'      => '500px',
-					'height'     => '400px',
+					'width'      => '720px',
+					'height'     => '720px',
 				]
 			);
 		} catch (\Exception $e) {

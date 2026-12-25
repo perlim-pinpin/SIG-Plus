@@ -1,24 +1,30 @@
 <?php
 /**
 * @file
-* @brief    sigplus Image Gallery Plus gallery data structures
-* @author   Levente Hunyadi
-* @version  1.41.6
-* @copyright (C) 2009-2026 Levente Hunyadi (original work); (C) 2026 perlimpinpin.fr (Joomla 5/6 modernisation)
+* @brief     sigplus Image Gallery Plus gallery data structures
+* @package   SIG-Plus (plg_content_sigplus)
+* @version   1.50.1
+* @author    Levente Hunyadi (original work)
+* @author    perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
+* @copyright (C) 2009-2026 Levente Hunyadi (original work)
+* @copyright (C) 2026 perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
 * @license   GNU General Public License version 3 or later; see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
-* @see      https://hunyadi.info.hu/sigplus
+* @see       https://hunyadi.info.hu/projects/sigplus (original project)
+* @link      https://github.com/perlim-pinpin/SIG-Plus
+* @link      https://www.perlimpinpin.fr/software/sig-plus
 */
 
 /*
-* sigplus Image Gallery Plus plug-in for Joomla
-* Copyright 2009-2026 Levente Hunyadi
+* SIG-Plus (sigplus Image Gallery Plus) for Joomla 5/6
+* Copyright (C) 2009-2026 Levente Hunyadi (original work)
+* Copyright (C) 2026 perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
 *
-* sigplus is free software: you can redistribute it and/or modify
+* SIG-Plus is free software: you can redistribute it and/or modify
 * it under the terms of the GNU General Public License as published by
 * the Free Software Foundation, either version 3 of the License, or
 * (at your option) any later version.
 *
-* sigplus is distributed in the hope that it will be useful,
+* SIG-Plus is distributed in the hope that it will be useful,
 * but WITHOUT ANY WARRANTY; without even the implied warranty of
 * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 * GNU General Public License for more details.
@@ -197,6 +203,18 @@ final class SigPlusNovoGalleryImage
 		$this->watermark_url = $watermark_url;
 		$this->download_url = $download_url;
 	}
+
+	/**
+	* Date and time the photo was taken ("Y-m-d H:i:s"), or last modified time when unknown; null when not needed.
+	* @var ?string
+	*/
+	public $taken = null;
+
+	/**
+	* Heading of the group the image belongs to when the gallery is split by date (variable group_by).
+	* @var ?string
+	*/
+	public $group_label = null;
 
 	public function url(): string {
 		return $this->watermark_url !== null ? $this->watermark_url : $this->file_url;

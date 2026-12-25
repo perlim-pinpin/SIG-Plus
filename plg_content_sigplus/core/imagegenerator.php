@@ -1,24 +1,30 @@
 <?php
 /**
 * @file
-* @brief    sigplus Image Gallery Plus image generation
-* @author   Levente Hunyadi
-* @version  1.41.6
-* @copyright (C) 2009-2026 Levente Hunyadi (original work); (C) 2026 perlimpinpin.fr (Joomla 5/6 modernisation)
+* @brief     sigplus Image Gallery Plus image generation
+* @package   SIG-Plus (plg_content_sigplus)
+* @version   1.50.1
+* @author    Levente Hunyadi (original work)
+* @author    perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
+* @copyright (C) 2009-2026 Levente Hunyadi (original work)
+* @copyright (C) 2026 perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
 * @license   GNU General Public License version 3 or later; see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
-* @see      https://hunyadi.info.hu/sigplus
+* @see       https://hunyadi.info.hu/projects/sigplus (original project)
+* @link      https://github.com/perlim-pinpin/SIG-Plus
+* @link      https://www.perlimpinpin.fr/software/sig-plus
 */
 
 /*
-* sigplus Image Gallery Plus plug-in for Joomla
-* Copyright 2009-2026 Levente Hunyadi
+* SIG-Plus (sigplus Image Gallery Plus) for Joomla 5/6
+* Copyright (C) 2009-2026 Levente Hunyadi (original work)
+* Copyright (C) 2026 perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
 *
-* sigplus is free software: you can redistribute it and/or modify
+* SIG-Plus is free software: you can redistribute it and/or modify
 * it under the terms of the GNU General Public License as published by
 * the Free Software Foundation, either version 3 of the License, or
 * (at your option) any later version.
 *
-* sigplus is distributed in the hope that it will be useful,
+* SIG-Plus is distributed in the hope that it will be useful,
 * but WITHOUT ANY WARRANTY; without even the implied warranty of
 * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 * GNU General Public License for more details.
@@ -177,9 +183,54 @@ class SigPlusNovoWatermarkStamp {
 	}
 
 	/**
+	* Full path to the log of real errors (shown in the Status tab, section Errors).
+	*/
+	public static function errorLogPath(): string {
+		/** @var string */
+		$cache_path = \Joomla\CMS\Factory::getApplication()->get('cache_path', JPATH_CACHE);
+		return $cache_path.DIRECTORY_SEPARATOR.'sigplus-errors.log';
+	}
+
+	/**
+	* Records an error (watermark, ZIP archive...) in the error log. Never throws; the file is kept small.
+	*/
+	public static function logError(string $message): void {
+		try {
+			$path = self::errorLogPath();
+			if (is_file($path) && (int) @filesize($path) > 20000) {
+				$lines = @file($path, FILE_IGNORE_NEW_LINES);
+				@file_put_contents($path, implode(PHP_EOL, array_slice(is_array($lines) ? $lines : array(), -30)).PHP_EOL);
+			}
+			@file_put_contents($path, gmdate('Y-m-d H:i:s').' '.str_replace(array("\r", "\n"), ' ', $message).PHP_EOL, FILE_APPEND);
+		} catch (\Throwable $e) {
+			// logging must never break a gallery
+		}
+	}
+
+	/**
 	* Records a line in the watermark log. Never throws; the file is kept small.
 	*/
 	public static function log(string $message): void {
+		/** @var string */
+		static $last = '';
+		/** @var bool */
+		static $paused = false;
+		if (strncmp($message, 'ERROR ', 6) === 0) {
+			if (strpos($message, 'SIGPLUS_EXCEPTION_TIMEOUT') !== false) {  // not an error: the gallery continues when the page is reloaded
+				if ($paused) {
+					return;  // a single line per request
+				}
+				$paused = true;
+				$name = preg_match('/^ERROR (\S+)/', $message, $found) ? $found[1] : '';
+				$message = 'PAUSE '.$name.' - server time limit reached, the other images are made when the page is loaded again.';
+			} else {
+				self::logError(substr($message, 6));
+			}
+		}
+		if ($message === $last) {
+			return;  // same line twice in one request
+		}
+		$last = $message;
 		try {
 			$path = self::logPath();
 			if (is_file($path) && (int) @filesize($path) > 20000) {
@@ -689,6 +740,7 @@ class SigPlusNovoImageLibraryGD extends SigPlusNovoImageLibrary {
 	*/
 	private static function imageToFile(string $image_path, $image, int $quality): bool {
 		$ext = strtolower(pathinfo($image_path, PATHINFO_EXTENSION));
+		SigPlusNovoTimer::spendEncoding($ext);  // at most about 12 AVIF or 32 WebP images per page load
 		switch ($ext) {
 			case 'jpg': case 'jpeg':
 				return fsx::imagejpeg($image, $image_path, $quality);
@@ -699,7 +751,12 @@ class SigPlusNovoImageLibraryGD extends SigPlusNovoImageLibrary {
 			case 'webp':
 				return fsx::imagewebp($image, $image_path, $quality);
 			case 'avif':
-				return function_exists('imageavif') && @imageavif($image, $image_path, $quality);
+				if (!function_exists('imageavif')) {
+					return false;
+				}
+				// AVIF encoding is slow: stop cleanly (the page can be reloaded to continue) rather than hit the PHP time limit
+				SigPlusNovoTimer::checkpoint(6);
+				return @imageavif($image, $image_path, $quality, 9);  // speed 9 (0 = slowest, 10 = fastest)
 			default:
 				return false;  // missing or unrecognized extension
 		}
@@ -1163,6 +1220,7 @@ class SigPlusNovoImageLibraryImagick extends SigPlusNovoImageLibrary {
 						$frame->setImagePage($item->width, $item->height, 0, 0);
 					}
 
+					SigPlusNovoTimer::spendEncoding(pathinfo($item->path, PATHINFO_EXTENSION));
 					// write animated image to disk
 					$result = $result && $item->image->writeImages($item->path, true);
 				}
@@ -1184,6 +1242,7 @@ class SigPlusNovoImageLibraryImagick extends SigPlusNovoImageLibrary {
 					// flip and/or rotate target image to match original image orientation
 					$result = $result && self::normalizeOrientation($item->image, $orientation);
 
+					SigPlusNovoTimer::spendEncoding(pathinfo($item->path, PATHINFO_EXTENSION));
 					// write standard image to disk
 					$result = $result && $item->image->writeImage($item->path);
 				}
@@ -1226,6 +1285,7 @@ class SigPlusNovoImageLibraryImagick extends SigPlusNovoImageLibrary {
 				$image->setImageCompressionQuality($params->quality);
 			}
 
+			SigPlusNovoTimer::spendEncoding(pathinfo($watermarked_image_path, PATHINFO_EXTENSION));
 			// write target image to disk
 			$result = $result && $image->writeImage($watermarked_image_path);
 			$image->destroy();
@@ -1324,6 +1384,7 @@ class SigPlusNovoImageLibraryGmagick extends SigPlusNovoImageLibrary {
 				// flip and/or rotate target image to match original image orientation
 				self::normalizeOrientation($image, $orientation);
 
+				SigPlusNovoTimer::spendEncoding(pathinfo($item->path, PATHINFO_EXTENSION));
 				// write target image to disk
 				$image->writeImage($item->path);
 			}
@@ -1363,6 +1424,7 @@ class SigPlusNovoImageLibraryGmagick extends SigPlusNovoImageLibrary {
 				$image->setCompressionQuality($params->quality);
 			}
 
+			SigPlusNovoTimer::spendEncoding(pathinfo($watermarked_image_path, PATHINFO_EXTENSION));
 			// write target image to disk
 			$image->writeImage($watermarked_image_path);
 			$image->destroy();

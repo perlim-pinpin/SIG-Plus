@@ -1,24 +1,30 @@
 <?php
 /**
 * @file
-* @brief    sigplus Image Gallery Plus global and local parameters
-* @author   Levente Hunyadi
-* @version  1.41.6
-* @copyright (C) 2009-2026 Levente Hunyadi (original work); (C) 2026 perlimpinpin.fr (Joomla 5/6 modernisation)
+* @brief     sigplus Image Gallery Plus global and local parameters
+* @package   SIG-Plus (plg_content_sigplus)
+* @version   1.50.1
+* @author    Levente Hunyadi (original work)
+* @author    perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
+* @copyright (C) 2009-2026 Levente Hunyadi (original work)
+* @copyright (C) 2026 perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
 * @license   GNU General Public License version 3 or later; see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
-* @see      https://hunyadi.info.hu/sigplus
+* @see       https://hunyadi.info.hu/projects/sigplus (original project)
+* @link      https://github.com/perlim-pinpin/SIG-Plus
+* @link      https://www.perlimpinpin.fr/software/sig-plus
 */
 
 /*
-* sigplus Image Gallery Plus plug-in for Joomla
-* Copyright 2009-2026 Levente Hunyadi
+* SIG-Plus (sigplus Image Gallery Plus) for Joomla 5/6
+* Copyright (C) 2009-2026 Levente Hunyadi (original work)
+* Copyright (C) 2026 perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
 *
-* sigplus is free software: you can redistribute it and/or modify
+* SIG-Plus is free software: you can redistribute it and/or modify
 * it under the terms of the GNU General Public License as published by
 * the Free Software Foundation, either version 3 of the License, or
 * (at your option) any later version.
 *
-* sigplus is distributed in the hope that it will be useful,
+* SIG-Plus is distributed in the hope that it will be useful,
 * but WITHOUT ANY WARRANTY; without even the implied warranty of
 * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 * GNU General Public License for more details.
@@ -46,6 +52,7 @@ define('SIGPLUS_SORT_LABELS', 1);
 // sort criterion override modes
 define('SIGPLUS_SORT_FILENAME', 2);            // sort based on file name ignoring order in labels file
 define('SIGPLUS_SORT_MTIME', 4);               // sort based on last modified time ignoring order in labels file
+define('SIGPLUS_SORT_TAKEN', 16);              // sort based on date the photo was taken (EXIF), falling back to last modified time
 define('SIGPLUS_SORT_FILESIZE', 8);            // sort based on file size ignoring order in labels file
 define('SIGPLUS_SORT_RANDOM', 128);            // random order
 
@@ -605,7 +612,7 @@ class SigPlusNovoConfigurationBase {
 		$regular_char = '[A-Za-z0-9:._/-]';
 		$name_pattern = '([A-Za-z_]'.$regular_char.'*)';  // html attribute name
 		$value_patterns[] = '-?[0-9]+(?:[.][0-9]+)?';
-		$value_patterns[] = '\#?'.$regular_char.'+';  // also accepts colors such as #ffa500
+		$value_patterns[] = '\#?[A-Za-z0-9:._/,-]+';  // also accepts colors such as #ffa500 and lists such as original,web
 		$value_pattern = '('.implode('|',$value_patterns).')';
 		// tolerate spaces around the separator, e.g. preview_height= 400
 		$pattern = '#(?<=\s|^)'.$name_pattern.'[ \t]*'.$separator.'[ \t]*'.$value_pattern.'(?=\s|$)#';
@@ -622,6 +629,72 @@ class SigPlusNovoConfigurationBase {
 			$array[$name] = $value;
 		}
 		return $array;
+	}
+
+	/**
+	* Parses the variable download_zip: a boolean (original images) or a list of options separated by commas.
+	* @param mixed $value
+	* @return array<string> Any of `original`, `web` and `avif`, in this order.
+	*/
+	protected static function as_zip_options($value): array {
+		if ($value === true) {
+			return array('original');
+		}
+		if (is_array($value)) {
+			$tokens = $value;
+		} elseif (is_string($value) || is_int($value)) {
+			$tokens = preg_split('/[\s,;+|]+/', strtolower(trim((string) $value)), -1, PREG_SPLIT_NO_EMPTY);
+			$tokens = $tokens === false ? array() : $tokens;
+		} else {
+			return array();
+		}
+		$map = array(
+			'1' => 'original', 'true' => 'original', 'yes' => 'original', 'on' => 'original', 'original' => 'original', 'originals' => 'original',
+			'web' => 'web', 'thumbs' => 'web', 'thumbnails' => 'web', 'miniatures' => 'web',
+			'avif' => 'avif'
+		);
+		$found = array();
+		foreach ($tokens as $token) {
+			if (is_string($token) && isset($map[$token])) {
+				$found[$map[$token]] = true;
+			}
+		}
+		return array_values(array_filter(array('original', 'web', 'avif'), function ($name) use ($found) {
+			return isset($found[$name]);
+		}));
+	}
+
+	/**
+	* Parses the list of image sets of the ZIP archives (variable zip_images).
+	* @param mixed $value
+	* @return array<string>
+	*/
+	protected static function as_zip_images($value): array {
+		if (is_array($value)) {
+			$tokens = $value;
+		} elseif (is_string($value)) {
+			$tokens = preg_split('/[\s,;+|]+/', strtolower(trim($value)), -1, PREG_SPLIT_NO_EMPTY);
+			$tokens = $tokens === false ? array() : $tokens;
+		} else {
+			return array();
+		}
+		$map = array(
+			'original' => 'original', 'originals' => 'original', 'origine' => 'original', 'originale' => 'original', 'originales' => 'original', '1' => 'original',
+			'original-wm' => 'original-wm', 'originalwm' => 'original-wm', 'origine-wm' => 'original-wm', 'popup-wm' => 'original-wm', 'lightbox-wm' => 'original-wm',
+			'popup' => 'popup', 'lightbox' => 'popup',
+			'preview' => 'preview', 'previews' => 'preview', 'apercu' => 'preview', 'apercus' => 'preview',
+			'preview-wm' => 'preview-wm', 'previews-wm' => 'preview-wm', 'apercu-wm' => 'preview-wm', 'apercus-wm' => 'preview-wm',
+			'web' => 'web', 'avif' => 'avif'
+		);
+		$found = array();
+		foreach ($tokens as $token) {
+			if (is_string($token) && isset($map[$token])) {
+				$found[$map[$token]] = true;
+			}
+		}
+		return array_values(array_filter(array('original', 'original-wm', 'popup', 'preview', 'preview-wm', 'web', 'avif'), function ($name) use ($found) {
+			return isset($found[$name]);
+		}));
 	}
 
 	/**
@@ -1622,6 +1695,44 @@ class SigPlusNovoGalleryParameters extends SigPlusNovoConfigurationBase {
 	*/
 	public $protection = false;
 	/**
+	* Offer links to download all the images of the gallery as ZIP archives. Visitors need the access level set with the variable download.
+	* Set to 1 (or `original`) for the original images, `web` for reduced images (see zip_width) with the watermark,
+	* `avif` for reduced AVIF images with the watermark; several options can be combined with commas. Stored as a list of options.
+	* @var array<string>
+	* @example <kbd>{gallery download=2 download_zip=original,web,avif watermark_text="perlimpinpin.fr"}my-folder{/gallery}</kbd> adds three links under the gallery, one for each kind of ZIP archive, for registered users (on a standard Joomla installation).
+	*/
+	public $download_zip = array();
+	/**
+	* Longest side, in pixels, of the images of the `web` and `avif` ZIP archives.
+	* @var int
+	* @example <kbd>{gallery download=2 download_zip=web zip_width=1200}my-folder{/gallery}</kbd>
+	*/
+	public $zip_width = 1600;
+	/**
+	* Which images each ZIP archive of `download_zip` contains. A list, each item gives one link under the gallery:
+	* `original` (original files, no watermark), `original-wm` (full-size images with the watermark, the same as the images of the pop-up window),
+	* `popup` (images of the pop-up window without watermark: the WebP/AVIF copy when the gallery converts large images, otherwise the original),
+	* `preview` (previews without watermark), `preview-wm` (previews with watermark), `web` and `avif` (reduced images with watermark, see zip_width).
+	* Empty: the options of `download_zip` are used. Stored as a list of options.
+	* @var array<string>
+	* @example <kbd>{gallery download=2 download_zip=1 zip_images=original,original-wm,preview watermark_text="perlimpinpin.fr"}my-folder{/gallery}</kbd>
+	*/
+	public $zip_images = array();
+	/**
+	* Show only the ZIP download links of the gallery, not the photos: an activation tag of its own, for example below the gallery.
+	* The gallery folder is only indexed, no preview is made. Needs `download` and `download_zip`; the options with watermark need the same
+	* watermark and preview settings as the gallery shown above, whose prepared images they use.
+	* @var bool
+	* @example <kbd>{gallery download=2 download_zip=1 zip_images=original,preview zip_only=1}my-folder{/gallery}</kbd> shows only the two ZIP links of my-folder.
+	*/
+	public $zip_only = false;
+	/**
+	* Add a share button for the photo shown in the pop-up window (BoxPlus pop-up window only).
+	* @var bool
+	* @example <kbd>{gallery share=1}my-folder{/gallery}</kbd> adds a button that shares the address of the photo, or copies it.
+	*/
+	public $share = false;
+	/**
 	* Margin [px] (with or without unit), or `null` for default (inherit from sigplus.css).
 	* @var ?string
 	* @example <kbd>{gallery preview-margin=4}my-folder{/gallery}</kbd> adds a margin of 4&nbsp;pixels around the border of each image in the gallery.</td>
@@ -1666,6 +1777,14 @@ class SigPlusNovoGalleryParameters extends SigPlusNovoConfigurationBase {
 	* @example <kbd>{gallery sort-criterion=mtime sort-order=desc}my-gallery{/gallery}</kbd> sorts images in the gallery by last modification time in descending order (image last uploaded first).
 	*/
 	public $sort_order = SIGPLUS_SORT_ASCENDING;
+	/**
+	* Splits the gallery into blocks with a heading, by the date the photos were taken (EXIF date, or last modified time when the photo has none).
+	* Works with the layouts `fixed`, `flow` and `packed`; the headings come from the images shown on the page, in the order of the gallery.
+	* Use together with `sort_criterion=taken` to keep each day together.
+	* @var 'none'|'day'|'month'|'year'
+	* @example <kbd>{gallery sort_criterion=taken group_by=day layout=flow}my-trip{/gallery}</kbd> shows one heading per day of the trip.
+	*/
+	public $group_by = 'none';
 	/**
 	* Depth limit for scanning directory hierarchies recursively. Use -1 to set no recursion limit.
 	* @var int<-1,max>
@@ -1780,6 +1899,26 @@ class SigPlusNovoGalleryParameters extends SigPlusNovoConfigurationBase {
 			$this->watermark_logo = null;
 		}
 		parent::setArray($params, $exact);
+	}
+
+	/**
+	* Applies settings from a configuration object (module or plug-in). As with an activation tag, a logo given without text
+	* replaces the text inherited from the plug-in, and a text given without logo replaces the inherited logo.
+	* @param ?object $params
+	*/
+	public function setParameters(?object $params): bool {
+		if (isset($params)) {
+			$text = $params instanceof stdClass ? ($params->watermark_text ?? null) : (method_exists($params, 'get') ? $params->get('watermark_text') : null);
+			$logo = $params instanceof stdClass ? ($params->watermark_logo ?? null) : (method_exists($params, 'get') ? $params->get('watermark_logo') : null);
+			$has_text = is_string($text) && trim($text) !== '';
+			$has_logo = is_string($logo) && trim($logo) !== '';
+			if ($has_logo && !$has_text) {
+				$this->watermark_text = null;
+			} elseif ($has_text && !$has_logo) {
+				$this->watermark_logo = null;
+			}
+		}
+		return parent::setParameters($params);
 	}
 
 	/**
@@ -2107,6 +2246,11 @@ class SigPlusNovoGalleryParameters extends SigPlusNovoConfigurationBase {
 
 		// client-side protection measures
 		$this->protection = self::as_boolean($this->protection);
+		$this->download_zip = self::as_zip_options($this->download_zip);
+		$this->zip_images = self::as_zip_images($this->zip_images);
+		$this->zip_only = self::as_boolean($this->zip_only);
+		$this->zip_width = max(200, min(6000, (int) $this->zip_width));
+		$this->share = self::as_boolean($this->share) && !$this->protection;  // sharing the address of an image contradicts the protection of images
 
 		// image styling
 		$this->preview_margin = self::as_css_measure($this->preview_margin);
@@ -2121,7 +2265,7 @@ class SigPlusNovoGalleryParameters extends SigPlusNovoConfigurationBase {
 
 		// sort criterion and sort order
 		if (is_numeric($this->sort_criterion)) {  // @phpstan-ignore function.alreadyNarrowedType
-			$this->sort_criterion = self::as_required_one_of((int) $this->sort_criterion, array(SIGPLUS_SORT_LABELS_OR_FILENAME,SIGPLUS_SORT_FILENAME,SIGPLUS_SORT_LABELS_OR_MTIME,SIGPLUS_SORT_LABELS,SIGPLUS_SORT_MTIME,SIGPLUS_SORT_LABELS_OR_FILESIZE,SIGPLUS_SORT_FILESIZE,SIGPLUS_SORT_LABELS_OR_RANDOM,SIGPLUS_SORT_RANDOM));
+			$this->sort_criterion = self::as_required_one_of((int) $this->sort_criterion, array(SIGPLUS_SORT_LABELS_OR_FILENAME,SIGPLUS_SORT_FILENAME,SIGPLUS_SORT_LABELS_OR_MTIME,SIGPLUS_SORT_LABELS,SIGPLUS_SORT_MTIME,SIGPLUS_SORT_LABELS_OR_FILESIZE,SIGPLUS_SORT_FILESIZE,SIGPLUS_SORT_LABELS_OR_RANDOM,SIGPLUS_SORT_RANDOM,SIGPLUS_SORT_TAKEN));
 		} else {
 			switch ($this->sort_criterion) {
 				case 'labels':
@@ -2144,6 +2288,10 @@ class SigPlusNovoGalleryParameters extends SigPlusNovoConfigurationBase {
 				case 'filesize':
 				case 'fsize':  // spellchecker: disable-line
 					$this->sort_criterion = SIGPLUS_SORT_FILESIZE; break;
+				case 'taken':
+				case 'datetaken':
+				case 'exifdate':
+					$this->sort_criterion = SIGPLUS_SORT_TAKEN; break;
 				case 'random':
 					$this->sort_criterion = SIGPLUS_SORT_RANDOM; break;
 				case 'labels-random':
@@ -2153,6 +2301,11 @@ class SigPlusNovoGalleryParameters extends SigPlusNovoConfigurationBase {
 					$this->sort_criterion = SIGPLUS_SORT_LABELS_OR_FILENAME;
 			}
 		}
+		$group_by = is_string($this->group_by) ? strtolower(trim($this->group_by)) : $this->group_by;
+		if ($group_by === true || $group_by === 1 || $group_by === '1' || $group_by === 'yes' || $group_by === 'true') {
+			$group_by = 'day';  // group_by=1 splits by day
+		}
+		$this->group_by = is_string($group_by) && in_array($group_by, array('none','day','month','year'), true) ? $group_by : 'none';
 		if (is_numeric($this->sort_order)) {  // @phpstan-ignore function.alreadyNarrowedType
 			$this->sort_order = self::as_required_one_of((int) $this->sort_order, array(SIGPLUS_SORT_ASCENDING,SIGPLUS_SORT_DESCENDING));
 		} else {
@@ -2214,6 +2367,14 @@ class SigPlusNovoGalleryParameters extends SigPlusNovoConfigurationBase {
 		// a text link opens the gallery in the pop-up window, previews are not shown on the page
 		if ($this->trigger_text !== null) {
 			$this->layout = 'hidden';
+		}
+
+		// a gallery split by date is a plain list with headings: no slider, no packed row
+		if ($this->group_by !== 'none' && $this->layout != 'hidden') {
+			$this->rotator = null;
+			if ($this->layout == 'packed') {
+				$this->layout = 'flow';
+			}
 		}
 
 		// force meaningful settings for single-image view (disable slider and activate flow layout)

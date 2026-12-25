@@ -1,3 +1,15 @@
+/**
+* @file
+* @brief     sigplus: map of the photos that have GPS coordinates (stylesheet)
+* @package   SIG-Plus (plg_content_sigplus)
+* @version   1.50.1
+* @author    perlimpinpin.fr
+* @copyright (C) 2026 perlimpinpin.fr
+* @license   GNU General Public License version 3 or later; see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
+* @link      https://github.com/perlim-pinpin/SIG-Plus
+* @link      https://www.perlimpinpin.fr/software/sig-plus
+*/
+
 /* sigplus: map of the photos that have GPS coordinates */
 .sigplus-map { position: relative; width: 100%; max-width: 100%; margin: 0 0 1em 0; z-index: 0; background: #e8eef0; }
 .sigplus-map .leaflet-container { font: inherit; }

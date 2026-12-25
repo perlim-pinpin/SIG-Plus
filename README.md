@@ -13,7 +13,7 @@
 
 ![SIG-Plus](https://www.perlimpinpin.fr/media/SIG-Plus/screenshots/sigplus-presentation.png)
 
-SIG-Plus is a modernised version of [sigplus Image Gallery Plus](https://hunyadi.info.hu/projects/sigplus) by Levente Hunyadi, maintained for Joomla 5 and 6 by [perlimpinpin.fr](https://www.perlimpinpin.fr).
+SIG-Plus is a further development of [sigplus Image Gallery Plus](https://hunyadi.info.hu/projects/sigplus) by Levente Hunyadi, maintained for Joomla 5 and 6 by [perlimpinpin.fr](https://www.perlimpinpin.fr).
 
 🇫🇷 [Version française](README.fr.md)
 
@@ -30,7 +30,7 @@ SIG-Plus is a modernised version of [sigplus Image Gallery Plus](https://hunyadi
 - **Defaults in the back-end**, each one can be changed per gallery in the tag
 - **Editor button** and **module** included
 - **Joomla! Update System** support
-- **Languages**: English, Deutsch, Español, Français
+- **Languages**: English, Deutsch, Español, Français, Italiano, Polski, Português (PT), Русский, Українська, العربية
 
 ## Requirements
 
@@ -143,4 +143,4 @@ Report a problem or suggest an improvement in the [Issues](../../issues) tab.
 
 GNU General Public License version 3 or later, see [LICENSE.txt](LICENSE.txt).
 
-Original work © 2009-2026 Levente Hunyadi. showplus © 2011-2022 Levente Hunyadi. Modernisation for Joomla 5/6 © 2026 perlimpinpin.fr. See [NOTICE.txt](NOTICE.txt).
+Original work © 2009-2026 Levente Hunyadi. showplus © 2011-2022 Levente Hunyadi. Further development, maintenance and Joomla 5/6 adaptation © 2026 perlimpinpin.fr. See [NOTICE.txt](NOTICE.txt).

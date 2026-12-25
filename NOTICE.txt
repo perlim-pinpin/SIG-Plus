@@ -1,8 +1,8 @@
-sigplus Image Gallery Plus – version 1.41.6 (Joomla 5/6)
+sigplus Image Gallery Plus – version 1.50.1 (Joomla 5/6)
 
 Original work: Copyright (C) 2009-2026 Levente Hunyadi
   https://hunyadi.info.hu/projects/sigplus
-Modernisation for Joomla 5/6: Copyright (C) 2026 perlimpinpin.fr
+Further development, maintenance and Joomla 5/6 adaptation: Copyright (C) 2026 perlimpinpin.fr
   https://perlimpinpin.fr
 
 This program is free software: you can redistribute it and/or modify it under

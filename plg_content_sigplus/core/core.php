@@ -1,24 +1,30 @@
 <?php
 /**
 * @file
-* @brief    sigplus Image Gallery Plus plug-in for Joomla
-* @author   Levente Hunyadi
-* @version  1.41.6
-* @copyright (C) 2009-2026 Levente Hunyadi (original work); (C) 2026 perlimpinpin.fr (Joomla 5/6 modernisation)
+* @brief     sigplus Image Gallery Plus plug-in for Joomla
+* @package   SIG-Plus (plg_content_sigplus)
+* @version   1.50.1
+* @author    Levente Hunyadi (original work)
+* @author    perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
+* @copyright (C) 2009-2026 Levente Hunyadi (original work)
+* @copyright (C) 2026 perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
 * @license   GNU General Public License version 3 or later; see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
-* @see      https://hunyadi.info.hu/sigplus
+* @see       https://hunyadi.info.hu/projects/sigplus (original project)
+* @link      https://github.com/perlim-pinpin/SIG-Plus
+* @link      https://www.perlimpinpin.fr/software/sig-plus
 */
 
 /*
-* sigplus Image Gallery Plus plug-in for Joomla
-* Copyright 2009-2026 Levente Hunyadi
+* SIG-Plus (sigplus Image Gallery Plus) for Joomla 5/6
+* Copyright (C) 2009-2026 Levente Hunyadi (original work)
+* Copyright (C) 2026 perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
 *
-* sigplus is free software: you can redistribute it and/or modify
+* SIG-Plus is free software: you can redistribute it and/or modify
 * it under the terms of the GNU General Public License as published by
 * the Free Software Foundation, either version 3 of the License, or
 * (at your option) any later version.
 *
-* sigplus is distributed in the hope that it will be useful,
+* SIG-Plus is distributed in the hope that it will be useful,
 * but WITHOUT ANY WARRANTY; without even the implied warranty of
 * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 * GNU General Public License for more details.
@@ -40,11 +46,13 @@ require_once dirname(__FILE__).DIRECTORY_SEPARATOR.'imagegenerator.php';  // spe
 require_once dirname(__FILE__).DIRECTORY_SEPARATOR.'engines.php';
 require_once dirname(__FILE__).DIRECTORY_SEPARATOR.'gallery.php';
 require_once dirname(__FILE__).DIRECTORY_SEPARATOR.'photomap.php';
+require_once dirname(__FILE__).DIRECTORY_SEPARATOR.'zip.php';
 
 use Joomla\CMS\Document\HtmlDocument;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Filter\InputFilter;
 use Joomla\CMS\Language\Text;
+use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Plugin\PluginHelper;
 use Joomla\CMS\Router\Route;
 use Joomla\CMS\Uri\Uri;
@@ -731,8 +739,41 @@ class SigPlusNovoTimer {
 
 	/**
 	* Check whether execution time is within the allotted maximum limit.
+	* @param int $margin Seconds to keep in reserve (before a slow operation such as AVIF encoding).
 	*/
-	public static function checkpoint(): void {
+	/** @var bool Whether the last gallery was shown with some images still to be prepared. */
+	private static $incomplete = false;
+
+	public static function markIncomplete(): void {
+		SigPlusNovoTimer::$incomplete = true;
+	}
+
+	/** Returns whether the gallery just built is incomplete, and resets the flag. */
+	public static function takeIncomplete(): bool {
+		$value = SigPlusNovoTimer::$incomplete;
+		SigPlusNovoTimer::$incomplete = false;
+		return $value;
+	}
+
+	/** Number of images encoded during this request, weighted by the cost of the format. */
+	private static $encoded_cost = 0;
+
+	/**
+	* Limits the work done in a single page request so that a large folder is processed over several page loads.
+	* Each created preview or thumbnail has a cost that depends on the format (AVIF is slow, WebP medium, JPEG fast).
+	* @param string $ext File extension of the image about to be written.
+	*/
+	public static function spendEncoding(string $ext): void {
+		$ext = strtolower($ext);
+		$cost = $ext === 'avif' ? 8 : ($ext === 'webp' ? 3 : 1);
+		if (SigPlusNovoTimer::$encoded_cost > 0 && SigPlusNovoTimer::$encoded_cost + $cost > 96) {
+			// the gallery is shown with the images prepared so far; reloading the page continues with the remaining images
+			throw new SigPlusNovoTimeoutException();
+		}
+		SigPlusNovoTimer::$encoded_cost += $cost;
+	}
+
+	public static function checkpoint(int $margin = 0): void {
 		/** @var ?int */
 		static $started_time;
 		/** @var ?int */
@@ -742,7 +783,7 @@ class SigPlusNovoTimer {
 		isset($started_time) || $started_time = SigPlusNovoTimer::getStartedTime();
 		isset($maximum_duration) || $maximum_duration = SigPlusNovoTimer::getMaximumDuration();
 
-		if (time() >= $started_time + $maximum_duration) {
+		if (time() >= $started_time + $maximum_duration - $margin) {
 			SigPlusNovoTimer::$timeout_count++;
 			throw new SigPlusNovoTimeoutException();
 		}
@@ -1476,6 +1517,11 @@ abstract class SigPlusNovoGalleryBase {
 		return $result;
 	}
 
+	/** Identifier of the view of a folder with the current settings, if it exists. */
+	public function findViewId(int $folder_id): ?int {
+		return $this->getView($folder_id);
+	}
+
 	protected function insertView(int $folder_id): int {
 		$folder_id = (int) $folder_id;
 		if ($view_id = $this->getView($folder_id)) {
@@ -1746,6 +1792,12 @@ abstract class SigPlusNovoGalleryBase {
 }
 
 abstract class SigPlusNovoLocalBase extends SigPlusNovoGalleryBase {
+	/**
+	* Index the images of the folder only, without making any view (preview, thumbnail, watermark).
+	* @var bool
+	*/
+	public $index_only = false;
+
 	/**
 	* Creates a thumbnail image, a preview image, and a watermarked image for an original.
 	* Images are generated only if they do not already exist.
@@ -2168,6 +2220,8 @@ abstract class SigPlusNovoLocalBase extends SigPlusNovoGalleryBase {
 				if ($failed && $preview !== false && is_file($preview)) {
 					@unlink($preview);  // empty file left by a failed conversion
 				}
+			} catch (\SigPlusNovoTimeoutException $exception) {
+				throw $exception;
 			} catch (\Throwable $exception) {
 				$failed = true;
 				SigPlusNovoLogging::appendError('Conversion to '.htmlspecialchars($format).' failed for <code>'.htmlspecialchars($resource_path).'</code>: '.htmlspecialchars($exception->getMessage()));
@@ -2430,7 +2484,12 @@ class SigPlusNovoLocalGallery extends SigPlusNovoLocalBase {
 		if (!empty($rows)) {
 			foreach ($rows as $row) {
 				list($path, $image_id) = $row;
-				$this->populateImageView($path, $image_id, $view_id);
+				try {
+					$this->populateImageView($path, $image_id, $view_id);
+				} catch (\SigPlusNovoTimeoutException $e) {
+					SigPlusNovoTimer::markIncomplete();  // show the images prepared so far, the rest follows on the next page load
+					break;
+				}
 			}
 		} else {
 			SigPlusNovoLogging::appendStatus('Folder view [id='.$view_id.'] has not changed.');
@@ -2496,7 +2555,7 @@ class SigPlusNovoLocalGallery extends SigPlusNovoLocalBase {
 			SigPlusNovoLogging::appendStatus('Folder <code>'.$image_folder.'</code> has not changed since <code>'.$last_modified.'</code>.');
 		}
 
-		return $this->populateFolderViews($folder_id);
+		return $this->index_only ? 0 : $this->populateFolderViews($folder_id);  // no previews when only the list of images is needed
 	}
 }
 
@@ -3605,6 +3664,462 @@ class SigPlusNovoCore {
 		return $app->getInput();
 	}
 
+	/**
+	* Full source specification (folder path or URL) of a gallery, for a download request.
+	* A source with a wildcard stands for the folder that holds the matching files.
+	*/
+	private function getDownloadSource(string $image_source): string {
+		// translate image source into full source specification
+		if (is_url_http($image_source) || is_absolute_path($image_source)) {
+			$source = $image_source;
+		} else {
+			$source = $this->getImageGalleryPath(trim($image_source, '/\\'));  // remove leading and trailing slash and backslash
+		}
+
+		if (!is_url_http($source)) {
+			$this->requireSourceInsideSite($source, $image_source);
+		}
+
+		// test if source contains wildcard character
+		if (strpos($source, '*') !== false) {  // contains wildcard character
+			// remove file name component of path
+			$source = dirname($source);
+		}
+		return $source;
+	}
+
+	/**
+	* Identifies the gallery whose ZIP archive is requested: several galleries may share a page.
+	*/
+	private static function getZipToken(string $image_source): string {
+		return substr(md5($image_source), 0, 16);
+	}
+
+	/**
+	* Whether a gallery source can be offered as a ZIP archive: a folder of the site, without wildcard or placeholder.
+	*/
+	private static function isZipSource(string $image_source): bool {
+		return $image_source !== '' && !is_url_http($image_source) && !is_absolute_path($image_source)
+			&& strpbrk($image_source, '*?') === false && strpos($image_source, '{$') === false;
+	}
+
+	/** @var string Why the ZIP links of the last gallery are not (all) offered (shown to administrators only). */
+	private $zip_diagnostic = '';
+
+	/**
+	* Addresses of the ZIP archives of the gallery that the current visitor may download.
+	* @param array<SigPlusNovoGalleryImage> $images Images of the gallery.
+	* @return array<string,string> Address of each archive kind (`original`, `web`, `avif`), empty if none is offered.
+	*/
+	private static function getZipOptions(SigPlusNovoGalleryParameters $params): array {
+		if (empty($params->download_zip)) {
+			return array();
+		}
+		return !empty($params->zip_images) ? $params->zip_images : $params->download_zip;
+	}
+
+	private function getZipDownloadUrls(string $image_source, array $images): array {
+		$this->zip_diagnostic = '';
+		$params = $this->param_stack->top();
+		$zip_options = self::getZipOptions($params);
+		if (empty($zip_options)) {
+			return array();
+		}
+		if (!SigPlusNovoZip::isAvailable()) {
+			$this->zip_diagnostic = Text::_('SIGPLUS_DIAG_ZIP_EXTENSION');
+			return array();
+		}
+		if (!self::isZipSource($image_source)) {
+			$this->zip_diagnostic = Text::_('SIGPLUS_DIAG_ZIP_SOURCE');
+			return array();
+		}
+		if (!$this->getDownloadAuthorization()) {
+			$this->zip_diagnostic = Text::_('SIGPLUS_DIAG_ZIP_ACCESS');
+			return array();
+		}
+		if (count($images) === 0) {
+			$this->zip_diagnostic = Text::_('SIGPLUS_DIAG_ZIP_EMPTY');
+			return array();
+		}
+		if (count($images) > SIGPLUS_ZIP_MAX_FILES) {
+			$this->zip_diagnostic = sprintf(Text::_('SIGPLUS_DIAG_ZIP_COUNT'), count($images), SIGPLUS_ZIP_MAX_FILES);
+			return array();
+		}
+		$bytes = 0;
+		foreach ($images as $image) {
+			$bytes += (int) $image->file_size;
+		}
+
+		$links = array();
+		foreach ($zip_options as $option) {
+			if (in_array($option, array('original', 'original-wm', 'popup'), true)) {  // full-size images
+				if ($option === 'original-wm' && !isset($params->watermark_position)) {
+					$this->zip_diagnostic = Text::_('SIGPLUS_DIAG_ZIP_WATERMARK');
+					continue;
+				}
+				if ($bytes > SIGPLUS_ZIP_MAX_BYTES) {
+					$this->zip_diagnostic = sprintf(Text::_('SIGPLUS_DIAG_ZIP_SIZE'), (int) round($bytes / 1048576), (int) round(SIGPLUS_ZIP_MAX_BYTES / 1048576));
+					continue;
+				}
+			} elseif ($option === 'preview') {
+				// previews without watermark: nothing to check
+			} else {  // reduced images with watermark
+				if (!isset($params->watermark_position)) {
+					$this->zip_diagnostic = Text::_('SIGPLUS_DIAG_ZIP_WATERMARK');
+					continue;
+				}
+				if ($option === 'avif' && !is_image_format_supported('avif', (string) ($this->config->library_image ?? 'default'))) {
+					$this->zip_diagnostic = Text::_('SIGPLUS_DIAG_ZIP_AVIF');
+					continue;
+				}
+			}
+			$uri = clone Uri::getInstance();  // URL of current page
+			$uri->setVar('sigplus_zip', self::getZipToken($image_source));
+			if ($option === 'original') {
+				$uri->delVar('sigplus_zipo');
+			} else {
+				$uri->setVar('sigplus_zipo', $option);
+			}
+			$links[$option] = $uri->toString();
+		}
+		return $links;
+	}
+
+	/**
+	* Sends the ZIP archive with the given files, then removes it.
+	* @param array<string,string> $entries Path of each file, name in the archive.
+	*/
+	private function sendZip(array $entries, string $source, string $option = 'original'): bool {
+		/** @var string */
+		$go = self::getApplicationInput()->getCmd('sigplus_zipgo', '');  // @phpstan-ignore method.notFound
+		if ($go === '') {
+			return $this->sendZipStarter();  // the archive is downloaded in a hidden frame, and the visitor goes back to the page of the site
+		}
+		$temp = SigPlusNovoZip::create($entries);  // throws if too many or too large
+
+		if (headers_sent($header_file, $header_line)) {
+			@unlink($temp);
+			SigPlusNovoLogging::appendStatus('Unable to make browser download the ZIP archive, HTTP headers have already been sent in file "'.$header_file.'" line '.$header_line.'.');
+			throw new SigPlusNovoImageDownloadHeadersSentException($source);
+		}
+
+		// discard internal buffer content used for output buffering
+		while (ob_get_level() !== 0) {
+			ob_end_clean();
+		}
+		ignore_user_abort(true);  // delete the temporary file even if the visitor stops the download
+
+		$name = SigPlusNovoZip::downloadName($source, $option);
+		setcookie('sigplus_zip_started', $go, array('expires' => time() + 300, 'path' => '/', 'samesite' => 'Lax'));  // tells the page that the download has started
+		header('Content-Description: File Transfer');
+		header('Content-Type: application/zip');
+		header('Content-Transfer-Encoding: binary');
+		header('Expires: 0');
+		header('Cache-Control: must-revalidate');
+		header('Pragma: public');
+		header('Content-Length: '.filesize($temp));
+		header('Content-Disposition: attachment; filename="'.preg_replace('/[^A-Za-z0-9._ ()+,@-]/', '_', $name).'"; filename*=UTF-8\'\''.rawurlencode($name));
+		flush();
+		readfile($temp);
+		@unlink($temp);
+		return true;
+	}
+
+	/**
+	* Shows a small page that reloads itself while the images of a ZIP archive are being prepared.
+	*/
+	private function sendZipProgress(int $ready, int $total): bool {
+		while (ob_get_level() !== 0) {
+			ob_end_clean();
+		}
+		$url = htmlspecialchars((string) Uri::getInstance()->toString(), ENT_QUOTES, 'UTF-8');
+		$message = htmlspecialchars(sprintf(Text::_('SIGPLUS_ZIP_PREPARING'), $ready, $total), ENT_QUOTES, 'UTF-8');
+		header('Content-Type: text/html; charset=utf-8');
+		header('Cache-Control: no-store');
+		$js_url = json_encode((string) Uri::getInstance()->toString(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+		print '<!DOCTYPE html><html><head><meta charset="utf-8"><meta http-equiv="refresh" content="1;url='.$url.'"><title>SIG-Plus</title></head>'
+			.'<body style="font-family:sans-serif;margin:2em"><p>'.$message.'</p><p><progress max="'.max(1, $total).'" value="'.$ready.'" style="width:20em"></progress></p>'
+			.'<p><a href="'.$url.'">'.htmlspecialchars(Text::_('SIGPLUS_ZIP_PREPARING_LINK'), ENT_QUOTES, 'UTF-8').'</a></p>'
+			.'<script>setTimeout(function(){location.replace('.$js_url.');},700);</script></body></html>';
+		return true;
+	}
+
+	/**
+	* Page shown when the archive is ready: the download starts in a hidden frame, then the visitor is taken back to the page of the gallery.
+	*/
+	private function sendZipStarter(): bool {
+		while (ob_get_level() !== 0) {
+			ob_end_clean();
+		}
+		$go = bin2hex(random_bytes(6));
+		$download = clone Uri::getInstance();
+		$download->setVar('sigplus_zipgo', $go);
+		$back = clone Uri::getInstance();
+		foreach (array('sigplus_zip', 'sigplus_zipo', 'sigplus_zipgo') as $name) {
+			$back->delVar($name);
+		}
+		$download_url = htmlspecialchars((string) $download->toString(), ENT_QUOTES, 'UTF-8');
+		$back_url = htmlspecialchars((string) $back->toString(), ENT_QUOTES, 'UTF-8');
+		$js_back = json_encode((string) $back->toString(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+		$js_go = json_encode($go);
+		$js_dl = json_encode((string) $download->toString(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+		header('Content-Type: text/html; charset=utf-8');
+		header('Cache-Control: no-store');
+		print '<!DOCTYPE html><html><head><meta charset="utf-8"><meta http-equiv="refresh" content="180;url='.$back_url.'"><title>SIG-Plus</title></head>'
+			.'<body style="font-family:sans-serif;margin:2em"><p>'.htmlspecialchars(Text::_('SIGPLUS_ZIP_STARTING'), ENT_QUOTES, 'UTF-8').'</p>'
+			.'<p><a href="'.$download_url.'">'.htmlspecialchars(Text::_('SIGPLUS_ZIP_STARTING_LINK'), ENT_QUOTES, 'UTF-8').'</a> &middot; <a href="'.$back_url.'">'.htmlspecialchars(Text::_('SIGPLUS_ZIP_STARTING_BACK'), ENT_QUOTES, 'UTF-8').'</a></p>'
+			.'<script>(function(){var go='.$js_go.',back='.$js_back.',n=0;var f=document.createElement("iframe");f.style.display="none";f.title="ZIP";f.src='.$js_dl.';document.body.appendChild(f);var t=setInterval(function(){n++;if(document.cookie.indexOf("sigplus_zip_started="+go)!==-1||n>80){clearInterval(t);document.cookie="sigplus_zip_started=;path=/;max-age=0";setTimeout(function(){location.replace(back);},800);}},300);})();</script></body></html>';
+		return true;
+	}
+
+	/**
+	* Sends all the images of a gallery as one ZIP archive, when the request asks for it.
+	* The visitor needs the access level set with the variable download, as for a single image.
+	* @return bool True if an archive (or a progress page) has been sent (the page must not be produced).
+	*/
+	public function downloadZip(string $image_source): bool {
+		$app_input = self::getApplicationInput();
+		/** @var string */
+		$token = $app_input->getCmd('sigplus_zip', '');  // @phpstan-ignore method.notFound
+		if ($token === '') {
+			return false;
+		}
+		/** @var string */
+		$option = strtolower($app_input->getCmd('sigplus_zipo', 'original'));  // @phpstan-ignore method.notFound
+		if ($option === '') {
+			$option = 'original';
+		}
+		$requested = $option;  // the name of the downloaded file follows the link that was clicked, even when the files are the originals
+
+		// get active set of parameters from the top of the stack
+		$params = $this->param_stack->top();
+		if (!in_array($option, self::getZipOptions($params), true) || $token !== self::getZipToken($image_source) || !self::isZipSource($image_source)) {
+			return false;  // not this gallery
+		}
+
+		if (!$this->getDownloadAuthorization()) {  // authorization is required
+			SigPlusNovoLogging::appendStatus('User is not authorized to download the gallery.');
+			throw new SigPlusNovoImageDownloadAccessException();
+		}
+
+		$source = $this->getDownloadSource($image_source);
+		$folder = realpath($source);
+		if ($folder === false || !is_dir($folder)) {
+			return false;
+		}
+
+		// add depth condition
+		if ($params->depth >= 0) {
+			$depth_condition = ' AND depthnum <= '.((int) $params->depth);  // spellchecker:disable-line
+		} else {
+			$depth_condition = '';
+		}
+		// build SQL condition for file match pattern, as for the gallery itself
+		$db = SigPlusNovoDatabase::getDriver();
+		$pattern_cond = '';
+		if (isset($params->filter_include) && !$params->filter_include->is_empty()) {
+			$pattern_cond .= ' AND '.self::getFilterExpression($params->filter_include);
+		}
+		if (isset($params->filter_exclude) && !$params->filter_exclude->is_empty()) {
+			$pattern_cond .= ' AND NOT '.self::getFilterExpression($params->filter_exclude);
+		}
+
+		if ($option === 'popup' && isset($params->watermark_position)) {
+			$option = 'original';  // the pop-up window shows the watermarked image: the image without watermark is the original
+		}
+		$view_join = '';
+		$view_column = '';
+		$view_id = null;
+		if ($option !== 'original') {
+			if (!isset($params->watermark_position) && in_array($option, array('original-wm', 'preview-wm', 'web', 'avif'), true)) {
+				return false;
+			}
+			$view_id = $this->getZipViewId($source, $params);
+			if ($view_id === null) {  // the gallery has never been shown with these settings
+				if ($option !== 'popup') {
+					throw new SigPlusNovoZipDownloadException();
+				}
+				$option = 'original';  // no converted copy yet: the originals
+			}
+		}
+		if ($option !== 'original') {
+			$view_join = 'LEFT JOIN '.$db->quoteName('#__sigplus_imageview').' AS v'.PHP_EOL
+				.'ON v.'.$db->quoteName('imageid').' = i.'.$db->quoteName('imageid').' AND v.'.$db->quoteName('viewid').' = '.((int) $view_id).PHP_EOL;  // spellchecker:disable-line
+			$view_column = ', v.'.$db->quoteName('watermark_fileurl').', v.'.$db->quoteName('preview_width').', v.'.$db->quoteName('preview_height');
+		}
+
+		$db->setQuery(
+			'SELECT DISTINCT'.PHP_EOL.
+				'i.'.$db->quoteName('fileurl').$view_column.PHP_EOL.  // spellchecker:disable-line
+			'FROM '.$db->quoteName('#__sigplus_image').' AS i'.PHP_EOL.
+				'INNER JOIN '.$db->quoteName('#__sigplus_folder').' AS f'.PHP_EOL.
+				'ON i.'.$db->quoteName('folderid').' = f.'.$db->quoteName('folderid').PHP_EOL.  // spellchecker:disable-line
+				'INNER JOIN '.$db->quoteName('#__sigplus_hierarchy').' AS h'.PHP_EOL.
+				'ON f.'.$db->quoteName('folderid').' = h.'.$db->quoteName('descendantid').PHP_EOL.  // spellchecker:disable-line
+				'INNER JOIN '.$db->quoteName('#__sigplus_folder').' AS a'.PHP_EOL.
+				'ON a.'.$db->quoteName('folderid').' = h.'.$db->quoteName('ancestorid').PHP_EOL.  // spellchecker:disable-line
+				$view_join.
+			'WHERE'.PHP_EOL.
+				'a.'.$db->quoteName('folderurl').' = '.$db->quote($source).  // spellchecker:disable-line
+				$pattern_cond.$depth_condition.PHP_EOL.
+			'ORDER BY i.'.$db->quoteName('fileurl')  // spellchecker:disable-line
+		);
+		/** @var array<array<int,?string>> $rows */
+		$rows = $option === 'original' ? array_map(function ($url) { return array($url, null); }, (array) $db->loadColumn()) : (array) $db->loadRowList();
+		if (empty($rows)) {
+			SigPlusNovoLogging::appendStatus('No image found in the gallery database for the ZIP archive.');
+			return false;
+		}
+
+		// original images only, inside the gallery folder
+		$entries = array();
+		$derived = array();  // reduced images to be created: original path => [file url, watermarked image]
+		foreach ($rows as $row) {
+			$file_url = (string) $row[0];
+			if (!is_absolute_path($file_url)) {
+				continue;
+			}
+			$file = realpath($this->getFullsizeImagePath($file_url));
+			if ($file === false || !is_file($file) || !is_inside_folder($file, $folder)) {
+				continue;
+			}
+			$view_copy = isset($row[1]) ? (string) $row[1] : '';
+			if ($option === 'original') {
+				$entries[$file] = SigPlusNovoZip::entryName($file_url, $source);
+			} elseif ($option === 'original-wm' || $option === 'popup') {  // full-size copy made for the pop-up window: watermarked, or converted to WebP/AVIF
+				$copy = $view_copy !== '' ? realpath($view_copy) : false;
+				if ($copy !== false && is_file($copy) && filesize($copy) > 0 && $this->isInWatermarkedCache($copy)) {
+					$entries[$copy] = (string) preg_replace('/\.[^.\/\\\\]+$/', '', SigPlusNovoZip::entryName($file_url, $source)).'.'.strtolower(pathinfo($copy, PATHINFO_EXTENSION));
+				} elseif ($option === 'popup') {
+					$entries[$file] = SigPlusNovoZip::entryName($file_url, $source);  // no copy: the original is what the pop-up window shows
+				} else {
+					throw new SigPlusNovoZipDownloadException();  // the gallery has not yet been fully prepared with its watermark
+				}
+			} else {
+				$derived[] = array($file_url, $view_copy, $file, isset($row[2]) ? (int) $row[2] : 0, isset($row[3]) ? (int) $row[3] : 0);
+			}
+		}
+		if (!empty($entries) || empty($derived)) {
+			return $this->sendZip($entries, $source, $requested);
+		}
+
+		// reduced images with watermark: made from the watermarked image of the gallery, kept in the cache for the next downloads
+		$cache_path = Factory::getApplication()->get('cache_path', JPATH_CACHE);
+		$directory = $cache_path.DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, (string) $this->config->folder_watermarked).DIRECTORY_SEPARATOR.'zip';
+		if (!is_dir($directory)) {
+			@mkdir($directory, 0755, true);
+			@file_put_contents($directory.DIRECTORY_SEPARATOR.'index.html', '<html><body></body></html>');
+		}
+		if (!is_dir($directory)) {
+			throw new SigPlusNovoZipDownloadException();
+		}
+		$library = SigPlusNovoImageLibrary::instantiate((string) $this->config->library_image);
+		$width = (int) $params->zip_width;
+		$quality = (int) $params->quality;
+
+		$ready = array();
+		$pending = array();
+		foreach ($derived as list($file_url, $watermarked, $original_file, $preview_width, $preview_height)) {
+			if ($option === 'preview') {  // previews without watermark are made from the original
+				$watermarked_file = $original_file;
+			} else {
+				$watermarked_file = $watermarked !== '' ? realpath($watermarked) : false;
+				if ($watermarked_file === false || !is_file($watermarked_file) || !$this->isInWatermarkedCache($watermarked_file)) {
+					throw new SigPlusNovoZipDownloadException();  // the gallery has not yet been fully prepared with its watermark
+				}
+			}
+			$size = @getimagesize($watermarked_file);
+			if ($size === false) {
+				throw new SigPlusNovoZipDownloadException();
+			}
+			$ext = $option === 'avif' ? 'avif' : strtolower(pathinfo($watermarked_file, PATHINFO_EXTENSION));
+			if ($option === 'preview' || $option === 'preview-wm') {  // size of the previews of the gallery
+				$limit_width = $preview_width > 0 ? $preview_width : $width;
+				$limit_height = $preview_height > 0 ? $preview_height : $width;
+				$scale = min(1.0, $limit_width / max(1, $size[0]), $limit_height / max(1, $size[1]));
+				$key = $limit_width.'x'.$limit_height;
+			} else {
+				$scale = min(1.0, $width / max(1, max($size[0], $size[1])));
+				$key = (string) $width;
+			}
+			$target = $directory.DIRECTORY_SEPARATOR.md5($watermarked_file.'|'.filemtime($watermarked_file).'|'.$key.'|'.$quality.'|'.$option).'.'.$ext;
+			$name = (string) preg_replace('/\.[^.\/\\\\]+$/', '', SigPlusNovoZip::entryName($file_url, $source)).'.'.$ext;
+			if ($option !== 'avif' && $scale >= 1.0) {  // already small enough: the image itself
+				$ready[$watermarked_file] = $name;
+			} elseif (is_file($target) && filesize($target) > 0 && filemtime($target) >= filemtime($watermarked_file)) {
+				$ready[$target] = $name;
+			} elseif (is_file($target.'.fail') && filemtime($target.'.fail') >= filemtime($watermarked_file)) {  // could not be reduced: the image itself is used
+				$ready[$watermarked_file] = (string) preg_replace('/\.[^.\/\\\\]+$/', '', $name).'.'.strtolower(pathinfo($watermarked_file, PATHINFO_EXTENSION));
+			} else {
+				$pending[] = array($watermarked_file, $target, $name, max(1, (int) round($size[0] * $scale)), max(1, (int) round($size[1] * $scale)));
+			}
+		}
+
+		$created = 0;
+		$failed = 0;
+		$remaining = array();
+		foreach ($pending as $index => list($watermarked_file, $target, $name, $new_width, $new_height)) {
+			if ($created + $failed >= SIGPLUS_ZIP_BATCH) {  // a few images per request: the progress page reloads and continues
+				$remaining = array_slice($pending, $index);
+				break;
+			}
+			try {
+				SigPlusNovoTimer::spendEncoding($option === 'avif' ? 'avif' : 'webp');  // limit the work done by one request
+				SigPlusNovoTimer::checkpoint(6);
+			} catch (\SigPlusNovoTimeoutException $e) {
+				$remaining = array_slice($pending, $index);
+				break;
+			}
+			$done = false;
+			unset($exception);
+			try {
+				$done = $library->createThumbnail($watermarked_file, array(new SigPlusNovoThumbnailProperties($target, $new_width, $new_height, false, $quality)));
+			} catch (\Throwable $exception) {
+				SigPlusNovoLogging::appendError('Unable to create the ZIP image <code>'.htmlspecialchars($target).'</code>. '.htmlspecialchars($exception->getMessage()));
+			}
+			if ($done && is_file($target) && filesize($target) > 0) {
+				$ready[$target] = $name;
+				$created++;
+			} else {
+				@unlink($target);
+				SigPlusNovoWatermarkStamp::logError('ZIP '.$option.' - '.basename($watermarked_file).' could not be reduced ('.$new_width.'x'.$new_height.'), the original size is used.'.(isset($exception) ? ' '.$exception->getMessage() : ''));
+				@file_put_contents($target.'.fail', '');  // remember it, so that the next request does not try again and the archive can be completed
+				$ready[$watermarked_file] = (string) preg_replace('/\.[^.\/\\\\]+$/', '', $name).'.'.strtolower(pathinfo($watermarked_file, PATHINFO_EXTENSION));
+				$failed++;
+			}
+		}
+		if (!empty($remaining)) {
+			if ($created === 0 && $failed === 0) {
+				throw new SigPlusNovoZipDownloadException();  // no progress
+			}
+			return $this->sendZipProgress(count($ready), count($derived));
+		}
+		return $this->sendZip($ready, $source, $requested);
+	}
+
+	/**
+	* Whether a file is inside the folder where the watermarked and converted copies of the images are kept.
+	*/
+	private function isInWatermarkedCache(string $file): bool {
+		$cache_path = Factory::getApplication()->get('cache_path', JPATH_CACHE);
+		$root = realpath($cache_path.DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, (string) $this->config->folder_watermarked));
+		return $root !== false && is_inside_folder($file, $root);
+	}
+
+	/**
+	* Finds the view of the gallery (images prepared with the settings of the tag), or `null` if the gallery was never shown with them.
+	*/
+	protected function getZipViewId(string $source, SigPlusNovoGalleryParameters $params): ?int {
+		$db = SigPlusNovoDatabase::getDriver();
+		$db->setQuery('SELECT '.$db->quoteName('folderid').' FROM '.$db->quoteName('#__sigplus_folder').' WHERE '.$db->quoteName('folderurl').' = '.$db->quote($source));  // spellchecker:disable-line
+		$folder_id = (int) $db->loadResult();
+		if ($folder_id <= 0) {
+			return null;
+		}
+		$generator = new SigPlusNovoLocalGallery(new SigPlusNovoConfigurationParameters($this->config, $params));
+		return $generator->findViewId($folder_id);
+	}
+
 	public function downloadImage(string $image_source): bool {
 		$app_input = self::getApplicationInput();
 		/** @var int */
@@ -3622,28 +4137,13 @@ class SigPlusNovoCore {
 			throw new SigPlusNovoImageDownloadAccessException();
 		}
 
-		// translate image source into full source specification
-		if (is_url_http($image_source) || is_absolute_path($image_source)) {
-			$source = $image_source;
-		} else {
-			$source = $this->getImageGalleryPath(trim($image_source, '/\\'));  // remove leading and trailing slash and backslash
-		}
-
-		if (!is_url_http($source)) {
-			$this->requireSourceInsideSite($source, $image_source);
-		}
+		$source = $this->getDownloadSource($image_source);
 
 		// add depth condition
 		if ($params->depth >= 0) {
 			$depth_condition = ' AND depthnum <= '.((int) $params->depth);  // spellchecker:disable-line
 		} else {
 			$depth_condition = '';
-		}
-
-		// test if source contains wildcard character
-		if (strpos($source, '*') !== false) {  // contains wildcard character
-			// remove file name component of path
-			$source = dirname($source);
 		}
 
 		// test whether image is part of the gallery
@@ -3662,6 +4162,8 @@ class SigPlusNovoCore {
 				'ON f.'.$db->quoteName('folderid').' = h.'.$db->quoteName('descendantid').PHP_EOL.  // spellchecker:disable-line
 				// topmost folder "a" in the folder hierarchy, which the user selects
 				'INNER JOIN '.$db->quoteName('#__sigplus_folder').' AS a'.PHP_EOL.
+				// the image must be in the selected folder or one of its subfolders (a missing condition here let any image be requested)
+				'ON a.'.$db->quoteName('folderid').' = h.'.$db->quoteName('ancestorid').PHP_EOL.  // spellchecker:disable-line
 			'WHERE'.PHP_EOL.
 				// condition to match folder URL with (activation tag or module) source folder
 				'a.'.$db->quoteName('folderurl').' = '.$db->quote($source).' AND '.PHP_EOL.  // spellchecker:disable-line
@@ -3725,11 +4227,14 @@ class SigPlusNovoCore {
 	*/
 	public function getGalleryHTML($image_source, ?string &$gallery_id) {
 		SigPlusNovoTimer::checkpoint();
+		SigPlusNovoTimer::takeIncomplete();  // reset the flag of an earlier gallery
 
 		// get active set of parameters from the top of the stack
 		$params = $this->param_stack->top();  // current gallery parameters
 
 		$config = new SigPlusNovoConfigurationParameters($this->config, $params);
+
+		$zip_source = $image_source === false ? '' : (string) $image_source;  // as written in the tag: identifies the gallery for the ZIP download
 
 		if ($image_source === false) {  // use base folder as source if not set
 			$image_source = $this->config->base_folder;
@@ -3860,8 +4365,18 @@ class SigPlusNovoCore {
 			list($folder_params->id, $folder_params->time, $folder_params->entity_tag) = $result;
 		}
 
+		// only the ZIP download links are wanted: index the images, make no preview
+		$zip_only = $params->zip_only && $params->target_media == 'display' && $generator instanceof SigPlusNovoLocalGallery;
+		if ($zip_only) {
+			$generator->index_only = true;
+		}
+
 		// populate image database
 		$view_id = $generator->update($source, $folder_params);
+		if ($zip_only) {
+			$gallery_id = null;  // no gallery, so no style or script for it
+			return $this->getZipOnlyHTML($zip_source, $source);
+		}
 
 		// apply sort criterion and sort order
 		$sort_order = null;
@@ -3916,6 +4431,9 @@ class SigPlusNovoCore {
 					case SIGPLUS_SORT_DESCENDING:
 						$sort_order = $db->quoteName('filetime').' DESC'; break;  // spellchecker:disable-line
 				}
+				break;
+			case SIGPLUS_SORT_TAKEN:  // the final order by date taken is applied after the query; file name keeps ties stable
+				$sort_order = $params->sort_order == SIGPLUS_SORT_DESCENDING ? $db->quoteName('filename').' DESC' : $db->quoteName('filename').' ASC';
 				break;
 			case SIGPLUS_SORT_FILESIZE:
 				switch ($params->sort_order) {
@@ -4070,6 +4588,7 @@ class SigPlusNovoCore {
 
 		// build and execute SQL query
 		$view_id = (int) $view_id;
+		$needs_taken = $params->sort_criterion === SIGPLUS_SORT_TAKEN || $params->group_by !== 'none';  // the date the photo was taken is read from the stored EXIF data
 		$query =
 			'SELECT'.PHP_EOL.
 				// spellchecker:disable
@@ -4089,7 +4608,9 @@ class SigPlusNovoCore {
 				$db->quoteName('retina_fileurl').','.PHP_EOL.
 				$db->quoteName('retina_width').','.PHP_EOL.
 				$db->quoteName('retina_height').','.PHP_EOL.
-				$db->quoteName('watermark_fileurl').PHP_EOL.
+				$db->quoteName('watermark_fileurl').','.PHP_EOL.
+				'i.'.$db->quoteName('filetime').' AS '.$db->quoteName('file_time').','.PHP_EOL.
+				($needs_taken ? 'dt.'.$db->quoteName('textvalue') : 'NULL').' AS '.$db->quoteName('taken_raw').PHP_EOL.
 				// spellchecker:enable
 			'FROM '.$db->quoteName('#__sigplus_image').' AS i'.PHP_EOL.
 				// folder "f" in which image is to be found
@@ -4107,6 +4628,12 @@ class SigPlusNovoCore {
 				'INNER JOIN '.$db->quoteName('#__sigplus_imageview').' AS v'.PHP_EOL.  // spellchecker:disable-line
 					// spellchecker:disable-next-line
 				'ON i.'.$db->quoteName('imageid').' = v.'.$db->quoteName('imageid').PHP_EOL.
+				($needs_taken ?
+					'LEFT JOIN '.$db->quoteName('#__sigplus_property').' AS pt'.PHP_EOL.
+					'ON pt.'.$db->quoteName('propertyname').' = '.$db->quote('DateTimeOriginal').PHP_EOL.
+					'LEFT JOIN '.$db->quoteName('#__sigplus_data').' AS dt'.PHP_EOL.
+					'ON dt.'.$db->quoteName('imageid').' = i.'.$db->quoteName('imageid').' AND dt.'.$db->quoteName('propertyid').' = pt.'.$db->quoteName('propertyid').PHP_EOL
+				: '').
 				'LEFT JOIN '.$db->quoteName('#__sigplus_caption').' AS c'.PHP_EOL.
 				'ON'.PHP_EOL.
 					// no caption belongs to image or caption language matches site language
@@ -4135,6 +4662,9 @@ class SigPlusNovoCore {
 		} else {
 			$total = 0;
 		}
+		if ($total === 0 && SigPlusNovoTimer::takeIncomplete()) {
+			throw new SigPlusNovoTimeoutException();  // nothing prepared yet: ask the visitor to reload the page
+		}
 		if ($total > 0) {
 			/** @var array{array{int,string,int<1,max>,int<1,max>,int,?string,?string,string,int<1,max>,int<1,max>,string,int<1,max>,int<1,max>,string,int<1,max>,int<1,max>,?string}} */
 			$rows = $db->loadRowList();
@@ -4149,7 +4679,7 @@ class SigPlusNovoCore {
 					$thumb_url, $thumb_width, $thumb_height,
 					$preview_url, $preview_width, $preview_height,
 					$retina_url, $retina_width, $retina_height,
-					$watermark_url
+					$watermark_url, $file_time, $taken_raw
 				) = $row;
 
 				// translate paths into URLs
@@ -4172,6 +4702,12 @@ class SigPlusNovoCore {
 					$watermark_url ? $watermark_url : null,
 					$download_url
 				);
+				if ($needs_taken) {
+					$images[count($images) - 1]->taken = self::getTakenDate($taken_raw, $file_time);
+				}
+			}
+			if ($needs_taken) {
+				$images = $this->arrangeByDate($images, $params);
 			}
 		} else {
 			$images = array();
@@ -4269,8 +4805,15 @@ class SigPlusNovoCore {
 
 		// generate HTML code for each image
 		ob_start();  // start output buffering
-		$this->printGallery($gallery_id, $gallery_style, $images, $limit, $total, $inline_videos);
+		$zip_links = $this->getZipDownloadUrls($zip_source, $images);
+		$this->printGallery($gallery_id, $gallery_style, $images, $limit, $total, $inline_videos, $zip_links);
 		$body = ob_get_clean();  // fetch output buffer
+		if (SigPlusNovoTimer::takeIncomplete() && $body !== false) {
+			$body .= '<p class="sigplus-partial"><em>'.Text::_('SIGPLUS_GALLERY_PARTIAL').'</em></p>';
+		}
+		if ($this->zip_diagnostic !== '' && $this->diagnosticVisible()) {  // yellow banner, administrators only
+			$body = ($body !== false ? $body : '').'<div class="alert alert-warning">'.Text::sprintf('SIGPLUS_DIAG_ZIP', $this->zip_diagnostic).'</div>';
+		}
 
 		return $body !== false ? $body : '';
 	}
@@ -4279,7 +4822,149 @@ class SigPlusNovoCore {
 	* @param int|false $limit
 	* @param array<SigPlusNovoGalleryImage> $images
 	* @param array<SigPlusNovoGalleryImage> $inline_videos
+	* @param array<string,string> $zip_links Address of each ZIP archive kind of the gallery that is offered.
 	*/
+
+	/**
+	* Date and time a photo was taken as "Y-m-d H:i:s": the EXIF date when it has one, otherwise the last modified time.
+	* @param mixed $exif_date EXIF value such as "2026:08:26 09:41:07".
+	* @param mixed $file_time Last modified time of the file.
+	*/
+	private static function getTakenDate($exif_date, $file_time): ?string {
+		if (is_string($exif_date) && preg_match('/^(\d{4})[:-](\d{2})[:-](\d{2})[ T](\d{2}):(\d{2}):(\d{2})/', trim($exif_date), $m) && (int) $m[1] > 1900 && (int) $m[2] >= 1 && (int) $m[2] <= 12 && (int) $m[3] >= 1 && (int) $m[3] <= 31) {
+			return $m[1].'-'.$m[2].'-'.$m[3].' '.$m[4].':'.$m[5].':'.$m[6];
+		}
+		if (is_string($file_time) && preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/', $file_time)) {
+			return substr($file_time, 0, 19);
+		}
+		return null;
+	}
+
+	/**
+	* Orders the images by the date they were taken (sort_criterion=taken) and gives each image the heading of its day, month or year (group_by).
+	* @param array<SigPlusNovoGalleryImage> $images
+	* @return array<SigPlusNovoGalleryImage>
+	*/
+	private function arrangeByDate(array $images, SigPlusNovoGalleryParameters $params): array {
+		if ($params->sort_criterion === SIGPLUS_SORT_TAKEN) {
+			$descending = $params->sort_order == SIGPLUS_SORT_DESCENDING;
+			$position = array();
+			foreach ($images as $k => $image) {
+				$position[spl_object_id($image)] = $k;
+			}
+			usort($images, function (SigPlusNovoGalleryImage $a, SigPlusNovoGalleryImage $b) use ($descending, $position): int {
+				$ta = $a->taken === null ? '' : $a->taken;
+				$tb = $b->taken === null ? '' : $b->taken;
+				$c = $descending ? strcmp($tb, $ta) : strcmp($ta, $tb);
+				return $c !== 0 ? $c : $position[spl_object_id($a)] <=> $position[spl_object_id($b)];  // stable
+			});
+		}
+		if ($params->group_by !== 'none') {
+			foreach ($images as $image) {
+				$image->group_label = $this->getGroupLabel($image->taken, $params->group_by);
+			}
+		}
+		return $images;
+	}
+
+	/**
+	* Heading for a group of photos taken on the same day, month or year, written in the language of the site.
+	*/
+	private function getGroupLabel(?string $taken, string $group_by): string {
+		if ($taken === null) {
+			return Text::_('SIGPLUS_GROUP_UNKNOWN_DATE');
+		}
+		if ($group_by === 'year') {
+			return substr($taken, 0, 4);
+		}
+		$format = $group_by === 'month' ? 'F Y' : Text::_('DATE_FORMAT_LC1');
+		return (string) HTMLHelper::_('date', $taken, $format, false);  // no time zone shift: the EXIF time is the time on the camera
+	}
+
+	/**
+	* HTML of an activation tag that shows only the ZIP download links of a gallery folder (variable zip_only).
+	*/
+	private function getZipOnlyHTML(string $zip_source, string $source): string {
+		$params = $this->param_stack->top();
+		$db = SigPlusNovoDatabase::getDriver();
+		$depth_condition = $params->depth >= 0 ? ' AND depthnum <= '.((int) $params->depth) : '';  // spellchecker:disable-line
+		$pattern_cond = '';
+		if (isset($params->filter_include) && !$params->filter_include->is_empty()) {
+			$pattern_cond .= ' AND '.self::getFilterExpression($params->filter_include);
+		}
+		if (isset($params->filter_exclude) && !$params->filter_exclude->is_empty()) {
+			$pattern_cond .= ' AND NOT '.self::getFilterExpression($params->filter_exclude);
+		}
+		$db->setQuery(
+			'SELECT DISTINCT i.'.$db->quoteName('imageid').', i.'.$db->quoteName('filesize').PHP_EOL.  // spellchecker:disable-line
+			'FROM '.$db->quoteName('#__sigplus_image').' AS i'.PHP_EOL.
+				'INNER JOIN '.$db->quoteName('#__sigplus_folder').' AS f'.PHP_EOL.
+				'ON i.'.$db->quoteName('folderid').' = f.'.$db->quoteName('folderid').PHP_EOL.  // spellchecker:disable-line
+				'INNER JOIN '.$db->quoteName('#__sigplus_hierarchy').' AS h'.PHP_EOL.
+				'ON f.'.$db->quoteName('folderid').' = h.'.$db->quoteName('descendantid').PHP_EOL.  // spellchecker:disable-line
+				'INNER JOIN '.$db->quoteName('#__sigplus_folder').' AS a'.PHP_EOL.
+				'ON a.'.$db->quoteName('folderid').' = h.'.$db->quoteName('ancestorid').PHP_EOL.  // spellchecker:disable-line
+			'WHERE a.'.$db->quoteName('folderurl').' = '.$db->quote($source).  // spellchecker:disable-line
+			$pattern_cond.$depth_condition
+		);
+		$images = array();
+		foreach ((array) $db->loadRowList() as $row) {
+			$images[] = new SigPlusNovoGalleryImage('#', 1, 1, (int) $row[1], null, null, '#', 1, 1, '#', 1, 1, '#', 1, 1, null, null);
+		}
+
+		$zip_links = $this->getZipDownloadUrls($zip_source, $images);
+		$body = '';
+		if (!empty($zip_links)) {
+			ob_start();
+			$this->printZipLinks($zip_links);
+			$body = (string) ob_get_clean();
+		}
+		if ($this->zip_diagnostic !== '' && $this->diagnosticVisible()) {  // yellow banner, administrators only
+			$body .= '<div class="alert alert-warning">'.Text::sprintf('SIGPLUS_DIAG_ZIP', $this->zip_diagnostic).'</div>';
+		}
+		return $body;
+	}
+
+	/**
+	* Prints the ZIP download links of a gallery, separated by a dot.
+	* @param array<string,string> $zip_links
+	*/
+	private function printZipLinks(array $zip_links): void {
+		$params = $this->param_stack->top();
+		$zip_labels = array(
+			'original' => count($zip_links) === 1 ? Text::_('SIGPLUS_DOWNLOAD_ZIP_LINK') : Text::_('SIGPLUS_DOWNLOAD_ZIP_ORIGINAL'),
+			'original-wm' => Text::_('SIGPLUS_DOWNLOAD_ZIP_ORIGINAL_WM'),
+			'popup' => Text::_('SIGPLUS_DOWNLOAD_ZIP_POPUP'),
+			'preview' => Text::_('SIGPLUS_DOWNLOAD_ZIP_PREVIEW'),
+			'preview-wm' => Text::_('SIGPLUS_DOWNLOAD_ZIP_PREVIEW_WM'),
+			'web' => sprintf(Text::_('SIGPLUS_DOWNLOAD_ZIP_WEB'), (int) $params->zip_width),
+			'avif' => sprintf(Text::_('SIGPLUS_DOWNLOAD_ZIP_AVIF'), (int) $params->zip_width)
+		);
+		print '<p class="sigplus-zip">';
+		$first = true;
+		foreach ($zip_links as $option => $link) {
+			print ($first ? '' : ' <span aria-hidden="true">&middot;</span> ').'<a href="'.htmlspecialchars($link, ENT_QUOTES, 'UTF-8').'" rel="nofollow">'.htmlspecialchars($zip_labels[$option] ?? $option, ENT_QUOTES, 'UTF-8').'</a>';
+			$first = false;
+		}
+		print '</p>';
+		/** @var bool */
+		static $script_printed = false;
+		if (!$script_printed) {  // the archive is prepared and downloaded in a hidden frame: the visitor stays on the page of the gallery
+			$script_printed = true;
+			$working = json_encode(Text::_('SIGPLUS_ZIP_WORKING'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+			$done = json_encode(Text::_('SIGPLUS_ZIP_DONE'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+			print '<script>(function(){var W='.$working.',D='.$done.',box=null,spin=null,msg=null,frame=null,timer=null;'
+				.'function say(t,busy){if(!box){var st=document.createElement("style");st.textContent="@keyframes sigplus-spin{to{transform:rotate(360deg)}}";document.head.appendChild(st);box=document.createElement("div");box.setAttribute("role","status");box.style.cssText="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:max-content;max-width:min(26em,90vw);box-sizing:border-box;padding:1.2em 1.6em;background:#fff;color:#222;border:1px solid #888;border-radius:10px;box-shadow:0 4px 20px rgba(0,0,0,.4);z-index:99999;font:16px sans-serif;text-align:center";spin=document.createElement("div");spin.style.cssText="width:2.4em;height:2.4em;margin:0 auto .7em;border:.28em solid #ddd;border-top-color:#2a7ae2;border-radius:50%;animation:sigplus-spin .9s linear infinite";msg=document.createElement("div");box.appendChild(spin);box.appendChild(msg);document.body.appendChild(box);}msg.textContent=t;spin.style.display=busy===false?"none":"block";}'
+				.'function stop(m){clearInterval(timer);if(frame){frame.remove();frame=null;}say(m,false);setTimeout(function(){if(box){box.remove();box=null;}},4000);}'
+				.'document.addEventListener("click",function(e){var a=e.target.closest?e.target.closest("p.sigplus-zip a"):null;if(!a||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey){return;}'
+				.'e.preventDefault();if(frame){return;}var id=String(Date.now())+Math.floor(Math.random()*1000),n=0;'
+				.'var u=a.href+(a.href.indexOf("?")<0?"?":"&")+"sigplus_zipgo="+id;say(W);'
+				.'frame=document.createElement("iframe");frame.style.display="none";frame.title="ZIP";frame.src=u;document.body.appendChild(frame);'
+				.'timer=setInterval(function(){n++;if(document.cookie.indexOf("sigplus_zip_started="+id)!==-1){document.cookie="sigplus_zip_started=;path=/;max-age=0";stop(D);return;}'
+				.'if(n>1800){stop("");return;}try{var t=frame.contentDocument.body.innerText.trim();if(t&&t.length<300){say(t);}}catch(x){}},500);});})();</script>';
+		}
+	}
+
 	/**
 	* Prints the map of the gallery photos that have GPS coordinates, and remembers them for the script that draws it.
 	* @param array<SigPlusNovoGalleryImage> $images
@@ -4297,7 +4982,7 @@ class SigPlusNovoCore {
 		print '<div id="'.$gallery_id.'_map" class="sigplus-map" style="height:'.htmlspecialchars($params->map_height, ENT_QUOTES, 'UTF-8').'"></div>';
 	}
 
-	private function printGallery(?string $gallery_id, string $gallery_style, array $images, $limit, int $total, array $inline_videos = array()): void {
+	private function printGallery(?string $gallery_id, string $gallery_style, array $images, $limit, int $total, array $inline_videos = array(), array $zip_links = array()): void {
 		$params = $this->param_stack->top();  // current gallery parameters
 		$layout_path = PluginHelper::getLayoutPath('content', SIGPLUS_PLUGIN_FOLDER, 'default');
 		require($layout_path);
@@ -4567,6 +5252,11 @@ class SigPlusNovoCore {
 			if ($params->protection) {  // block right click, long press and drag-and-drop on the images, in the page and in the pop-up window
 				$instance->addScript('/media/sigplus/js/protection.js');
 				$instance->addOnReadyScript("__sigplusProtect({$js_id});");
+			}
+
+			if ($params->share && $params->lightbox === 'boxplusx') {  // share button in the BoxPlus pop-up window
+				$instance->addStylesheet('/media/sigplus/css/share.css');
+				$instance->addScript('/media/sigplus/js/share.js');
 			}
 
 			if ($params->layout == 'flow' && $params->limit > 0) {

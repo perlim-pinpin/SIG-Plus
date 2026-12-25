@@ -1,5 +1,255 @@
 # Changelog
 
+## 1.50.1 — 2026-12-25
+
+### Changed
+- Téléchargement ZIP : la page « téléchargement en cours » ne contient plus de balise iframe écrite en dur dans le code PHP (l'analyseur JAMSS du JED la signalait, schéma n°18). Le cadre caché est maintenant créé par le script de la page, comme pour les liens ZIP ; le comportement est identique.
+
+## 1.50.0 — 2026-12-24
+
+### Added
+- Nouvelles langues de l'interface : suédois (sv-SE), norvégien bokmål (nb-NO) et finnois (fi-FI), pour le plugin, le module, le bouton de l'éditeur et le paquet (758 textes pour le plugin, onglets Variables et encadrés compris). Traductions faites par Claude (IA), à faire relire par des locuteurs natifs ; non testées dans l'administration de Joomla.
+
+### Changed
+- Onglet Variables : l'exemple « Vacances 2026 » du texte d'aide était écrit en dur en français ; il est maintenant traduit dans chaque langue (nouveau texte SIGPLUS_VARIABLES_EXAMPLE_TITLE). Les autres textes des onglets étaient déjà tous dans les fichiers de langue.
+
+## 1.49.0 — 2026-12-24
+
+### Added
+- Nouvelle langue de l'interface : néerlandais (nl-NL), pour le plugin, le module, le bouton de l'éditeur et le paquet (758 textes pour le plugin). Traduction faite par Claude (IA), à faire relire par un locuteur natif ; non testée dans l'administration de Joomla.
+
+### Changed
+- Onglet Statut : les lignes du journal du filigrane et du journal des erreurs s'affichent dans la langue de l'administrateur (10 langues + néerlandais). Les fichiers de journal gardent les lignes en anglais ; dates, noms de fichiers, chemins et messages de la bibliothèque d'images restent inchangés.
+
+## 1.48.8 — 2026-12-24
+
+### Changed
+- Téléchargement ZIP : le message d'avancement au centre de l'écran affiche un cercle qui tourne pendant la préparation ; le cercle disparaît quand le téléchargement est lancé.
+
+## 1.48.7 — 2026-12-24
+
+### Changed
+- Téléchargement ZIP : le message d'avancement (« Préparation de l'archive ZIP… ») s'affiche au centre de l'écran, dans un cadre plus lisible.
+
+## 1.48.6 — 2026-12-24
+
+### Changed
+- Téléchargement ZIP : un clic sur un lien ZIP ne quitte plus la page de la galerie. L'archive est préparée et téléchargée dans un cadre caché, un petit message en bas à droite indique l'avancement (« 54 image(s) prête(s) sur 420… »), puis « Téléchargement lancé ». Sans JavaScript, le comportement précédent est conservé.
+
+## 1.48.5 — 2026-12-24
+
+### Changed
+- Téléchargement ZIP : le lien « images du pop-up » donne enfin un nom distinct (Dossier-popup.zip) même quand les fichiers sont les originaux, et le double tiret dans le nom disparaît (Dossier-popup.zip au lieu de Dossier--popup.zip). Retour à la page de la galerie assuré après 25 secondes même si le navigateur ne signale pas le début du téléchargement.
+
+## 1.48.4 — 2026-12-24
+
+### Changed
+- Journal du filigrane : plus de répétitions. Une seule ligne « PAUSE » courte par requête quand le temps d'exécution du serveur est atteint (au lieu d'une longue ligne par image), et une ligne identique n'est plus écrite deux fois de suite.
+
+## 1.48.3 — 2026-12-24
+
+### Changed
+- Téléchargement ZIP : quand l'archive est prête, le téléchargement démarre dans un cadre caché et le visiteur revient automatiquement à la page de la galerie, au lieu de rester sur la page de progression.
+
+## 1.48.2 — 2026-12-24
+
+### Changed
+- Préparation du ZIP : 12 images réduites par passage au lieu de 6 (essai, pour aller plus vite). Si le serveur dépasse son temps d'exécution, la valeur SIGPLUS_ZIP_BATCH de core/zip.php se remet à 6.
+
+## 1.48.1 — 2026-12-24
+
+### Changed
+- Préparation du ZIP : la page de progression se recharge toute seule plus vite (environ 1 seconde, avec un second mécanisme en JavaScript si le navigateur ignore le rechargement automatique) et affiche une barre de progression. Plus besoin de cliquer sur « Recharger maintenant ».
+
+## 1.48.0 — 2026-12-24
+
+### Added
+- Onglet Statut : nouvelle section « Erreurs » avec le journal des erreurs (images qui n'ont pas pu être filigranées, ou réduites pour un ZIP, avec la cause). Les arrêts dus au temps d'exécution du serveur ne sont plus comptés comme erreurs : ils apparaissent comme « PAUSE » dans le journal du filigrane.
+
+## 1.47.9 — 2026-12-24
+
+### Changed
+- ZIP de la galerie : une image qui ne peut pas être réduite (par exemple en AVIF) ne bloque plus la préparation (« 418 images prêtes sur 420 » sans fin). Elle est mémorisée et l'image elle-même, à sa taille d'origine, est mise dans le ZIP à la place ; l'erreur reste dans le journal de SIG-Plus.
+
+## 1.47.8 — 2026-12-24
+
+### Changed
+- ZIP de la galerie : le nom du fichier téléchargé indique maintenant la version des images, pour que les ZIP d'une même galerie ne portent plus le même nom. Les photos d'origine gardent le nom du dossier (par exemple « Photos.zip »), les autres versions ajoutent la leur : « Photos-web.zip », « Photos-avif.zip », « Photos-original-wm.zip », « Photos-preview.zip », « Photos-preview-wm.zip », « Photos-popup.zip ».
+
+## 1.47.7 — 2026-12-24
+
+### Changed
+- ZIP de la galerie : la préparation des images réduites (miniatures avec filigrane, images web, AVIF, aperçus) se fait maintenant 6 images par requête, quel que soit le format, au lieu d'environ 12 en AVIF et 32 en WebP. La page « Préparation de l'archive » se recharge plus souvent, mais chaque requête est plus courte et charge moins le serveur. Les images déjà préparées restent dans le cache et ne sont pas refaites.
+
+## 1.47.6 — 2026-12-23
+
+### Changed
+- Traductions : l'introduction de l'onglet « Explications et exemples » et le grand encadré d'aide « Téléchargement et métadonnées » sont traduits en allemand, espagnol, italien, portugais, polonais, russe, ukrainien et arabe. Les balises et exemples de code restent identiques dans toutes les langues.
+
+## 1.47.5 — 2026-12-23
+
+### Changed
+- Traductions : les 45 textes ajoutés depuis la 1.44 (téléchargement ZIP et `zip_images`, `zip_only`, regroupement par date, tri par date de prise de vue, message « aucune métadonnée », diagnostics, notes de l'onglet Variables) sont traduits en allemand, espagnol, russe, ukrainien, portugais, arabe, italien et polonais. Restent en anglais dans ces langues : la grande introduction de l'onglet « Explications et exemples » et le long encadré d'aide « Téléchargement et métadonnées ».
+
+## 1.47.4 — 2026-12-23
+
+### Changed
+- Onglet « Variables » : sous les valeurs de `zip_images`, `group_by` et `sort_criterion`, une note explique la syntaxe dans la balise (liste séparée par des virgules, synonymes `popup-wm`, `datetaken`, `exifdate`, `1`/`true` = `day`, effets du regroupement). Trois nouvelles clés de langue (fr, en ; les autres langues en anglais), 750 clés par fichier.
+
+## 1.47.3 — 2026-12-23
+
+### Changed
+- Section « Téléchargement et métadonnées » (onglet « Images et dossiers ») : l'encadré d'explications est réorganisé en quatre parties avec titres et exemples : 1. niveau d'accès (téléchargement, métadonnées, protection), 2. téléchargement lié à la galerie (photo précise, ZIP, partage), 3. téléchargement indépendant de la galerie (`zip_only`), 4. valeurs communes aux deux types de téléchargement (`zip_images`, `zip_width`, limites). Texte à jour en français et en anglais.
+
+## 1.47.2 — 2026-12-23
+
+### Changed
+- Section « Téléchargement et métadonnées » (onglet « Images et dossiers ») : l'encadré d'explications détaille maintenant chaque valeur de `zip_images` (`original`, `original-wm`, `popup`, `preview`, `preview-wm`, `web`, `avif`) avec ce que contient l'archive, les limites et quatre exemples d'appel. Texte à jour en français et en anglais.
+
+## 1.47.1 — 2026-12-23
+
+### Changed
+- Section « Téléchargement et métadonnées » (onglet « Images et dossiers ») : l'encadré d'explications présente aussi le téléchargement indépendant de la galerie (`zip_only=1`, un second appel sous la galerie qui n'affiche que les liens ZIP choisis), avec ses exemples ; l'aide du ZIP le mentionne. Texte à jour en français et en anglais.
+
+## 1.47.0 — 2026-12-23
+
+### Added
+- Téléchargement indépendant de la galerie : nouvelle variable de balise `zip_only=1`. Un premier appel affiche la galerie ; un second appel, dessous, n'affiche que les liens de téléchargement ZIP choisis, par exemple `{gallery download=2 download_zip=1 zip_images=original,preview zip_only=1}dossier{/gallery}`. Le dossier est seulement indexé : aucun aperçu ni miniature n'est fabriqué par ce second appel. Les versions sans filigrane (`original`, `popup`, `preview`) marchent seules ; pour les versions avec filigrane (`original-wm`, `preview-wm`, `web`, `avif`), le second appel doit répéter les variables de filigrane et d'aperçu de la galerie du dessus, dont les images préparées sont utilisées. Le ZIP demandé est servi quel que soit l'appel qui l'affiche. Explication et exemple dans l'onglet « Explications et exemples » et dans la liste des variables.
+
+## 1.46.1 — 2026-12-23
+
+### Changed
+- Section « Téléchargement et métadonnées » (onglet « Images et dossiers ») : l'encadré d'explications présente maintenant le téléchargement d'une photo précise (nom de fichier à la place du dossier), le ZIP de toute la galerie avec le choix des images de chaque archive (`download_zip`, `zip_images`, `zip_width`) et le partage (`share`), avec deux nouveaux exemples ; l'aide des métadonnées précise qu'elles sont lues dans le fichier d'origine quand l'image affichée est une copie filigranée. Texte à jour en français et en anglais (les autres langues gardent leur ancien texte).
+
+## 1.46.0 — 2026-12-23
+
+### Added
+- ZIP de la galerie : nouvelle variable `zip_images` (et cases à cocher « Images de chaque ZIP » sous « Téléchargement de toute la galerie en ZIP », onglet « Images et dossiers ») pour choisir quelles images chaque archive contient. Chaque valeur donne un lien sous la galerie : `original` (photos d'origine sans filigrane), `original-wm` (taille d'origine avec filigrane, c'est aussi l'image du pop-up avec filigrane), `popup` (images du pop-up sans filigrane : la copie WebP/AVIF quand la conversion est active, sinon l'original), `preview` et `preview-wm` (aperçus sans et avec filigrane, à la taille des aperçus de la galerie), `web` et `avif` (taille web avec filigrane, comme avant). Exemple : `download=2 download_zip=1 zip_images=original,original-wm,preview`. Sans `zip_images`, rien ne change : `download_zip` seul se comporte comme avant. Les versions avec filigrane demandent un filigrane et que la galerie ait été affichée au moins une fois ; les fichiers filigranés sont lus seulement dans le dossier de cache de SIG-Plus. Explication et exemple ajoutés à l'onglet « Explications et exemples ».
+
+## 1.45.0 — 2026-12-23
+
+### Added
+- Tri et regroupement par date de prise de vue. Nouveau critère de tri `sort_criterion=taken` (date EXIF de prise de vue, sinon date de modification du fichier ; avec `sort_order=desc` le plus récent d'abord) et nouvelle variable `group_by=day|month|year` qui coupe la galerie en blocs avec un titre (par exemple un jour de sortie : « mercredi 26 août 2026 »), écrit dans la langue du site. Disponible comme réglage de la configuration (onglet « Images et dossiers ») et comme variable de la balise ; fonctionne avec les dispositions `flow` et `fixed` (le curseur est désactivé et `packed` devient `flow` pour une galerie regroupée). Les photos sans date vont sous le titre « Date inconnue ». La date est lue dans les métadonnées déjà enregistrées par SIG-Plus (aucune modification de la base de données) : le réglage des métadonnées doit enregistrer l'EXIF (réglage par défaut). Exemple et explication dans l'onglet « Explications et exemples ».
+
+## 1.44.3 — 2026-12-22
+
+### Added
+- Nouvel onglet « Explications et exemples » dans la configuration du plugin : comment écrire l'appel d'une galerie (dossier et sous-dossiers, une seule photo, téléchargement d'une photo, ZIP en plusieurs versions, partage, EXIF, filigrane, beaucoup de photos, format et qualité, protection) avec des exemples prêts à copier. Texte en français et en anglais (les autres langues portent l'anglais).
+
+## 1.44.2 — 2026-12-22
+
+### Fixed
+- Fenêtre BoxPlus : les métadonnées (bouton « appareil photo ») sont maintenant lues dans le fichier d'origine quand l'image affichée est une copie filigranée, dont la fabrication supprime l'EXIF. Seul le début du fichier d'origine est lu (512 Ko au plus), uniquement quand le visiteur a le droit de voir les métadonnées (variable metadata) ; l'orientation de la copie n'est pas modifiée. La copie filigranée ne contient toujours pas d'EXIF (ni de position GPS), elle reste donc sûre à diffuser.
+
+## 1.44.1 — 2026-12-22
+
+### Fixed
+- Fenêtre BoxPlus : quand la photo affichée ne contient aucune donnée EXIF lisible (par exemple une photo filigranée ou redimensionnée, ou une photo sans EXIF), le bouton « appareil photo » ouvrait un panneau vide, donc rien ne semblait se passer. Il affiche maintenant le message « Aucune métadonnée lisible dans cette image. » (nouvelle clé SIGPLUS_METADATA_NONE, traduite en français et en anglais ; les autres langues portent l'anglais).
+
+## 1.44.0 — 2026-12-22
+
+### Added
+- ZIP de la galerie en plusieurs versions : la variable `download_zip` accepte maintenant une liste, par exemple `download_zip=original,web,avif`. Chaque version donne un lien sous la galerie : `original` (images d'origine, comme avant ; `download_zip=1` reste valable), `web` (miniatures réduites avec le filigrane) et `avif` (images AVIF réduites avec le filigrane). La taille du plus grand côté se règle avec `zip_width` (1600 px par défaut, de 200 à 6000). Les versions `web` et `avif` demandent un filigrane (réglé dans l'onglet « Filigrane » ou dans la balise) : elles sont fabriquées à partir des images filigranées de la galerie, à la demande, puis gardées dans le cache. Si la fabrication est trop longue pour une seule requête, une petite page se recharge toute seule et le téléchargement démarre dès que tout est prêt. `avif` n'est proposé que si la bibliothèque d'images du serveur sait écrire de l'AVIF. Les valeurs d'une variable peuvent maintenant contenir des virgules sans guillemets (`download_zip=original,web`). Pour un administrateur, le bandeau jaune de diagnostic donne la raison quand une version n'est pas proposée.
+
+## 1.43.5 — 2026-12-22
+
+### Fixed
+- Gros dossiers : quand la limite de création d'aperçus d'une page est atteinte, la galerie s'affiche maintenant avec les photos déjà prêtes, suivie de la mention « Les photos de cette galerie sont en cours de préparation : actualisez la page pour afficher les suivantes ». Avant, toutes les galeries de la page disparaissaient sans message. Chaque rechargement ajoute des photos jusqu'à ce que la galerie soit complète. Correction liée : avec image_format=webp ou avif, l'arrêt de la limite n'est plus pris pour un échec de conversion (qui faisait retomber les photos au format d'origine).
+
+## 1.43.4 — 2026-12-22
+
+### Added
+- Diagnostic du lien ZIP : quand une galerie a `download_zip=1` mais que le lien « Télécharger toute la galerie (ZIP) » n'est pas affiché, un administrateur voit maintenant un bandeau jaune sous la galerie qui donne la raison : extension ZIP de PHP absente, source non locale ou avec joker, niveau d'accès insuffisant, galerie vide, plus de 500 images (avec le nombre trouvé) ou plus de 500 Mo (avec le poids). Les visiteurs ne voient rien. Nouveaux textes dans les 10 langues (français ; anglais pour les 9 autres).
+
+## 1.43.3 — 2026-12-22
+
+### Changed
+- Gros dossiers : la création des aperçus et miniatures est maintenant répartie sur plusieurs affichages de la page. Chaque affichage crée au plus 12 images AVIF, 32 images WebP ou 96 images JPEG/PNG (au moins une image est toujours créée), puis le plugin affiche son message « actualisez la page ». Les aperçus déjà créés sont conservés ; il suffit de recharger. Cela évite de saturer un hébergement mutualisé (erreur 503 ou « FatalError ») au premier affichage d'un dossier de plusieurs dizaines de Mo avec ses sous-dossiers, surtout en AVIF. Les visiteurs ne voient plus ce message une fois les aperçus créés.
+
+## 1.43.2 — 2026-12-22
+
+### Fixed
+- Correction : erreur fatale (page « FatalError » dans imagegenerator.php) à l'affichage d'une galerie avec beaucoup de photos quand le format des aperçus est AVIF. L'encodage AVIF est lent et pouvait dépasser le temps maximum de PHP au milieu d'une image. L'encodage est maintenant plus rapide (vitesse 9) et le plugin s'arrête proprement, avec son message de délai dépassé, s'il reste moins de 6 secondes : il suffit alors de recharger la page, les aperçus déjà créés sont conservés et le travail reprend où il s'était arrêté.
+
+## 1.43.1 — 2026-12-22
+
+### Fixed
+- Variables : `download_zip` et `share` sont ajoutées à la liste des variables de balise. Leur nom s'affiche maintenant en rouge sous les deux réglages (onglet « Images et dossiers ») et ces deux variables apparaissent dans l'onglet « Variables » (catégorie « Images et dossiers »), avec leurs valeurs. Aucun autre changement.
+
+## 1.43.0 — 2026-12-22
+
+### Added
+- Téléchargement de toute la galerie en ZIP : nouvelle variable `download_zip=1` (onglet « Images et dossiers », sous la protection des images). Un lien « Télécharger toute la galerie (ZIP) » s'affiche sous la galerie pour les visiteurs qui ont le niveau d'accès de la variable `download`. Le ZIP contient les images d'origine (celles du dossier fullsize s'il existe) avec leurs sous-dossiers selon la profondeur de la galerie ; il est créé à la demande puis supprimé du serveur. Limites : 500 images et 500 Mo par archive (au-delà, le lien n'est pas affiché). Sans effet pour une galerie distante, une source avec joker (*) ou sans l'extension ZIP de PHP. Le serveur revérifie le niveau d'accès à chaque téléchargement.
+- Bouton de partage d'une photo : nouvelle variable `share=1` (même onglet). La fenêtre pop-up BoxPlus affiche un bouton qui partage l'adresse de la photo affichée avec le menu de partage de l'appareil (téléphones, navigateurs compatibles) ou, à défaut, la copie dans le presse-papiers, avec un message de confirmation. Sans effet avec `protection=1` et avec les autres moteurs de fenêtre pop-up. Nouveaux fichiers : core/zip.php, media/js/share.js, media/css/share.css. Textes en 10 langues (les 6 langues ajoutées en 1.42.0 sont des traductions faites par Claude, à faire relire).
+
+### Security
+- Sécurité : le téléchargement d'une image seule (icône de téléchargement) ne vérifiait pas que l'image appartient à la galerie de la balise (condition de jointure manquante dans la requête) : une image d'une autre galerie pouvait être demandée par son numéro, avec le même niveau d'accès. La requête vérifie maintenant le dossier de la galerie.
+
+## 1.42.12 — 2026-12-22
+
+### Changed
+- En-têtes : deuxième ligne @link ajoutée (https://www.perlimpinpin.fr/software/sig-plus) après celle du dépôt GitHub, dans les fichiers PHP, JavaScript, CSS, SQL, de langue et dans le commentaire des manifestes. Aucun changement de code.
+
+## 1.42.11 — 2026-12-22
+
+### Changed
+- En-têtes : les lignes @author et @copyright sont maintenant séparées en deux, une pour Levente Hunyadi (travail d'origine) et une pour perlimpinpin.fr (évolution, maintenance et adaptation Joomla 5/6), dans les fichiers PHP, JavaScript, CSS, SQL, de langue et dans la notice de licence. Les fichiers nouveaux (photomap.php, protection.js, sigplusmap.js et sigplusmap.css) gardent une seule ligne perlimpinpin.fr. Aucun changement de code.
+
+## 1.42.10 — 2026-12-22
+
+### Changed
+- En-têtes, manifestes, NOTICE et README : la mention « modernisation Joomla 5/6 » est remplacée par « évolution, maintenance et adaptation Joomla 5/6 » (en anglais dans les fichiers : « further development, maintenance and Joomla 5/6 adaptation »). Aucun changement de code.
+
+## 1.42.9 — 2026-12-22
+
+### Changed
+- En-têtes harmonisés dans tous les fichiers du paquet (plugin, module, bouton de l'éditeur, paquet) : même bloc partout (description, extension, version, auteur, copyright, licence, projet d'origine, dépôt). Origine et modernisation sont distinguées : « Levente Hunyadi (travail d'origine) ; perlimpinpin.fr (modernisation Joomla 5/6) » pour les fichiers issus de sigplus, « perlimpinpin.fr » seul pour les fichiers nouveaux (photomap.php, protection.js, sigplusmap.js et sigplusmap.css). La licence est la même partout : GNU GPL version 3 ou ultérieure, avec la notice complète dans les fichiers PHP (le texte du copyright y mentionnait seulement Levente Hunyadi). La version figure maintenant aussi dans les fichiers de langue (70), les JavaScript et CSS de SIG-Plus (y compris compressés) et les fichiers SQL, et set-version.sh / check-version.sh la mettent à jour et la contrôlent. Les manifestes XML portent un commentaire de licence et d'origine. Les bibliothèques tierces (Leaflet, Fancybox, Slimbox2, exif.js) gardent leurs propres licences, sans modification. Les crédits de traduction (fr-FR, es-ES) sont conservés. Aucun changement de code : seuls les commentaires d'en-tête ont changé (166 fichiers).
+
+## 1.42.8 — 2026-12-22
+
+### Fixed
+- Bouton de l'éditeur : les variables de type Oui/Non à deux boutons (par exemple « Boutons précédent / suivant ») et les groupes de cases (par exemple « Effets de transition »), restées ouvertes en 1.42.7, sont maintenant fermées et s'ouvrent au clic comme les autres. Le nom de la variable est reconnu quelle que soit la balise qui le porte (label, légende ou autre).
+
+## 1.42.7 — 2026-12-22
+
+### Fixed
+- Bouton de l'éditeur : les variables restent fermées (seul leur nom est visible, par exemple « Légendes » ou « Couleur de fond ») ; un clic affiche la case à cocher et le choix. Une coche ✓ à côté du nom signale une variable qui sera insérée. Le bouton Insérer reste en haut sur fond blanc sans masquer les lignes. Cause du défaut vu en 1.42.6 : une ancienne copie compressée du script (button.min.js) était chargée à la place du nouveau script ; elle est supprimée.
+
+## 1.42.6 — 2026-12-22
+
+### Changed
+- Bouton de l'éditeur : chaque variable est maintenant une ligne fermée. Un clic sur son nom ouvre ses choix (liste, champ ou Oui/Non) et un second clic les referme ; cocher la case de la variable les ouvre aussi. La flèche ▸/▾ indique l'état.
+
+## 1.42.5 — 2026-12-22
+
+### Changed
+- Bouton de l'éditeur : les groupes de réglages (thèmes) sont maintenant fermés au départ et s'ouvrent d'un clic sur leur titre, au lieu d'une longue liste de toutes les options. La fenêtre est plus haute (720 px au lieu de 400) et plus large (720 px au lieu de 500), et le bouton Insérer reste visible en haut quand on fait défiler. La page de réglages est régénérée automatiquement après la mise à jour.
+
+## 1.42.4 — 2026-12-22
+
+### Fixed
+- Bouton de l'éditeur : la fenêtre « sigplus » s'ouvrait vide. Elle pointait vers un fichier d'attente vide (button.html) au lieu de la page de réglages générée pour la langue de l'administration (button.fr-FR.html, par exemple). Elle affiche maintenant les réglages de la galerie et le bouton Insérer.
+
+## 1.42.3 — 2026-12-22
+
+### Fixed
+- Bouton de l'éditeur : correction de l'erreur « createButton(): Argument #2 ($asset) must be of type string, int given » à l'ouverture d'un article existant dans l'éditeur (Joomla 6 fournit l'identifiant de l'élément sous forme de nombre). Le bouton accepte maintenant un nom ou un identifiant.
+
+## 1.42.2 — 2026-12-22
+
+### Fixed
+- Module, filigrane : un logo choisi dans le module, sans texte, remplace maintenant le texte du filigrane réglé dans le plugin (comme pour une balise avec seulement watermark-logo, et dans l'autre sens pour un texte sans logo). Avant, le champ texte vide du module reprenait le texte du plugin, qui l'emportait sur le logo : l'affichage ne correspondait pas aux réglages du module. La note du module le précise (10 langues).
+
+## 1.42.1 — 2026-12-22
+
+### Changed
+- Module : les libellés et les aides du module disent maintenant clairement ce qui le concerne. « Activer le filigrane sur tout le site » devient « Activer le filigrane pour l'affichage des images du module » (il n'agit que sur la galerie du module ; les galeries des articles suivent le réglage du plugin), avec une note propre au module. Les aides de la largeur et de la hauteur des aperçus et de la barre de miniatures ne parlent plus de « l'article ». Textes dans les 10 langues. Aucun changement de comportement.
+
+## 1.42.0 — 2026-12-22
+
+### Added
+- Nouvelles langues de l'interface : italien (it-IT), polonais (pl-PL), russe (ru-RU), arabe (ar-AA), ukrainien (uk-UA) et portugais du Portugal (pt-PT), pour le plugin, le module, le bouton de l'éditeur et le paquet (692 textes chacune). Traductions faites par Claude (IA) : à faire relire par un locuteur natif ; l'affichage de droite à gauche de l'arabe n'a pas été vérifié dans l'administration de Joomla. Aucun changement de code.
+
 ## 1.41.6 — 2026-12-22
 
 ### Changed

@@ -1,9 +1,32 @@
 <?php
 /**
 * @file
-* @brief    sigplus Image Gallery Plus plug-in for Joomla: photo map (GPS coordinates read from the EXIF data of the gallery images)
+* @brief     sigplus Image Gallery Plus plug-in for Joomla: photo map (GPS coordinates read from the EXIF data of the gallery images)
+* @package   SIG-Plus (plg_content_sigplus)
+* @version   1.50.1
+* @author    perlimpinpin.fr
 * @copyright (C) 2026 perlimpinpin.fr
 * @license   GNU General Public License version 3 or later; see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
+* @link      https://github.com/perlim-pinpin/SIG-Plus
+* @link      https://www.perlimpinpin.fr/software/sig-plus
+*/
+
+/*
+* SIG-Plus (sigplus Image Gallery Plus) for Joomla 5/6
+* Copyright (C) 2026 perlimpinpin.fr
+*
+* SIG-Plus is free software: you can redistribute it and/or modify
+* it under the terms of the GNU General Public License as published by
+* the Free Software Foundation, either version 3 of the License, or
+* (at your option) any later version.
+*
+* SIG-Plus is distributed in the hope that it will be useful,
+* but WITHOUT ANY WARRANTY; without even the implied warranty of
+* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+* GNU General Public License for more details.
+*
+* You should have received a copy of the GNU General Public License
+* along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
 // no direct access

@@ -1,10 +1,36 @@
 <?php
 /**
 * @file
-* @brief    SIG-Plus status panel (administration back-end)
-* @author   Levente Hunyadi (original), modernised for Joomla 5/6
-* @copyright (C) 2009-2026 Levente Hunyadi (original work); (C) 2026 perlimpinpin.fr (Joomla 5/6 modernisation)
+* @brief     SIG-Plus status panel (administration back-end)
+* @package   SIG-Plus (plg_content_sigplus)
+* @version   1.50.1
+* @author    Levente Hunyadi (original work)
+* @author    perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
+* @copyright (C) 2009-2026 Levente Hunyadi (original work)
+* @copyright (C) 2026 perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
 * @license   GNU General Public License version 3 or later; see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
+* @see       https://hunyadi.info.hu/projects/sigplus (original project)
+* @link      https://github.com/perlim-pinpin/SIG-Plus
+* @link      https://www.perlimpinpin.fr/software/sig-plus
+*/
+
+/*
+* SIG-Plus (sigplus Image Gallery Plus) for Joomla 5/6
+* Copyright (C) 2009-2026 Levente Hunyadi (original work)
+* Copyright (C) 2026 perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
+*
+* SIG-Plus is free software: you can redistribute it and/or modify
+* it under the terms of the GNU General Public License as published by
+* the Free Software Foundation, either version 3 of the License, or
+* (at your option) any later version.
+*
+* SIG-Plus is distributed in the hope that it will be useful,
+* but WITHOUT ANY WARRANTY; without even the implied warranty of
+* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+* GNU General Public License for more details.
+*
+* You should have received a copy of the GNU General Public License
+* along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
 declare(strict_types=1);
@@ -95,6 +121,7 @@ class StatusField extends FormField {
 			.$this->table('SIGPLUS_STATUS_SEC_IMAGES', $images)
 			.$this->table('SIGPLUS_STATUS_SEC_FORMATS', $formats)
 			.$this->table('SIGPLUS_STATUS_SEC_FOLDERS', $folders)
+			.$this->table('SIGPLUS_STATUS_SEC_ERRORS', [[Text::_('SIGPLUS_STATUS_ERRLOG'), $this->errorLog(), null]])
 			.'</div>';
 	}
 
@@ -246,7 +273,56 @@ class StatusField extends FormField {
 		if (!is_array($lines) || $lines === []) {
 			return Text::_('SIGPLUS_STATUS_WMLOG_EMPTY');
 		}
-		return '<pre class="mb-0" style="white-space:pre-wrap;font-size:.8em">'.htmlspecialchars(implode("\n", array_slice($lines, -8))).'</pre>';
+		return '<pre class="mb-0" style="white-space:pre-wrap;font-size:.8em">'.htmlspecialchars(implode("\n", array_map([$this, 'translateLogLine'], array_slice($lines, -8)))).'</pre>';
+	}
+
+	/** Last lines of the error log (watermark and ZIP archive failures). */
+	private function errorLog(): string {
+		try {
+			require_once dirname(__DIR__, 2).'/core/imagegenerator.php';
+			$path = \SigPlusNovoWatermarkStamp::errorLogPath();
+			$lines = is_file($path) ? file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) : false;
+		} catch (\Throwable $e) {
+			$lines = false;
+		}
+		if (!is_array($lines) || $lines === []) {
+			return Text::_('SIGPLUS_STATUS_ERRLOG_EMPTY');
+		}
+		return '<pre class="mb-0" style="white-space:pre-wrap;font-size:.8em">'.htmlspecialchars(implode("\n", array_map([$this, 'translateLogLine'], array_slice($lines, -15)))).'</pre>';
+	}
+
+	/**
+	* Shows a line of the watermark or error log in the language of the administrator. The files keep the English lines written by the gallery;
+	* the date and time, file names, paths and messages of the image library are kept as they are. A line that is not recognised is left unchanged.
+	*/
+	private function translateLogLine(string $line): string {
+		if (!preg_match('/^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d) (.*)$/s', $line, $parts)) {
+			return $line;
+		}
+		[, $time, $text] = $parts;
+		$prefix = '';
+		if (strncmp($text, 'ERROR ', 6) === 0) {
+			$prefix = 'ERROR ';
+			$text = substr($text, 6);
+		}
+		$patterns = [
+			['/^PAUSE (\S*) - server time limit reached.*$/s', 'SIGPLUS_LOG_PAUSE'],
+			['/^(\S+) - could not save the watermarked image\. ?(.*)$/s', 'SIGPLUS_LOG_SAVE_FAILED'],
+			['/^Library failed \((.*)\), retrying with GD: (.*)$/s', 'SIGPLUS_LOG_LIB_RETRY'],
+			['/^(\S+) - the watermark needs a text or a logo.*$/s', 'SIGPLUS_LOG_NEEDS_STAMP'],
+			['/^(\S+) - the text watermark needs the GD extension.*$/s', 'SIGPLUS_LOG_NEEDS_GD'],
+			['/^(\S+) - font file not found: (.*) \(the fonts folder.*$/s', 'SIGPLUS_LOG_FONT'],
+			['/^(\S+) - unable to prepare the watermark.*$/s', 'SIGPLUS_LOG_PREPARE'],
+			['/^ZIP (\S+) - (\S+) could not be reduced \((\d+x\d+)\), the original size is used\. ?(.*)$/s', 'SIGPLUS_LOG_ZIP_FAILED'],
+		];
+		foreach ($patterns as [$regex, $key]) {
+			if (preg_match($regex, $text, $found)) {
+				array_shift($found);
+				$message = Text::sprintf($key, ...array_pad($found, 4, ''));
+				return $time.' '.$prefix.trim($message);
+			}
+		}
+		return $line;
 	}
 
 	private function yesNo(bool $value): string {

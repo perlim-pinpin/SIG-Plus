@@ -1,9 +1,16 @@
-/**@license sigplus client-side initialization script
-* @author  Levente Hunyadi
-* @version 1.5.0
-* @remarks Copyright (C) 2011-2017 Levente Hunyadi
-* @remarks Licensed under GNU/GPLv3, see https://www.gnu.org/licenses/gpl-3.0.html
-* @see     https://hunyadi.info.hu/projects/sigplus
+/**@license
+* @file
+* @brief     sigplus client-side initialization script
+* @package   SIG-Plus (plg_content_sigplus)
+* @version   1.50.1
+* @author    Levente Hunyadi (original work)
+* @author    perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
+* @copyright (C) 2009-2026 Levente Hunyadi (original work)
+* @copyright (C) 2026 perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
+* @license   GNU General Public License version 3 or later; see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
+* @see       https://hunyadi.info.hu/projects/sigplus (original project)
+* @link      https://github.com/perlim-pinpin/SIG-Plus
+* @link      https://www.perlimpinpin.fr/software/sig-plus
 **/
 
 /*{"compilation_level":"ADVANCED_OPTIMIZATIONS"}*/

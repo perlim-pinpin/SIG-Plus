@@ -1,13 +1,22 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!--
+  SIG-Plus (mod_sigplus) - Joomla 5/6 manifest
+  Copyright (C) 2009-2026 Levente Hunyadi (original work)
+  Copyright (C) 2026 perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
+  License: GNU General Public License version 3 or later, see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
+  Original project: https://hunyadi.info.hu/projects/sigplus - Development and maintenance: https://github.com/perlim-pinpin/SIG-Plus
+  Website: https://www.perlimpinpin.fr/software/sig-plus
+  The version below is set for the whole package by set-version.sh.
+-->
 <extension type="module" client="site" method="upgrade">
 	<name>MOD_SIGPLUS</name>
 	<author>Levente Hunyadi (original) / perlimpinpin.fr (Joomla 5/6)</author>
 	<authorEmail>contact@perlimpinpin.fr</authorEmail>
-	<creationDate>2026-12-22</creationDate>
-	<copyright>© 2009-2026 Levente Hunyadi (original work). © 2026 perlimpinpin.fr (modernisation). All rights reserved.</copyright>
+	<creationDate>2026-12-25</creationDate>
+	<copyright>© 2009-2026 Levente Hunyadi (original work). © 2026 perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation). All rights reserved.</copyright>
 	<license>GNU/GPLv3 https://www.gnu.org/licenses/gpl-3.0.html</license>
 	<authorUrl>https://perlimpinpin.fr</authorUrl>
-	<version>1.41.6</version>
+	<version>1.50.1</version>
 	
 	<description>MOD_SIGPLUS_DESCRIPTION</description>
 	<namespace path="src">Hunyadi\Module\Sigplus</namespace>
@@ -28,6 +37,26 @@
 		<language tag="fr-FR">fr-FR/fr-FR.mod_sigplus.sys.ini</language>
 		<language tag="es-ES">es-ES/es-ES.mod_sigplus.ini</language>
 		<language tag="es-ES">es-ES/es-ES.mod_sigplus.sys.ini</language>
+		<language tag="it-IT">it-IT/it-IT.mod_sigplus.ini</language>
+		<language tag="it-IT">it-IT/it-IT.mod_sigplus.sys.ini</language>
+		<language tag="pl-PL">pl-PL/pl-PL.mod_sigplus.ini</language>
+		<language tag="pl-PL">pl-PL/pl-PL.mod_sigplus.sys.ini</language>
+		<language tag="ru-RU">ru-RU/ru-RU.mod_sigplus.ini</language>
+		<language tag="ru-RU">ru-RU/ru-RU.mod_sigplus.sys.ini</language>
+		<language tag="ar-AA">ar-AA/ar-AA.mod_sigplus.ini</language>
+		<language tag="ar-AA">ar-AA/ar-AA.mod_sigplus.sys.ini</language>
+		<language tag="uk-UA">uk-UA/uk-UA.mod_sigplus.ini</language>
+		<language tag="uk-UA">uk-UA/uk-UA.mod_sigplus.sys.ini</language>
+		<language tag="pt-PT">pt-PT/pt-PT.mod_sigplus.ini</language>
+		<language tag="pt-PT">pt-PT/pt-PT.mod_sigplus.sys.ini</language>
+		<language tag="nl-NL">nl-NL/nl-NL.mod_sigplus.ini</language>
+		<language tag="nl-NL">nl-NL/nl-NL.mod_sigplus.sys.ini</language>
+		<language tag="sv-SE">sv-SE/sv-SE.mod_sigplus.ini</language>
+		<language tag="sv-SE">sv-SE/sv-SE.mod_sigplus.sys.ini</language>
+		<language tag="nb-NO">nb-NO/nb-NO.mod_sigplus.ini</language>
+		<language tag="nb-NO">nb-NO/nb-NO.mod_sigplus.sys.ini</language>
+		<language tag="fi-FI">fi-FI/fi-FI.mod_sigplus.ini</language>
+		<language tag="fi-FI">fi-FI/fi-FI.mod_sigplus.sys.ini</language>
 	</languages>
 	<config>
 		<fields name="params">
@@ -54,8 +83,8 @@
 					<option value="after-clear">SIGPLUS_ALIGNMENT_AFTER</option>
 				</field>
 				<field type="spacer" label="SIGPLUS_CATEGORY_PREVIEW" />
-				<field name="preview_width" type="text" default="200" label="SIGPLUS_PREVIEW_WIDTH" description="SIGPLUS_PREVIEW_WIDTH_DESCRIPTION" />
-				<field name="preview_height" type="text" default="200" label="SIGPLUS_PREVIEW_HEIGHT" description="SIGPLUS_PREVIEW_HEIGHT_DESCRIPTION" />
+				<field name="preview_width" type="text" default="200" label="SIGPLUS_PREVIEW_WIDTH" description="SIGPLUS_MOD_PREVIEW_WIDTH_DESCRIPTION" />
+				<field name="preview_height" type="text" default="200" label="SIGPLUS_PREVIEW_HEIGHT" description="SIGPLUS_MOD_PREVIEW_HEIGHT_DESCRIPTION" />
 				<field name="preview_crop" type="radio" default="0" label="SIGPLUS_PREVIEW_CROP" description="SIGPLUS_PREVIEW_CROP_DESCRIPTION">
 					<option value="1">JYES</option>
 					<option value="0">JNO</option>
@@ -81,7 +110,7 @@
 					<option value="1">JYES</option>
 					<option value="0">JNO</option>
 				</field>
-				<field name="lightbox_thumbs" type="list" default="inside" label="SIGPLUS_LIGHTBOX_THUMBS" description="SIGPLUS_LIGHTBOX_THUMBS_DESCRIPTION">
+				<field name="lightbox_thumbs" type="list" default="inside" label="SIGPLUS_LIGHTBOX_THUMBS" description="SIGPLUS_MOD_LIGHTBOX_THUMBS_DESCRIPTION">
 					<option value="inside">SIGPLUS_LIGHTBOX_THUMBS_INSIDE</option>
 					<option value="outside">SIGPLUS_LIGHTBOX_THUMBS_OUTSIDE</option>
 					<option value="none">JHIDE</option>
@@ -187,11 +216,11 @@
 				</field>
 				<field name="depth" type="number" min="-1" step="0" default="0" label="SIGPLUS_DEPTH" description="SIGPLUS_DEPTH_DESCRIPTION" />
 				<field type="spacer" label="SIGPLUS_CATEGORY_WATERMARK" />
-				<field name="watermark_site" type="radio" layout="joomla.form.field.radio.switcher" default="1" filter="integer" label="SIGPLUS_WATERMARK_SITE" description="SIGPLUS_WATERMARK_SITE_DESCRIPTION">
+				<field name="watermark_site" type="radio" layout="joomla.form.field.radio.switcher" default="1" filter="integer" label="SIGPLUS_MOD_WATERMARK_SITE" description="SIGPLUS_MOD_WATERMARK_SITE_DESCRIPTION">
 					<option value="0">JNO</option>
 					<option value="1">JYES</option>
 				</field>
-				<field name="watermark_note" type="note" description="SIGPLUS_WATERMARK_NOTE" class="alert alert-info" />
+				<field name="watermark_note" type="note" description="SIGPLUS_MOD_WATERMARK_NOTE" class="alert alert-info" />
 				<field name="watermark_position" type="list" default="" label="SIGPLUS_WATERMARK_POSITION" description="SIGPLUS_WATERMARK_POSITION_DESCRIPTION">
 					<option value="">SIGPLUS_ALIGNMENT_NONE</option>
 					<option value="n">SIGPLUS_ALIGNMENT_NORTH</option>

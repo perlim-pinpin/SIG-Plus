@@ -1,10 +1,16 @@
-/**
-* boxplusx: a versatile lightweight pop-up window engine
-* @author  Levente Hunyadi
-* @version 1.0
-* @remarks Copyright (C) 2009-2021 Levente Hunyadi
-* @remarks Licensed under GNU/GPLv3, see https://www.gnu.org/licenses/gpl-3.0.html
-* @see     https://hunyadi.info.hu/projects/boxplusx
+/**@license
+* @file
+* @brief     boxplusx: a versatile lightweight pop-up window engine
+* @package   SIG-Plus (plg_content_sigplus)
+* @version   1.50.1
+* @author    Levente Hunyadi (original work)
+* @author    perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
+* @copyright (C) 2009-2026 Levente Hunyadi (original work)
+* @copyright (C) 2026 perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
+* @license   GNU General Public License version 3 or later; see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
+* @see       https://hunyadi.info.hu/projects/sigplus (original project)
+* @link      https://github.com/perlim-pinpin/SIG-Plus
+* @link      https://www.perlimpinpin.fr/software/sig-plus
 **/
 
 // NOTE: This file has been generated from a TypeScript source
@@ -255,6 +261,24 @@ function getImageOrientationFromBlob(blob) {
 * @param extractMetadata Whether to attempt obtaining metadata other than image orientation.
 * @return Promise fulfilled with EXIF orientation and metadata.
 */
+function sigplusFetchImageHead(url, size) {
+	return fetch(url, { headers: { Range: 'bytes=0-' + (size - 1) }, credentials: 'same-origin' }).then((r) => {
+		if (!r.ok) { throw new Error('http'); }
+		if (!r.body || !r.body.getReader) { return r.arrayBuffer(); }
+		let reader = r.body.getReader(), chunks = [], len = 0;
+		let pump = () => reader.read().then((step) => {
+			if (step.value) { chunks.push(step.value); len += step.value.length; }
+			if (step.done || len >= size) {
+				reader.cancel();
+				let out = new Uint8Array(Math.min(len, size)), o = 0;
+				for (let c of chunks) { let n = Math.min(c.length, out.length - o); out.set(c.subarray(0, n), o); o += n; if (o >= out.length) { break; } }
+				return out.buffer;
+			}
+			return pump();
+		});
+		return pump();
+	});
+}
 function getImageMetadata(image, extractMetadata = false) {
 	return new Promise((resolve) => {
 		let url = image.src;
@@ -264,6 +288,15 @@ function getImageMetadata(image, extractMetadata = false) {
 			}); // cross-origin requests are only supported for protocol schemes such as 'http' and 'https'
 		}
 		let EXIF = window.EXIF;
+		let original = image['sigplusOriginal'];
+		if (extractMetadata && !!EXIF && original && typeof fetch === 'function' && !!EXIF.readFromBinaryFile) {
+			// the displayed image is a copy without EXIF (watermark, resizing): read metadata from the head of the original file
+			sigplusFetchImageHead(original, 524288).then((buffer) => {
+				let tags = EXIF.readFromBinaryFile(buffer);
+				resolve({ orientation: ImageOrientation.NoInformation, metadata: tags && Object.keys(tags).length > 0 ? tags : {} });  // orientation already applied to the copy
+			}).catch(() => { resolve({ orientation: ImageOrientation.NoInformation, metadata: {} }); });
+			return;
+		}
 		if (extractMetadata && !!EXIF) {
 			// use third-party plugin Exif.js to extract orientation and metadata, see <https://github.com/exif-js/exif-js>
 			EXIF.getData(image, () => {
@@ -534,6 +567,7 @@ const BoxPlusXOptionsDefaults = {
 	captions: BoxPlusXPosition.Below,
 	contextmenu: true,
 	metadata: false,
+	nometadata: '',
 	dir: BoxPlusXWritingSystem.LeftToRight,
 	history: false
 };
@@ -708,6 +742,7 @@ function elementsToProperties(elements) {
 		// extract the HTML data attribute "download", which tells the engine where to look for the high-resolution
 		// original, should the visitor choose to save a copy of the image to their computer
 		let download = elem.dataset['download'];
+		let original = elem.dataset['original'];
 		let image;
 		let images = elem.getElementsByTagName('img');
 		if (images.length > 0) {
@@ -721,6 +756,7 @@ function elementsToProperties(elements) {
 			title,
 			description,
 			download,
+			original,
 		};
 	});
 }
@@ -1425,6 +1461,7 @@ let BoxPlusXDialog = BoxPlusXDialog_1 = class BoxPlusXDialog {
 			}
 			image.addEventListener('load', (_) => {
 				// try extracting image EXIF orientation for photos
+				image['sigplusOriginal'] = member.original;
 				getImageMetadata(image, this.options.metadata).then(data => {
 					let container = document.createDocumentFragment();
 					// set image
@@ -1491,6 +1528,13 @@ let BoxPlusXDialog = BoxPlusXDialog_1 = class BoxPlusXDialog {
 								table.appendChild(row);
 							}
 						});
+						if (keys.length === 0) {  // the displayed image carries no readable metadata: say so instead of showing an empty panel
+							let row = document.createElement('tr');
+							let cell = document.createElement('td');
+							cell.innerText = this.options.nometadata || 'No metadata found in this image.';
+							row.appendChild(cell);
+							table.appendChild(row);
+						}
 						textElement.appendChild(table);
 						container.appendChild(textElement);
 					}

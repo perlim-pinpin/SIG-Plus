@@ -1,3 +1,15 @@
+/**@license
+* @file
+* @brief     sigplus: map of the photos that have GPS coordinates (EXIF), uses Leaflet
+* @package   SIG-Plus (plg_content_sigplus)
+* @version   1.50.1
+* @author    perlimpinpin.fr
+* @copyright (C) 2026 perlimpinpin.fr
+* @license   GNU General Public License version 3 or later; see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
+* @link      https://github.com/perlim-pinpin/SIG-Plus
+* @link      https://www.perlimpinpin.fr/software/sig-plus
+**/
+
 /**
 * sigplus: map of the photos that have GPS coordinates (EXIF). Uses Leaflet.
 * Photos that are close to each other at the current zoom level are grouped under one icon showing their number.

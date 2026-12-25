@@ -1,8 +1,15 @@
 --
--- sigplus Image Gallery Plus plug-in for Joomla
--- Copyright (C) 2009-2026 Levente Hunyadi. All rights reserved.
--- Licensed under GNU/GPLv3, see https://www.gnu.org/licenses/gpl-3.0.html
--- https://hunyadi.info.hu/sigplus
+-- uninstall.mysql.utf8.sql
+-- @package   SIG-Plus (plg_content_sigplus)
+-- @version   1.50.1
+-- @author    Levente Hunyadi (original work)
+-- @author    perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
+-- @copyright (C) 2009-2026 Levente Hunyadi (original work)
+-- @copyright (C) 2026 perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
+-- @license   GNU General Public License version 3 or later; see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
+-- @see       https://hunyadi.info.hu/projects/sigplus (original project)
+-- @link      https://github.com/perlim-pinpin/SIG-Plus
+-- @link      https://www.perlimpinpin.fr/software/sig-plus
 --
 
 SET @SIGPLUS_OLD_FOREIGN_KEY_CHECKS = @@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS = 0;

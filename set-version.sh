@@ -21,9 +21,12 @@ sed -i.bak "s|define('SIGPLUS_VERSION', '[^']*')|define('SIGPLUS_VERSION', '$NEW
 sed -i.bak "s|define('SIGPLUS_VERSION_PLUGIN', '[^']*')|define('SIGPLUS_VERSION_PLUGIN', '$NEW')|" plg_content_sigplus/src/Extension/Sigplus.php
 sed -i.bak "s|define('SIGPLUS_VERSION_MODULE', '[^']*')|define('SIGPLUS_VERSION_MODULE', '$NEW')|" mod_sigplus/src/Dispatcher/Dispatcher.php
 
-# en-têtes @version des fichiers PHP et NOTICE.txt
-find plg_content_sigplus plg_button_sigplus mod_sigplus -name '*.php' -exec \
-	sed -i.bak -E "s|^(\* @version +)[0-9]+\.[0-9]+\.[0-9]+|\1$NEW|" {} +
+# en-têtes @version : tous les fichiers de SIG-Plus qui portent l'en-tête type (« @package   SIG-Plus »)
+# PHP/JS/CSS (« * @version »), JS compressés (« @version »), langues (« ; @version »), SQL (« -- @version »).
+# Les bibliothèques tierces n'ont pas cet en-tête : elles ne sont pas touchées.
+for F in $(grep -rl --include='*.php' --include='*.js' --include='*.css' --include='*.ini' --include='*.sql' -e '@package   SIG-Plus' plg_content_sigplus plg_button_sigplus mod_sigplus language); do
+	sed -i.bak -E "1,20s/^((\* |; |-- )?@version +)[0-9]+\.[0-9]+\.[0-9]+/\1$NEW/" "$F"
+done
 for F in NOTICE.txt plg_content_sigplus/NOTICE.txt plg_button_sigplus/NOTICE.txt mod_sigplus/NOTICE.txt; do
 	[ -f "$F" ] && sed -i.bak -E "s|– version [0-9]+\.[0-9]+\.[0-9]+|– version $NEW|" "$F"
 done

@@ -1,13 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  SIG-Plus (plg_content_sigplus) - Joomla 5/6 manifest
+  Copyright (C) 2009-2026 Levente Hunyadi (original work)
+  Copyright (C) 2026 perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
+  License: GNU General Public License version 3 or later, see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
+  Original project: https://hunyadi.info.hu/projects/sigplus - Development and maintenance: https://github.com/perlim-pinpin/SIG-Plus
+  Website: https://www.perlimpinpin.fr/software/sig-plus
+  The version below is set for the whole package by set-version.sh.
+-->
 <extension type="plugin" group="content" method="upgrade">
 	<name>plg_content_sigplus</name>
 	<author>Levente Hunyadi (original) / perlimpinpin.fr (Joomla 5/6)</author>
 	<authorEmail>contact@perlimpinpin.fr</authorEmail>
-	<creationDate>2026-12-22</creationDate>
-	<copyright>© 2009-2026 Levente Hunyadi (original work). © 2026 perlimpinpin.fr (modernisation). All rights reserved.</copyright>
+	<creationDate>2026-12-25</creationDate>
+	<copyright>© 2009-2026 Levente Hunyadi (original work). © 2026 perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation). All rights reserved.</copyright>
 	<license>GNU/GPLv3 https://www.gnu.org/licenses/gpl-3.0.html</license>
 	<authorUrl>https://perlimpinpin.fr</authorUrl>
-	<version>1.41.6</version>
+	<version>1.50.1</version>
 	
 	<description>SIGPLUS_DESCRIPTION</description>
 	<namespace path="src">Hunyadi\Plugin\Content\Sigplus</namespace>
@@ -49,6 +58,26 @@
 		<language tag="fr-FR">fr-FR/fr-FR.plg_content_sigplus.sys.ini</language>
 		<language tag="es-ES">es-ES/es-ES.plg_content_sigplus.ini</language>
 		<language tag="es-ES">es-ES/es-ES.plg_content_sigplus.sys.ini</language>
+		<language tag="it-IT">it-IT/it-IT.plg_content_sigplus.ini</language>
+		<language tag="it-IT">it-IT/it-IT.plg_content_sigplus.sys.ini</language>
+		<language tag="pl-PL">pl-PL/pl-PL.plg_content_sigplus.ini</language>
+		<language tag="pl-PL">pl-PL/pl-PL.plg_content_sigplus.sys.ini</language>
+		<language tag="ru-RU">ru-RU/ru-RU.plg_content_sigplus.ini</language>
+		<language tag="ru-RU">ru-RU/ru-RU.plg_content_sigplus.sys.ini</language>
+		<language tag="ar-AA">ar-AA/ar-AA.plg_content_sigplus.ini</language>
+		<language tag="ar-AA">ar-AA/ar-AA.plg_content_sigplus.sys.ini</language>
+		<language tag="uk-UA">uk-UA/uk-UA.plg_content_sigplus.ini</language>
+		<language tag="uk-UA">uk-UA/uk-UA.plg_content_sigplus.sys.ini</language>
+		<language tag="pt-PT">pt-PT/pt-PT.plg_content_sigplus.ini</language>
+		<language tag="pt-PT">pt-PT/pt-PT.plg_content_sigplus.sys.ini</language>
+		<language tag="nl-NL">nl-NL/nl-NL.plg_content_sigplus.ini</language>
+		<language tag="nl-NL">nl-NL/nl-NL.plg_content_sigplus.sys.ini</language>
+		<language tag="sv-SE">sv-SE/sv-SE.plg_content_sigplus.ini</language>
+		<language tag="sv-SE">sv-SE/sv-SE.plg_content_sigplus.sys.ini</language>
+		<language tag="nb-NO">nb-NO/nb-NO.plg_content_sigplus.ini</language>
+		<language tag="nb-NO">nb-NO/nb-NO.plg_content_sigplus.sys.ini</language>
+		<language tag="fi-FI">fi-FI/fi-FI.plg_content_sigplus.ini</language>
+		<language tag="fi-FI">fi-FI/fi-FI.plg_content_sigplus.sys.ini</language>
 	</languages>
 	<config>
 		<fields name="params">
@@ -115,11 +144,18 @@
 					<option value="filename">SIGPLUS_SORT_CRITERION_FILENAME</option>
 					<option value="mtime">SIGPLUS_SORT_CRITERION_MTIME</option>
 					<option value="filesize">SIGPLUS_SORT_CRITERION_FILESIZE</option>
+					<option value="taken">SIGPLUS_SORT_CRITERION_TAKEN</option>
 					<option value="random">SIGPLUS_SORT_CRITERION_RANDOM</option>
 				</field>
 				<field name="sort_order" type="list" default="0" showon="sort_criterion!:random" label="SIGPLUS_SORT_ORDER" description="SIGPLUS_SORT_ORDER_DESCRIPTION">
 					<option value="0">SIGPLUS_SORT_ORDER_ASCENDING</option>
 					<option value="1">SIGPLUS_SORT_ORDER_DESCENDING</option>
+				</field>
+				<field name="group_by" type="list" default="none" label="SIGPLUS_GROUP_BY" description="SIGPLUS_GROUP_BY_DESCRIPTION">
+					<option value="none">SIGPLUS_GROUP_BY_NONE</option>
+					<option value="day">SIGPLUS_GROUP_BY_DAY</option>
+					<option value="month">SIGPLUS_GROUP_BY_MONTH</option>
+					<option value="year">SIGPLUS_GROUP_BY_YEAR</option>
 				</field>
 				<field type="spacer" hr="true" />
 				<field type="spacer" label="SIGPLUS_CATEGORY_DOWNLOAD" />
@@ -133,6 +169,23 @@
 				<field name="protection" type="radio" default="0" label="SIGPLUS_PROTECTION" description="SIGPLUS_PROTECTION_DESCRIPTION">
 					<option value="1">JYES</option>
 					<option value="0">JNO</option>
+				</field>
+				<field name="download_zip" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="SIGPLUS_DOWNLOAD_ZIP" description="SIGPLUS_DOWNLOAD_ZIP_DESCRIPTION">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="zip_images" type="checkboxes" default="" showon="download_zip:1" label="SIGPLUS_ZIP_IMAGES" description="SIGPLUS_ZIP_IMAGES_DESCRIPTION">
+					<option value="original">SIGPLUS_ZIP_IMAGES_ORIGINAL</option>
+					<option value="original-wm">SIGPLUS_ZIP_IMAGES_ORIGINAL_WM</option>
+					<option value="popup">SIGPLUS_ZIP_IMAGES_POPUP</option>
+					<option value="preview">SIGPLUS_ZIP_IMAGES_PREVIEW</option>
+					<option value="preview-wm">SIGPLUS_ZIP_IMAGES_PREVIEW_WM</option>
+					<option value="web">SIGPLUS_ZIP_IMAGES_WEB</option>
+					<option value="avif">SIGPLUS_ZIP_IMAGES_AVIF</option>
+				</field>
+				<field name="share" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="SIGPLUS_SHARE" description="SIGPLUS_SHARE_DESCRIPTION">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
 				</field>
 				<field name="variables_images" type="variables" part="images" hiddenLabel="true" filter="unset" />
 			</fieldset>
@@ -557,6 +610,9 @@
 				</field>
 				<field type="spacer" hr="true" />
 				<field name="variables_advanced" type="variables" part="advanced" hiddenLabel="true" filter="unset" />
+			</fieldset>
+			<fieldset name="examples" label="SIGPLUS_FIELDSET_EXAMPLES" addfieldprefix="Hunyadi\Plugin\Content\Sigplus\Field">
+				<field name="examples_intro" type="note" description="SIGPLUS_EXAMPLES_INTRO" class="alert alert-info" />
 			</fieldset>
 			<fieldset name="variables" label="SIGPLUS_FIELDSET_VARIABLES" addfieldprefix="Hunyadi\Plugin\Content\Sigplus\Field">
 				<field name="varhints" type="varhints" hiddenLabel="true" filter="unset" />

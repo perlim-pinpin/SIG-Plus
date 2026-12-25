@@ -1,24 +1,30 @@
 <?php
 /**
 * @file
-* @brief    sigplus Image Gallery Plus plug-in for Joomla
-* @author   Levente Hunyadi
-* @version  1.41.6
-* @copyright (C) 2009-2026 Levente Hunyadi (original work); (C) 2026 perlimpinpin.fr (Joomla 5/6 modernisation)
+* @brief     sigplus Image Gallery Plus plug-in for Joomla
+* @package   SIG-Plus (plg_content_sigplus)
+* @version   1.50.1
+* @author    Levente Hunyadi (original work)
+* @author    perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
+* @copyright (C) 2009-2026 Levente Hunyadi (original work)
+* @copyright (C) 2026 perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
 * @license   GNU General Public License version 3 or later; see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
-* @see      https://hunyadi.info.hu/projects/sigplus
+* @see       https://hunyadi.info.hu/projects/sigplus (original project)
+* @link      https://github.com/perlim-pinpin/SIG-Plus
+* @link      https://www.perlimpinpin.fr/software/sig-plus
 */
 
 /*
-* sigplus Image Gallery Plus plug-in for Joomla
-* Copyright 2009-2026 Levente Hunyadi
+* SIG-Plus (sigplus Image Gallery Plus) for Joomla 5/6
+* Copyright (C) 2009-2026 Levente Hunyadi (original work)
+* Copyright (C) 2026 perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
 *
-* sigplus is free software: you can redistribute it and/or modify
+* SIG-Plus is free software: you can redistribute it and/or modify
 * it under the terms of the GNU General Public License as published by
 * the Free Software Foundation, either version 3 of the License, or
 * (at your option) any later version.
 *
-* sigplus is distributed in the hope that it will be useful,
+* SIG-Plus is distributed in the hope that it will be useful,
 * but WITHOUT ANY WARRANTY; without even the implied warranty of
 * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 * GNU General Public License for more details.
@@ -37,6 +43,7 @@ defined( '_JEXEC' ) or die( 'Restricted access' );
 /** @var array<SigPlusNovoGalleryImage> $images */
 /** @var int $limit */
 /** @var int $total */
+/** @var array<string,string> $zip_links */
 
 use Joomla\CMS\Language\Text;
 
@@ -101,15 +108,28 @@ if (!empty($images)) {
 	}
 
 	// Gallery wrapper prologue
-	print '<div'.(isset($gallery_id) ? ' id="'.$gallery_id.'"' : '').' class="'.$gallery_style.'">';
+	// the pop-up window of a gallery that offers sharing gets a share button, with its texts in these attributes
+	$share_attr = '';
+	if ($params->share && $params->target_media == 'display') {
+		$share_attr = ' data-sigplus-share="1"'
+			.' data-share-label="'.htmlspecialchars(Text::_('SIGPLUS_SHARE_BUTTON'), ENT_QUOTES, 'UTF-8').'"'
+			.' data-share-copied="'.htmlspecialchars(Text::_('SIGPLUS_SHARE_COPIED'), ENT_QUOTES, 'UTF-8').'"';
+	}
+	print '<div'.(isset($gallery_id) ? ' id="'.$gallery_id.'"' : '').' class="'.$gallery_style.'"'.$share_attr.'>';
 
 	// List of images shown directly on the page
 	if ($params->target_media == 'display') {
 		print '<noscript class="sigplus-gallery">';  // provide fall-back to a bare-bone gallery implementation when scripting is disabled in the browser
 	}
 	print '<ul>';
+	$previous_group = null;
 	for ($index = 0; $index < $limit; $index++) {
 		// no maximum preview image count set or current image index is within maximum limit
+		$group_label = $images[$index]->group_label;
+		if ($group_label !== null && $group_label !== $previous_group && $params->target_media == 'display' && $params->layout !== 'hidden') {  // heading of a new day, month or year
+			print '<li class="sigplus-group" style="display:block !important;float:none !important;clear:both !important;width:100% !important;max-width:100% !important;height:auto !important;margin:1em 0 0.3em 0 !important;padding:0 !important;grid-column:1 / -1;list-style:none;text-align:left;"><h3 class="sigplus-group-title">'.htmlspecialchars($group_label, ENT_QUOTES, 'UTF-8').'</h3></li>';
+			$previous_group = $group_label;
+		}
 		print '<li>';
 		$this->printImage($images[$index], $index, $total);  // @phpstan-ignore method.private
 		print '</li>';
@@ -129,6 +149,11 @@ if (!empty($images)) {
 
 	// Gallery wrapper epilogue
 	print '</div>';
+
+	// Links to download all the images of the gallery as ZIP archives
+	if (!empty($zip_links) && $params->target_media == 'display') {
+		$this->printZipLinks($zip_links);  // @phpstan-ignore method.private
+	}
 
 	// Map of the photos that have GPS coordinates, below the gallery
 	if ($params->map === 'below') {

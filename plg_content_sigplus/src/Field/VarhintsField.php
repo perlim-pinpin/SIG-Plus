@@ -1,10 +1,36 @@
 <?php
 /**
 * @file
-* @brief    SIG-Plus: shows the activation-tag variable name below each setting
-* @author   Levente Hunyadi (original), modernised for Joomla 5/6
-* @copyright (C) 2009-2026 Levente Hunyadi (original work); (C) 2026 perlimpinpin.fr (Joomla 5/6 modernisation)
+* @brief     SIG-Plus: shows the activation-tag variable name below each setting
+* @package   SIG-Plus (plg_content_sigplus)
+* @version   1.50.1
+* @author    Levente Hunyadi (original work)
+* @author    perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
+* @copyright (C) 2009-2026 Levente Hunyadi (original work)
+* @copyright (C) 2026 perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
 * @license   GNU General Public License version 3 or later; see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
+* @see       https://hunyadi.info.hu/projects/sigplus (original project)
+* @link      https://github.com/perlim-pinpin/SIG-Plus
+* @link      https://www.perlimpinpin.fr/software/sig-plus
+*/
+
+/*
+* SIG-Plus (sigplus Image Gallery Plus) for Joomla 5/6
+* Copyright (C) 2009-2026 Levente Hunyadi (original work)
+* Copyright (C) 2026 perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
+*
+* SIG-Plus is free software: you can redistribute it and/or modify
+* it under the terms of the GNU General Public License as published by
+* the Free Software Foundation, either version 3 of the License, or
+* (at your option) any later version.
+*
+* SIG-Plus is distributed in the hope that it will be useful,
+* but WITHOUT ANY WARRANTY; without even the implied warranty of
+* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+* GNU General Public License for more details.
+*
+* You should have received a copy of the GNU General Public License
+* along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
 declare(strict_types=1);
@@ -29,8 +55,8 @@ class VarhintsField extends FormField {
 		'lightbox', 'lightbox_autocenter', 'lightbox_autofit', 'lightbox_thumbs', 'lightbox_slideshow', 'lightbox_autostart',
 		'rotator_orientation', 'rotator_buttons', 'rotator_navigation', 'rotator_links', 'rotator_trigger', 'rotator_step',
 		'rotator_duration', 'rotator_delay', 'loop', 'caption_visibility', 'caption_position', 'caption_title', 'caption_summary',
-		'access', 'access_message', 'map', 'map_height', 'download', 'metadata', 'protection', 'preview_margin', 'preview_border_style', 'preview_border_width',
-		'preview_border_color', 'preview_border_radius', 'preview_padding', 'sort_criterion', 'sort_order', 'depth', 'watermark_position',
+		'access', 'access_message', 'map', 'map_height', 'download', 'download_zip', 'zip_images', 'share', 'metadata', 'protection', 'preview_margin', 'preview_border_style', 'preview_border_width',
+		'preview_border_color', 'preview_border_radius', 'preview_padding', 'sort_criterion', 'sort_order', 'group_by', 'depth', 'watermark_position',
 		'watermark_x', 'watermark_y', 'watermark_text', 'watermark_font', 'watermark_color', 'watermark_size', 'watermark_opacity', 'watermark_logo', 'watermark_preview', 'thumb_width', 'thumb_height', 'thumb_crop',
 		'lightbox_transition', 'rotator_alignment', 'rotator_transition', 'caption_title_template',
 		'caption_summary_template', 'quality', 'caption_source', 'image_format', 'convert_full', 'lazy_after',

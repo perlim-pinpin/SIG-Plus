@@ -1,9 +1,16 @@
-/**@license sigplus editor button
-* @author  Levente Hunyadi
-* @version 1.5.0
-* @remarks Copyright (C) 2011-2017 Levente Hunyadi
-* @remarks Licensed under GNU/GPLv3, see https://www.gnu.org/licenses/gpl-3.0.html
-* @see     https://hunyadi.info.hu/projects/sigplus
+/**@license
+* @file
+* @brief     sigplus editor button
+* @package   SIG-Plus (plg_editors-xtd_sigplus)
+* @version   1.50.1
+* @author    Levente Hunyadi (original work)
+* @author    perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
+* @copyright (C) 2009-2026 Levente Hunyadi (original work)
+* @copyright (C) 2026 perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
+* @license   GNU General Public License version 3 or later; see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
+* @see       https://hunyadi.info.hu/projects/sigplus (original project)
+* @link      https://github.com/perlim-pinpin/SIG-Plus
+* @link      https://www.perlimpinpin.fr/software/sig-plus
 **/
 
 /*{"compilation_level":"ADVANCED_OPTIMIZATIONS"}*/
@@ -137,6 +144,45 @@ document.addEventListener('DOMContentLoaded', function () {
 
 		// insert marker control before parameter name label
 		item.insertBefore(updateBox, item.firstChild);  // inject as first element
+
+		// collapse the choices of the parameter: a click on the parameter name opens or closes them
+		let isChoice = function (child) {
+			return child.matches(ctrlSelector) || !!child.querySelector(ctrlSelector);
+		};
+		let choices = [].slice.call(item.children).filter(function (child) {
+			return child !== updateBox && isChoice(child);
+		});
+		// the title is the parameter name: the first element that is neither the marker box nor a control (label, legend or any other tag)
+		let title = [].slice.call(item.children).filter(function (child) {
+			return child !== updateBox && !isChoice(child);
+		})[0];
+		if (title && choices.length > 0) {
+			choices.forEach(function (child) {
+				child.classList.add('sigplus-choice');
+			});
+			item.classList.add('sigplus-item', 'sigplus-closed');
+			title.classList.add('sigplus-title');
+			title.setAttribute('role', 'button');
+			title.setAttribute('tabindex', '0');
+			let toggle = function (event) {
+				event.preventDefault();  // do not move focus to the control, which would tick the marker box
+				item.classList.toggle('sigplus-closed');
+			};
+			title.addEventListener('click', toggle);
+			title.addEventListener('keydown', function (event) {
+				if (event.key === 'Enter' || event.key === ' ') {
+					toggle(event);
+				}
+			});
+			// show a tick next to the name of a parameter that will be inserted
+			let mark = function () {
+				item.classList.toggle('sigplus-set', updateBox.checked);
+			};
+			updateBox.addEventListener('change', mark);
+			[].forEach.call(item.querySelectorAll(ctrlSelector), function (elem) {
+				elem.addEventListener('focus', mark);
+			});
+		}
 	});
 
 	// selects all user controls but omits checkboxes and radio buttons that are not checked

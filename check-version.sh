@@ -13,8 +13,9 @@ done
 check core/version.php "$(sed -n "s:.*define('SIGPLUS_VERSION', '\(.*\)').*:\1:p" plg_content_sigplus/core/version.php)"
 check Sigplus.php "$(sed -n "s:.*define('SIGPLUS_VERSION_PLUGIN', '\(.*\)').*:\1:p" plg_content_sigplus/src/Extension/Sigplus.php)"
 check Dispatcher.php "$(sed -n "s:.*define('SIGPLUS_VERSION_MODULE', '\(.*\)').*:\1:p" mod_sigplus/src/Dispatcher/Dispatcher.php)"
-for F in $(grep -rlE '^\* @version +[0-9]+\.[0-9]+\.[0-9]+' --include='*.php' plg_content_sigplus plg_button_sigplus mod_sigplus); do
-	check "$F" "$(sed -nE 's|^\* @version +([0-9]+\.[0-9]+\.[0-9]+).*|\1|p' "$F" | head -n 1)"
+for F in $(grep -rl --include='*.php' --include='*.js' --include='*.css' --include='*.ini' --include='*.sql' -e '@package   SIG-Plus' plg_content_sigplus plg_button_sigplus mod_sigplus language); do
+	V=$(sed -n '1,20p' "$F" | sed -nE 's/^((\* |; |-- )?@version +)([0-9]+\.[0-9]+\.[0-9]+).*/\3/p' | head -n 1)
+	check "$F" "$V"
 done
 for F in update-server/updates.xml; do
 	if [ -f "$F" ]; then

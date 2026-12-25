@@ -1,7 +1,13 @@
-/**@license sigplus client-side image protection
-* @author  perlimpinpin.fr
-* @version 1.8.5
-* @remarks Licensed under GNU/GPLv3, see https://www.gnu.org/licenses/gpl-3.0.html
+/**@license
+* @file
+* @brief     sigplus client-side image protection
+* @package   SIG-Plus (plg_content_sigplus)
+* @version   1.50.1
+* @author    perlimpinpin.fr
+* @copyright (C) 2026 perlimpinpin.fr
+* @license   GNU General Public License version 3 or later; see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
+* @link      https://github.com/perlim-pinpin/SIG-Plus
+* @link      https://www.perlimpinpin.fr/software/sig-plus
 **/
 
 /*
