@@ -3,7 +3,7 @@
 * @file
 * @brief     sigplus Image Gallery Plus boxplusx lightweight pop-up window engine
 * @package   SIG-Plus (plg_content_sigplus)
-* @version   1.50.1
+* @version   1.62.3
 * @author    Levente Hunyadi (original work)
 * @author    perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
 * @copyright (C) 2009-2026 Levente Hunyadi (original work)
@@ -186,8 +186,8 @@ class SigPlusNovoBoxPlusLightboxEngine extends SigPlusNovoLightboxEngine {
 		$language = Factory::getApplication()->getLanguage();
 		$js_params['dir'] = $language->isRtl() ? 'rtl' : 'ltr';
 		$js_params = array_merge($js_params, $params->lightbox_params);
-		$js_selector = json_encode($selector);
-		$js_params = json_encode($js_params, JSON_FORCE_OBJECT);
+		$js_selector = json_encode($selector, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+		$js_params = json_encode($js_params, JSON_FORCE_OBJECT | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 
 		// add document loaded event script with parameters
 		$display_func = "(new BoxPlusXDialog({$js_params})).bind(document.querySelectorAll({$js_selector}))";

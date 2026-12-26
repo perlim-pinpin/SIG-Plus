@@ -3,7 +3,7 @@
 * @file
 * @brief     sigplus Image Gallery Plus Fancybox3 lightweight pop-up window engine
 * @package   SIG-Plus (plg_content_sigplus)
-* @version   1.50.1
+* @version   1.62.3
 * @author    Levente Hunyadi (original work)
 * @author    perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
 * @copyright (C) 2009-2026 Levente Hunyadi (original work)
@@ -164,8 +164,8 @@ class SigPlusNovoFancybox3LightboxEngine extends SigPlusNovoLightboxEngine {
 		$js_params['buttons'] = $buttons;
 		$js_params = array_merge($js_params, $params->lightbox_params);
 		$script =
-			'jQuery('.json_encode($selector).')'.
-				'.attr("data-fancybox", '.json_encode($params->id).')'.
+			'jQuery('.json_encode($selector, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT).')'.
+				'.attr("data-fancybox", '.json_encode($params->id, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT).')'.
 				'.fancybox(jQuery.extend({'.
 					'caption: function(instance,item) {'.
 						'return jQuery(this).data("summary") || "";'.
@@ -175,7 +175,7 @@ class SigPlusNovoFancybox3LightboxEngine extends SigPlusNovoLightboxEngine {
 						'if (src)'.
 							'jQuery("[data-fancybox-download]").attr("href",src);'.
 					'}'.
-				'},'.json_encode($js_params, JSON_FORCE_OBJECT).'));';
+				'},'.json_encode($js_params, JSON_FORCE_OBJECT | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT).'));';
 		$instance->addOnReadyScript($script);
 	}
 }

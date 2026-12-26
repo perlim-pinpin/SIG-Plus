@@ -3,7 +3,7 @@
 * @file
 * @brief     sigplus Image Gallery Plus slideplus image rotator engine
 * @package   SIG-Plus (plg_content_sigplus)
-* @version   1.50.1
+* @version   1.62.3
 * @author    Levente Hunyadi (original work)
 * @author    perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
 * @copyright (C) 2009-2026 Levente Hunyadi (original work)
@@ -237,8 +237,8 @@ class SigPlusNovoSlidePlusRotatorEngine extends SigPlusNovoRotatorEngine {
 		$language = Factory::getApplication()->getLanguage();
 		$js_params['dir'] = $language->isRtl() ? 'rtl' : 'ltr';
 		$js_params = array_merge($js_params, $params->rotator_params);
-		$js_params = json_encode($js_params);
-		$selector = json_encode("{$selector} ul");
+		$js_params = json_encode($js_params, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+		$selector = json_encode("{$selector} ul", JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 
 		$script = "new SlidePlusSlider(document.querySelector({$selector}), {$js_params}, function (el) { return el.querySelector('.sigplus-image').getAttribute('data-title') || el.querySelector('.sigplus-image img').alt; });";
 		$instance->addOnReadyScript($script);

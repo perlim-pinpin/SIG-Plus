@@ -3,7 +3,7 @@
 * @file
 * @brief     sigplus Image Gallery Plus Slimbox2 lightweight pop-up window engine
 * @package   SIG-Plus (plg_content_sigplus)
-* @version   1.50.1
+* @version   1.62.3
 * @author    Levente Hunyadi (original work)
 * @author    perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
 * @copyright (C) 2009-2026 Levente Hunyadi (original work)
@@ -69,8 +69,8 @@ class SigPlusNovoSlimbox2LightboxEngine extends SigPlusNovoLightboxEngine {
 		$script =
 			'(function ($) {'.PHP_EOL.
 			'    if (!/android|iphone|ipod|series60|symbian|windows ce|blackberry/i.test(navigator.userAgent)) {'.PHP_EOL.  // spellchecker: disable-line
-			'        var items = $('.json_encode($selector).');'.PHP_EOL.
-			'        items.slimbox('.json_encode($js_params, JSON_FORCE_OBJECT).');'.PHP_EOL.
+			'        var items = $('.json_encode($selector, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT).');'.PHP_EOL.
+			'        items.slimbox('.json_encode($js_params, JSON_FORCE_OBJECT | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT).');'.PHP_EOL.
 			'    }'.PHP_EOL.
 			'})(jQuery);';
 		$instance = SigPlusNovoEngineServices::instance();

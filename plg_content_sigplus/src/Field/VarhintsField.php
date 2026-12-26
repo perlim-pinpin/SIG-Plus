@@ -3,7 +3,7 @@
 * @file
 * @brief     SIG-Plus: shows the activation-tag variable name below each setting
 * @package   SIG-Plus (plg_content_sigplus)
-* @version   1.50.1
+* @version   1.62.3
 * @author    Levente Hunyadi (original work)
 * @author    perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
 * @copyright (C) 2009-2026 Levente Hunyadi (original work)
@@ -55,16 +55,16 @@ class VarhintsField extends FormField {
 		'lightbox', 'lightbox_autocenter', 'lightbox_autofit', 'lightbox_thumbs', 'lightbox_slideshow', 'lightbox_autostart',
 		'rotator_orientation', 'rotator_buttons', 'rotator_navigation', 'rotator_links', 'rotator_trigger', 'rotator_step',
 		'rotator_duration', 'rotator_delay', 'loop', 'caption_visibility', 'caption_position', 'caption_title', 'caption_summary',
-		'access', 'access_message', 'map', 'map_height', 'download', 'download_zip', 'zip_images', 'share', 'metadata', 'protection', 'preview_margin', 'preview_border_style', 'preview_border_width',
+		'access', 'access_message', 'map', 'map_height', 'download', 'download_zip', 'zip_images', 'share', 'tag_filter', 'tag_filter_all', 'metadata', 'protection', 'preview_margin', 'preview_border_style', 'preview_border_width',
 		'preview_border_color', 'preview_border_radius', 'preview_padding', 'sort_criterion', 'sort_order', 'group_by', 'depth', 'watermark_position',
-		'watermark_x', 'watermark_y', 'watermark_text', 'watermark_font', 'watermark_color', 'watermark_size', 'watermark_opacity', 'watermark_logo', 'watermark_preview', 'thumb_width', 'thumb_height', 'thumb_crop',
+		'watermark_x', 'watermark_y', 'watermark_text', 'watermark_font', 'watermark_color', 'watermark_size', 'watermark_opacity', 'watermark_logo', 'watermark_preview', 'watermark_exclude', 'thumb_width', 'thumb_height', 'thumb_crop',
 		'lightbox_transition', 'rotator_alignment', 'rotator_transition', 'caption_title_template',
 		'caption_summary_template', 'quality', 'caption_source', 'image_format', 'convert_full', 'lazy_after',
 		'engine', 'showplus_width', 'showplus_height', 'showplus_navigation', 'showplus_buttons', 'showplus_captions',
 		'showplus_background', 'showplus_delay', 'showplus_duration', 'showplus_effects', 'showplus_easing', 'showplus_timing',
 		'showplus_order', 'showplus_click', 'showplus_target',
 		'video_inline', 'video_autoplay', 'video_controls', 'video_loop', 'video_muted',
-		'trigger_text', 'trigger_count', 'folders', 'folders_label',
+		'trigger_text', 'trigger_count', 'folders', 'folders_label', 'folders_count',
 	];
 
 	protected function getLabel(): string {

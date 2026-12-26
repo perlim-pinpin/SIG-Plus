@@ -3,7 +3,7 @@
 * @file
 * @brief     sigplus Image Gallery Plus plug-in for Joomla
 * @package   SIG-Plus (plg_content_sigplus)
-* @version   1.50.1
+* @version   1.62.3
 * @author    Levente Hunyadi (original work)
 * @author    perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
 * @copyright (C) 2009-2026 Levente Hunyadi (original work)
@@ -40,6 +40,7 @@ defined( '_JEXEC' ) or die( 'Restricted access' );
 /** @var SigPlusNovoGalleryImage $image */
 /** @var array<object{key:string,value:string}> $properties */
 /** @var ?string $style */
+/** @var ?string $alt_text */
 
 if ($params->target_media == 'indexing') {
 	print '<div class="sigplus-title">'.$image->title.'</div>';
@@ -56,27 +57,35 @@ foreach ($properties as $property) {
 	$data_attr .= ' data-'.$property->key.'="'.htmlspecialchars($property->value).'"';
 }
 
+// the title of the photo travels in its own attribute when the preview has a separate description ("alt=" in "labels.txt"): the alternative text is not a caption
+if (isset($alt_text)) {
+	$data_attr .= ' data-title-alt="1" data-title="'.htmlspecialchars((string) $image->title, ENT_QUOTES, 'UTF-8').'"';
+}
+
 // HTML for a single image in the gallery
 if ($image->watermark_url !== null && $params->metadata !== null) {  // the displayed copy has no EXIF: tell the pop-up where the original is, to read metadata from it
 	$data_attr .= ' data-original="'.htmlspecialchars($image->file_url).'"';
 }
-print '<a class="sigplus-image"'.$style_attr.' href="'.$image->url().'"'.$data_attr.'>';
+print '<a class="sigplus-image"'.$style_attr.' href="'.htmlspecialchars($image->url(), ENT_QUOTES, 'UTF-8').'"'.$data_attr.'>';
 $title_text = isset($image->title) ? strip_tags($image->title) : null;
 print '<img class="sigplus-preview"';
 print ' src="'.htmlspecialchars($image->preview_url).'"';
 print ' width="'.$image->preview_width.'" height="'.$image->preview_height.'"';
 print ' decoding="async"';
-if ($params->lazy_after > 0 && $index >= $params->lazy_after) {  // long gallery: previews far from the first screen load on demand
+if (($params->lazy_after > 0 && $index >= $params->lazy_after) || ($params->load_more_active && $index >= $params->maxcount)) {  // long gallery: previews far from the first screen load on demand; previews waiting behind "show more" load only when shown
 	print ' loading="lazy"';
 }
-if (isset($title_text)) {
+if (isset($alt_text)) {  // description written for people who cannot see the photo ("alt=" in "labels.txt")
+	print ' alt="'.htmlspecialchars($alt_text).'"';
+} elseif (isset($title_text)) {
 	print ' alt="'.htmlspecialchars($title_text).'"';
 }
 $srcset = array();
 $srcset[] = htmlspecialchars($image->retina_url).' '.$image->retina_width.'w';
 $srcset[] = htmlspecialchars($image->preview_url).' '.$image->preview_width.'w';
 $srcset[] = htmlspecialchars($image->thumb_url).' '.$image->thumb_width.'w';
-print ' srcset="'.implode(', ', $srcset).'" sizes="'.$image->preview_width.'px"';
+$sizes = $params->getColumnsSizes();  // fluid grid: the preview takes the width of its column
+print ' srcset="'.implode(', ', $srcset).'" sizes="'.($sizes !== null ? $sizes : $image->preview_width.'px').'"';
 print ' />';
 print '</a>';
 print '<div class="sigplus-summary">'.$image->summary.'</div>';

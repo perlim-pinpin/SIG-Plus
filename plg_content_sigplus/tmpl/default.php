@@ -3,7 +3,7 @@
 * @file
 * @brief     sigplus Image Gallery Plus plug-in for Joomla
 * @package   SIG-Plus (plg_content_sigplus)
-* @version   1.50.1
+* @version   1.62.3
 * @author    Levente Hunyadi (original work)
 * @author    perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
 * @copyright (C) 2009-2026 Levente Hunyadi (original work)
@@ -46,6 +46,11 @@ defined( '_JEXEC' ) or die( 'Restricted access' );
 /** @var array<string,string> $zip_links */
 
 use Joomla\CMS\Language\Text;
+
+// heading that opens a group of photos (gallery split by day, month or year)
+$group_heading = function (string $label): string {
+	return '<li class="sigplus-group" style="display:block !important;float:none !important;clear:both !important;width:100% !important;max-width:100% !important;height:auto !important;margin:1em 0 0.3em 0 !important;padding:0 !important;grid-column:1 / -1;list-style:none;text-align:left;"><h3 class="sigplus-group-title">'.htmlspecialchars($label, ENT_QUOTES, 'UTF-8').'</h3></li>';
+};
 
 /** @var array<SigPlusNovoGalleryImage> $inline_videos */
 
@@ -114,6 +119,9 @@ if (!empty($images)) {
 		$share_attr = ' data-sigplus-share="1"'
 			.' data-share-label="'.htmlspecialchars(Text::_('SIGPLUS_SHARE_BUTTON'), ENT_QUOTES, 'UTF-8').'"'
 			.' data-share-copied="'.htmlspecialchars(Text::_('SIGPLUS_SHARE_COPIED'), ENT_QUOTES, 'UTF-8').'"';
+		if ($params->share === 'file') {
+			$share_attr .= ' data-share-mode="file"';
+		}
 	}
 	print '<div'.(isset($gallery_id) ? ' id="'.$gallery_id.'"' : '').' class="'.$gallery_style.'"'.$share_attr.'>';
 
@@ -127,7 +135,7 @@ if (!empty($images)) {
 		// no maximum preview image count set or current image index is within maximum limit
 		$group_label = $images[$index]->group_label;
 		if ($group_label !== null && $group_label !== $previous_group && $params->target_media == 'display' && $params->layout !== 'hidden') {  // heading of a new day, month or year
-			print '<li class="sigplus-group" style="display:block !important;float:none !important;clear:both !important;width:100% !important;max-width:100% !important;height:auto !important;margin:1em 0 0.3em 0 !important;padding:0 !important;grid-column:1 / -1;list-style:none;text-align:left;"><h3 class="sigplus-group-title">'.htmlspecialchars($group_label, ENT_QUOTES, 'UTF-8').'</h3></li>';
+			print $group_heading($group_label);
 			$previous_group = $group_label;
 		}
 		print '<li>';
@@ -140,9 +148,17 @@ if (!empty($images)) {
 	}
 
 	// List of images that appear only in the lightbox pop-up window
-	if ($params->maxcount !== null && $params->lightbox !== null) {  // spellchecker: disable-line
-		// if lightbox is disabled, user cannot navigate to images beyond maximum image count
+	if ($params->maxcount !== null && ($params->lightbox !== null || $params->load_more_active)) {  // spellchecker: disable-line
+		// if lightbox is disabled, user cannot navigate to images beyond maximum image count (unless the page shows them on demand)
 		for (; $index < $total; $index++) {
+			if ($params->load_more_active) {
+				// the heading of a new day, month or year is kept in an inert template until its first photo is shown
+				$group_label = $images[$index]->group_label;
+				if ($group_label !== null && $group_label !== $previous_group && $params->group_by !== 'none') {
+					print '<template class="sigplus-group-template">'.$group_heading($group_label).'</template>';
+					$previous_group = $group_label;
+				}
+			}
 			$this->printImage($images[$index], $index, $total, 'display:none !important;');  // @phpstan-ignore method.private
 		}
 	}

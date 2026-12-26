@@ -2,7 +2,7 @@
 * @file
 * @brief     showplusx: a performance-optimized slideshow engine
 * @package   SIG-Plus (plg_content_sigplus)
-* @version   1.50.1
+* @version   1.62.3
 * @author    Levente Hunyadi (original work)
 * @author    perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
 * @copyright (C) 2009-2026 Levente Hunyadi (original work)
@@ -509,3 +509,167 @@ ShowPlusXSlideshow.prototype.load = function (index, callback) {
         image.src = src;
     }
 };
+
+/* SIG-Plus 1.55.0: keyboard and swipe control, and accessible names for the slideshow controls. */
+(function () {
+    'use strict';
+    var Original = window['ShowPlusXSlideshow'];
+    if (!Original || Original.sigplusAccessible) { return; }
+
+    /** Minimal horizontal distance [px] of a swipe. */
+    var SWIPE_DISTANCE = 50;
+
+    function makeButton(elem, label, action) {
+        elem.setAttribute('role', 'button');
+        elem.setAttribute('tabindex', '0');
+        if (label) { elem.setAttribute('aria-label', label); }
+        elem.addEventListener('keydown', function (event) {
+            if (event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar') {
+                event.preventDefault();
+                event.stopPropagation();
+                action();
+            }
+        }, false);
+    }
+
+    function enhance(slideshow, parent, options) {
+        // only public members of the slideshow are used: the minified file renames the others
+        var container = parent && parent.lastElementChild;
+        if (!container || !container.classList || !container.classList.contains('showplusx-slideshow')) { return; }
+        var viewport = container.querySelector('.showplusx-viewport');
+        if (!viewport) { return; }
+        var labels = (options && options['labels']) || {};
+        var rtl = container.dir === 'rtl';
+        var count = (options && options['items'] && options['items'].length) || 0;
+
+        container.setAttribute('tabindex', '0');
+        container.setAttribute('role', 'region');
+        container.setAttribute('aria-roledescription', 'carousel');
+
+        // pause (WCAG 2.2.2): the slideshow stops while the pointer is over it or the keyboard focus is in it, and does not advance by itself
+        // when the system asks for reduced motion (the visitor then browses with the arrows, the thumbnails, the keyboard or a swipe)
+        var hoverPause = false, focusPause = false;
+        function updatePause() {
+            container.classList.toggle('showplusx-paused', hoverPause || focusPause || (reduced !== null && reduced.matches));
+        }
+        var reduced = (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)')) || null;
+        container.classList.toggle('showplusx-reduced', reduced !== null && reduced.matches);
+        if (reduced !== null) {
+            var onReducedChange = function () {
+                container.classList.toggle('showplusx-reduced', reduced.matches);
+                updatePause();
+            };
+            if (reduced.addEventListener) { reduced.addEventListener('change', onReducedChange); }
+            else if (reduced.addListener) { reduced.addListener(onReducedChange); }
+        }
+        // the pointer of a mouse or a pen pauses; a finger does not ("hover" would stay after a tap). The type of the pointer is read from the
+        // event itself: the "(hover: hover)" media query is false on many laptops with a touch screen, where the mouse then paused nothing.
+        if (window.PointerEvent) {
+            container.addEventListener('pointerenter', function (event) {
+                if (event.pointerType === 'mouse' || event.pointerType === 'pen') { hoverPause = true; updatePause(); }
+            }, false);
+            container.addEventListener('pointerleave', function () { hoverPause = false; updatePause(); }, false);
+            container.addEventListener('pointercancel', function () { hoverPause = false; updatePause(); }, false);
+        } else {
+            container.addEventListener('mouseenter', function () { hoverPause = true; updatePause(); }, false);
+            container.addEventListener('mouseleave', function () { hoverPause = false; updatePause(); }, false);
+        }
+        container.addEventListener('focusin', function (event) {
+            var visible = true;  // a click gives the focus too: only the focus reached with the keyboard pauses
+            try { visible = event.target.matches(':focus-visible'); } catch (e) { visible = true; }
+            if (visible) { focusPause = true; updatePause(); }
+        }, false);
+        container.addEventListener('focusout', function (event) {
+            if (!event.relatedTarget || !container.contains(event.relatedTarget)) { focusPause = false; updatePause(); }
+        }, false);
+        updatePause();
+
+        // arrows
+        var previous = container.querySelector('.showplusx-previous');
+        var next = container.querySelector('.showplusx-next');
+        if (previous) { makeButton(previous, labels['previous'] || 'Previous', function () { slideshow.previous(); }); }
+        if (next) { makeButton(next, labels['next'] || 'Next', function () { slideshow.next(); }); }
+
+        // quick-access thumbnails
+        var thumbs = container.querySelectorAll('.showplusx-navigation > span');
+        Array.prototype.forEach.call(thumbs, function (thumb, index) {
+            makeButton(thumb, (index + 1) + ' / ' + count, function () { slideshow.display(index); });
+        });
+
+        // keyboard, while the slideshow (or one of its controls) has the focus
+        function onKey(event, fromPage) {
+            if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) { return; }
+            var key = event.key;
+            if (key === 'ArrowLeft' || key === 'Left') {
+                rtl ? slideshow.next() : slideshow.previous();
+            } else if (key === 'ArrowRight' || key === 'Right') {
+                rtl ? slideshow.previous() : slideshow.next();
+            } else if (key === 'Home') {
+                slideshow.display(0);
+            } else if (key === 'End') {
+                if (count > 0) { slideshow.display(count - 1); }
+            } else if ((key === 'Enter' || key === ' ' || key === 'Spacebar') && (event.target === container || (fromPage && key === 'Enter'))) {
+                var current = viewport.querySelector('.showplusx-current') || viewport.querySelector('.showplusx-item:not(.showplusx-hidden)');  // same action as a click on the image
+                if (current) { current.click(); }
+            } else {
+                return;
+            }
+            event.preventDefault();
+        }
+        container.addEventListener('keydown', function (event) { onKey(event, false); }, false);
+
+        // keyboard from the page itself, without having to reach the slideshow with Tab: the keys act on the first slideshow that is mostly on
+        // screen, as long as the focus is on the page and not in a field, a link, a button or a pop-up
+        window.__sigplusShowplusKeys = window.__sigplusShowplusKeys || [];
+        window.__sigplusShowplusKeys.push({container: container, handler: onKey});
+        if (!window.__sigplusShowplusKeysBound) {
+            window.__sigplusShowplusKeysBound = true;
+            document.addEventListener('keydown', function (event) {
+                var t = event.target;
+                if (t !== document.body && t !== document.documentElement) { return; }
+                var list = window.__sigplusShowplusKeys, i, rect, h, seen;
+                for (i = 0; i < list.length; i++) {
+                    if (!document.body.contains(list[i].container)) { continue; }
+                    rect = list[i].container.getBoundingClientRect();
+                    h = window.innerHeight || document.documentElement.clientHeight;
+                    seen = Math.min(rect.bottom, h) - Math.max(rect.top, 0);
+                    if (rect.height > 0 && seen >= rect.height / 2) { list[i].handler(event, true); return; }
+                }
+            }, false);
+        }
+
+        // swipe
+        var startX = 0, startY = 0, tracking = false;
+        viewport.style.touchAction = 'pan-y pinch-zoom';
+        viewport.addEventListener('touchstart', function (event) {
+            if (event.touches.length !== 1) { tracking = false; return; }
+            startX = event.touches[0].clientX;
+            startY = event.touches[0].clientY;
+            tracking = true;
+        }, { passive: true });
+        viewport.addEventListener('touchend', function (event) {
+            if (!tracking || !event.changedTouches.length) { return; }
+            tracking = false;
+            var dx = event.changedTouches[0].clientX - startX;
+            var dy = event.changedTouches[0].clientY - startY;
+            if (Math.abs(dx) >= SWIPE_DISTANCE && Math.abs(dx) > 2 * Math.abs(dy)) {
+                if (dx < 0) { rtl ? slideshow.previous() : slideshow.next(); }  // finger moves to the left: next
+                else { rtl ? slideshow.next() : slideshow.previous(); }
+                if (event.cancelable) { event.preventDefault(); }  // no click on the image after a swipe
+            }
+        }, { passive: false });
+        viewport.addEventListener('touchcancel', function () { tracking = false; }, { passive: true });
+    }
+
+    function ShowPlusXSlideshowAccessible(parent, options) {
+        if (options && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            options['effects'] = [];  // reduced motion: no sliding, folding or zooming effect
+        }
+        var slideshow = new Original(parent, options);
+        enhance(slideshow, parent, options);
+        return slideshow;
+    }
+    ShowPlusXSlideshowAccessible.prototype = Original.prototype;
+    ShowPlusXSlideshowAccessible.sigplusAccessible = true;
+    window['ShowPlusXSlideshow'] = ShowPlusXSlideshowAccessible;
+})();

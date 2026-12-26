@@ -2,7 +2,7 @@
 * @file
 * @brief     sigplus editor button
 * @package   SIG-Plus (plg_editors-xtd_sigplus)
-* @version   1.50.1
+* @version   1.62.3
 * @author    Levente Hunyadi (original work)
 * @author    perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
 * @copyright (C) 2009-2026 Levente Hunyadi (original work)

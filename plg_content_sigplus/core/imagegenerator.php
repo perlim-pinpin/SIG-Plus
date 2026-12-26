@@ -3,7 +3,7 @@
 * @file
 * @brief     sigplus Image Gallery Plus image generation
 * @package   SIG-Plus (plg_content_sigplus)
-* @version   1.50.1
+* @version   1.62.3
 * @author    Levente Hunyadi (original work)
 * @author    perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
 * @copyright (C) 2009-2026 Levente Hunyadi (original work)
@@ -823,7 +823,7 @@ class SigPlusNovoImageLibraryGD extends SigPlusNovoImageLibrary {
 	/**
 	* Determines whether an image is an animated GIF image.
 	*/
-	private static function isAnimated(string $image_path): bool {
+	public static function isAnimated(string $image_path): bool {
 		if ('gif' != strtolower(pathinfo($image_path, PATHINFO_EXTENSION))) {
 			return false;  // only GIF format supports animation
 		}

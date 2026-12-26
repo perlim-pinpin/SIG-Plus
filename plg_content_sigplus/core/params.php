@@ -3,7 +3,7 @@
 * @file
 * @brief     sigplus Image Gallery Plus global and local parameters
 * @package   SIG-Plus (plg_content_sigplus)
-* @version   1.50.1
+* @version   1.62.3
 * @author    Levente Hunyadi (original work)
 * @author    perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
 * @copyright (C) 2009-2026 Levente Hunyadi (original work)
@@ -1111,6 +1111,8 @@ class SigPlusNovoServiceParameters extends SigPlusNovoConfigurationBase {
 		parent::validate();
 
 		$this->multilingual = (bool) $this->multilingual;
+		$this->tag_filter = filter_var($this->tag_filter, FILTER_VALIDATE_BOOLEAN);
+		$this->tag_filter_all = trim(strip_tags((string) $this->tag_filter_all));
 		$this->cache_image = (string) $this->cache_image;
 		switch ($this->cache_image) {
 			case 'cache':
@@ -1372,6 +1374,64 @@ class SigPlusNovoGalleryParameters extends SigPlusNovoConfigurationBase {
 	*/
 	public $lazy_after = 0;
 	/**
+	* Long gallery: only the first `maxcount` previews are shown, the others appear on demand, in the page, by batches.
+	* `button` shows a "Show more" button under the gallery, `scroll` loads the next batch by itself when the visitor reaches the end of the gallery (the button stays as a fallback), `none` shows only `maxcount` previews. Needs `maxcount` and the layout `flow`.
+	* @var 'none'|'button'|'scroll'
+	* @example <kbd>{gallery layout=flow maxcount=24 load_more=button}my-folder{/gallery}</kbd> shows 24 previews and a button that shows the next 24.
+	*/
+	public $load_more = 'none';
+	/**
+	* Number of previews added each time with `load_more`; 0 uses the value of `maxcount`.
+	* @var int<0,max>
+	* @example <kbd>{gallery layout=flow maxcount=24 load_more=scroll load_more_count=12}my-folder{/gallery}</kbd> adds 12 previews at a time.
+	*/
+	public $load_more_count = 0;
+	/**
+	* Whether `load_more` is in effect (computed: it needs `maxcount` and the layout `flow`; the pop-up window still browses all the photos).
+	* @var bool
+	*/
+	public $load_more_active = false;
+	/**
+	* Fluid grid (layout `flow`): number of columns on a computer (page width of 992 px and more). The gallery then fills the width of the page and the previews are scaled to their column; 0 keeps the previews at their own size.
+	* @var int<0,12>
+	* @example <kbd>{gallery layout=flow columns=4 columns_mobile=2}my-folder{/gallery}</kbd> shows 4 columns on a computer, 3 on a tablet and 2 on a phone.
+	*/
+	public $columns = 0;
+	/**
+	* Fluid grid: number of columns on a tablet (page width from 576 to 991 px); 0 takes the value of `columns`, 3 at most.
+	* @var int<0,12>
+	*/
+	public $columns_tablet = 0;
+	/**
+	* Fluid grid: number of columns on a phone (page width under 576 px); 0 takes the value for the tablet, 2 at most.
+	* @var int<0,12>
+	*/
+	public $columns_mobile = 0;
+	/**
+	* Fluid grid: space between the previews (CSS length), 8px by default.
+	* @var ?string
+	*/
+	public $columns_gap = null;
+	/**
+	* Fluid grid (layout flow): arrangement of the previews.
+	* "grid": cells of the same size (default); "justified": rows of the same height that fill the width of the page, each preview in its natural proportions;
+	* "masonry": columns in which each preview keeps its natural proportions and the next one goes right under it.
+	* Previews are not cropped in the two last arrangements.
+	* @var string
+	* @example <kbd>{gallery layout=flow grid_style=justified preview_height=250}my-folder{/gallery}</kbd> shows rows of previews of the same height.
+	*/
+	public $grid_style = 'grid';
+	/**
+	* Arrangement that is really applied: 'justified' or 'masonry', or null for a plain list or a grid (computed from the other settings).
+	* @var ?string
+	*/
+	public $grid_style_active = null;
+	/**
+	* Columns of the fluid grid on a computer, a tablet and a phone (computed from `columns`, `columns_tablet` and `columns_mobile`), or `null` when the gallery is not a fluid grid.
+	* @var ?array{int,int,int}
+	*/
+	public $columns_effective = null;
+	/**
 	* Also write the large images of the pop-up window in the format chosen with image_format (the original images are kept).
 	* @var bool
 	* @example <kbd>{gallery image_format=webp convert_full=1}fruit{/gallery}</kbd> shows WebP copies of the JPEG and PNG images in the pop-up window.
@@ -1476,6 +1536,12 @@ class SigPlusNovoGalleryParameters extends SigPlusNovoConfigurationBase {
 	* @var bool
 	*/
 	public $folders_label = true;
+	/**
+	* Show the number of photos of the subfolder next to its name when one preview per subfolder is shown.
+	* @example <kbd>{gallery folders=1 folders_count=1}voyages{/gallery}</kbd> shows "Corsica · 24 photos" below the thumbnail of the subfolder "Corsica".
+	* @var bool
+	*/
+	public $folders_count = false;
 	/**
 	* Lightbox transition effect easing equation.
 	* @var string
@@ -1679,6 +1745,17 @@ class SigPlusNovoGalleryParameters extends SigPlusNovoConfigurationBase {
 	*/
 	public $access_message = null;
 	/**
+	* Password that visitors have to enter to see the gallery, or an empty string for none. Written in clear in the activation tag: whoever can edit the article can read it.
+	* @var string
+	* @example <kbd>{gallery password=sunshine password_hint='the name of our dog'}my-folder{/gallery}</kbd>
+	*/
+	public $password = '';
+	/**
+	* Hint shown with the password prompt, or `null` for none.
+	* @var ?string
+	*/
+	public $password_hint = null;
+	/**
 	* Access level required to download original image.
 	* @var ?int
 	* @example <kbd>{gallery download="Registered"}my-folder{/gallery}</kbd> makes the gallery accessible to registered users only (on a standard Joomla installation).
@@ -1728,10 +1805,26 @@ class SigPlusNovoGalleryParameters extends SigPlusNovoConfigurationBase {
 	public $zip_only = false;
 	/**
 	* Add a share button for the photo shown in the pop-up window (BoxPlus pop-up window only).
-	* @var bool
-	* @example <kbd>{gallery share=1}my-folder{/gallery}</kbd> adds a button that shares the address of the photo, or copies it.
+	* The button shares the address of the page that opens the pop-up window on that photo (the page address followed by
+	* `#photo-GALLERY-N`); the value `file` shares the address of the image file instead.
+	* @var bool|string
+	* @example <kbd>{gallery share=1}my-folder{/gallery}</kbd> adds a button that shares the address of the page at the photo, or copies it.
+	* @example <kbd>{gallery share=file}my-folder{/gallery}</kbd> shares the address of the image file.
 	*/
 	public $share = false;
+	/**
+	* Show a bar of buttons above the gallery with one button per tag ("tags=" in "labels.txt"); a visitor shows only the photos with the tag pressed.
+	* Works in the flow layout (`layout=flow`).
+	* @var bool
+	* @example <kbd>{gallery layout=flow tag_filter=1}my-folder{/gallery}</kbd> shows the buttons "All", "Landscapes", "Hikes"... above the gallery.
+	*/
+	public $tag_filter = false;
+	/**
+	* Text of the button that shows all the photos in the filter bar; the default is the translated word for "All".
+	* @var string
+	* @example <kbd>{gallery layout=flow tag_filter=1 tag_filter_all="Everything"}my-folder{/gallery}</kbd>
+	*/
+	public $tag_filter_all = '';
 	/**
 	* Margin [px] (with or without unit), or `null` for default (inherit from sigplus.css).
 	* @var ?string
@@ -1854,6 +1947,13 @@ class SigPlusNovoGalleryParameters extends SigPlusNovoConfigurationBase {
 	* @var int
 	*/
 	public $watermark_preview = 0;
+	/**
+	* Image files that must not get the watermark: file names (or the end of a path) separated by commas, with `*` and `?` as wildcards.
+	* The comparison ignores letter case. Images listed here are shown and downloaded without watermark.
+	* @example <kbd>{gallery watermark-position=se watermark-text="© My name" watermark-exclude="logo.png, *-libre.jpg"}buildings{/gallery}</kbd>
+	* @var string|array<int,string>|null
+	*/
+	public $watermark_exclude = null;
 
 	/** Fonts shipped with the plug-in (key => file name in the fonts folder). */
 	public const WATERMARK_FONTS = array(
@@ -1927,7 +2027,59 @@ class SigPlusNovoGalleryParameters extends SigPlusNovoConfigurationBase {
 	public function getWatermarkSignature(): string {
 		return substr(md5(json_encode(array(
 			$this->watermark_text, $this->watermark_font, $this->watermark_color, $this->watermark_size, $this->watermark_opacity, $this->watermark_logo
-		))), 0, 10);
+		)).(empty($this->watermark_exclude) ? '' : '|x'.json_encode($this->watermark_exclude))), 0, 10);  // the exclusion list is part of the signature: changing it renews the generated images
+	}
+
+	/**
+	* Turns the value of `watermark_exclude` into a list of lower-case patterns.
+	* @param mixed $value Text with patterns separated by commas, semicolons or line breaks, or an array of patterns.
+	* @return array<int,string>
+	*/
+	protected static function as_watermark_exclusions($value): array {
+		if (is_string($value)) {
+			$value = preg_split('/[,;\r\n]+/', $value);
+		}
+		if (!is_array($value)) {
+			return array();
+		}
+		$result = array();
+		foreach ($value as $item) {
+			if (!is_string($item)) {
+				continue;
+			}
+			$item = trim(str_replace('\\', '/', strip_tags($item)), " \t'\"/");
+			if ($item === '' || $item === '*' || strlen($item) > 200) {  // a lone `*` would switch the watermark off: use watermark=0 for that
+				continue;
+			}
+			$result[] = function_exists('mb_strtolower') ? mb_strtolower($item, 'UTF-8') : strtolower($item);
+		}
+		return array_values(array_unique($result));
+	}
+
+	/**
+	* Tells whether an image file is listed in `watermark_exclude`.
+	* A pattern without `/` is compared with the file name; a pattern with `/` with the end of the path (for example `private/*.jpg`).
+	* @param string $path Full path or URL of the image file.
+	*/
+	public function isWatermarkExcluded(string $path): bool {
+		if (empty($this->watermark_exclude) || !is_array($this->watermark_exclude)) {
+			return false;
+		}
+		$path = str_replace('\\', '/', $path);
+		$path = function_exists('mb_strtolower') ? mb_strtolower($path, 'UTF-8') : strtolower($path);
+		$name = basename($path);
+		foreach ($this->watermark_exclude as $pattern) {
+			$regex = '~^'.str_replace(array('\\*', '\\?'), array('.*', '.'), preg_quote($pattern, '~')).'$~su';
+			if (strpos($pattern, '/') === false) {
+				$matched = preg_match($regex, $name) === 1;
+			} else {
+				$matched = preg_match('~(^|/)'.substr($regex, 2), $path) === 1;
+			}
+			if ($matched) {
+				return true;
+			}
+		}
+		return false;
 	}
 	/**
 	* One-based index of representative image in the gallery.
@@ -2097,7 +2249,32 @@ class SigPlusNovoGalleryParameters extends SigPlusNovoConfigurationBase {
 		$this->quality = self::as_percentage($this->quality);
 		$this->image_format = in_array($this->image_format, array('webp', 'avif'), true) ? $this->image_format : 'original';
 		$this->lazy_after = max(0, (int) $this->lazy_after);
+		$load_more = is_scalar($this->load_more) ? strtolower(trim((string) $this->load_more)) : '';
+		if ($load_more === 'button' || $load_more === 'scroll') {
+			$this->load_more = $load_more;
+		} elseif (in_array($load_more, array('1', 'true', 'yes', 'on'), true)) {
+			$this->load_more = 'button';
+		} else {
+			$this->load_more = 'none';
+		}
+		$this->load_more_count = max(0, min(1000, (int) $this->load_more_count));
+		$this->columns = max(0, min(12, (int) $this->columns));
+		$this->columns_tablet = max(0, min(12, (int) $this->columns_tablet));
+		$this->columns_mobile = max(0, min(12, (int) $this->columns_mobile));
+		$this->columns_gap = self::as_css_measure($this->columns_gap);
 		$this->convert_full = self::as_boolean($this->convert_full);
+		$grid_style = is_scalar($this->grid_style) ? strtolower(trim((string) $this->grid_style)) : '';
+		$this->grid_style = in_array($grid_style, array('justified', 'masonry'), true) ? $grid_style : 'grid';
+		if ($this->grid_style !== 'grid' && $this->layout === 'flow') {  // previews keep their proportions, a row height (justified) or a width (masonry) is enough
+			$this->preview_crop = false;
+			if (!$preview_width && !$preview_height) {
+				if ($this->grid_style === 'masonry') {
+					$preview_width = 400;
+				} else {
+					$preview_height = 250;
+				}
+			}
+		}
 		if ($this->preview_crop) {  // cropping enabled, both width and height are required
 			if (!$preview_width) {
 				$preview_width = 100;
@@ -2148,6 +2325,7 @@ class SigPlusNovoGalleryParameters extends SigPlusNovoConfigurationBase {
 		$this->trigger_count = self::as_boolean($this->trigger_count);
 		$this->folders = self::as_boolean($this->folders);
 		$this->folders_label = self::as_boolean($this->folders_label);
+		$this->folders_count = self::as_boolean($this->folders_count);
 		if (is_string($this->trigger_text)) {
 			$this->trigger_text = trim(strip_tags($this->trigger_text));
 		}
@@ -2241,6 +2419,11 @@ class SigPlusNovoGalleryParameters extends SigPlusNovoConfigurationBase {
 		if ($this->access_message === '') {
 			$this->access_message = null;
 		}
+		$this->password = is_string($this->password) || is_int($this->password) ? trim(strip_tags((string) $this->password)) : '';
+		$this->password_hint = is_string($this->password_hint) ? trim(strip_tags($this->password_hint)) : '';
+		if ($this->password_hint === '') {
+			$this->password_hint = null;
+		}
 		$this->download = self::as_accesslevel($this->download);  // spellchecker: disable-line
 		$this->metadata = self::as_accesslevel($this->metadata);  // spellchecker: disable-line
 
@@ -2250,7 +2433,14 @@ class SigPlusNovoGalleryParameters extends SigPlusNovoConfigurationBase {
 		$this->zip_images = self::as_zip_images($this->zip_images);
 		$this->zip_only = self::as_boolean($this->zip_only);
 		$this->zip_width = max(200, min(6000, (int) $this->zip_width));
-		$this->share = self::as_boolean($this->share) && !$this->protection;  // sharing the address of an image contradicts the protection of images
+		$share_file = is_string($this->share) && strtolower(trim($this->share)) === 'file';
+		if ($this->protection && $share_file) {  // sharing the address of an image file contradicts the protection of images; the address of the page does not
+			$this->share = false;
+		} elseif ($share_file) {
+			$this->share = 'file';  // share the address of the image file rather than the address of the page at the photo
+		} else {
+			$this->share = self::as_boolean($this->share);
+		}
 
 		// image styling
 		$this->preview_margin = self::as_css_measure($this->preview_margin);
@@ -2324,6 +2514,7 @@ class SigPlusNovoGalleryParameters extends SigPlusNovoConfigurationBase {
 			$this->watermark_position = null;
 		}
 		$this->watermark_preview = self::as_boolean($this->watermark_preview) ? 1 : 0;
+		$this->watermark_exclude = self::as_watermark_exclusions($this->watermark_exclude);
 		$this->watermark_text = is_string($this->watermark_text) ? trim(strip_tags($this->watermark_text)) : null;
 		if ($this->watermark_text === '') {
 			$this->watermark_text = null;
@@ -2384,6 +2575,106 @@ class SigPlusNovoGalleryParameters extends SigPlusNovoConfigurationBase {
 			$this->cols = null;
 			$this->rotator = null;
 		}
+
+		// "show more" works on a list of previews (layout flow) of which only the first maxcount are shown
+		// fluid grid: the first of the three values that is given is the number of columns on a computer, a tablet takes at most 3 and a phone at most 2 unless told otherwise
+		$this->columns_effective = null;
+		$desktop = $this->columns > 0 ? $this->columns : ($this->columns_tablet > 0 ? $this->columns_tablet : $this->columns_mobile);
+		$this->grid_style_active = ($this->grid_style !== 'grid' && $this->layout == 'flow' && $this->target_media == 'display') ? $this->grid_style : null;
+		if ($this->grid_style_active === 'masonry' && $desktop == 0) {
+			$desktop = 4;  // masonry needs a number of columns
+		}
+		if ($this->grid_style_active === 'justified') {
+			$desktop = 0;  // rows are filled by the width of the previews, a number of columns does not apply
+		}
+		if ($desktop > 0 && $this->layout == 'flow' && $this->target_media == 'display') {
+			$tablet = $this->columns_tablet > 0 ? $this->columns_tablet : min($desktop, 3);
+			$phone = $this->columns_mobile > 0 ? $this->columns_mobile : min($tablet, 2);
+			$this->columns_effective = array($desktop, $tablet, $phone);
+		}
+
+		$this->load_more_active = $this->load_more !== 'none' && $this->layout == 'flow' && $this->maxcount > 1 && $this->target_media == 'display';  // spellchecker: disable-line
+	}
+
+	/**
+	* Style rules of the fluid grid (columns by screen size) of the gallery with the given HTML identifier.
+	* @param string $id HTML identifier of the gallery, made of letters, digits, hyphens and underscores.
+	* @return string CSS rules, or an empty string if the gallery is not a fluid grid.
+	*/
+	public function getColumnsCss(string $id): string {
+		if ($this->grid_style_active === 'justified') {
+			return $this->getJustifiedCss($id);
+		}
+		if ($this->columns_effective === null) {
+			return '';
+		}
+		list($desktop, $tablet, $phone) = $this->columns_effective;
+		$gap = $this->columns_gap !== null ? $this->columns_gap : '8px';
+		$grid = '#'.$id.' > ul';
+		if ($this->grid_style_active === 'masonry') {
+			return $this->getMasonryCss($id, $desktop, $tablet, $phone, $gap);
+		}
+		$css = $grid.'{display:grid !important;grid-template-columns:repeat('.$desktop.',minmax(0,1fr)) !important;gap:'.$gap.' !important;float:none !important;width:100% !important;box-sizing:border-box;list-style:none !important;margin:0 !important;padding:0 !important;}'."\n";
+		$css .= $grid.' > li{display:block !important;float:none !important;width:auto !important;min-width:0;'.($this->preview_margin === null ? 'margin:0 !important;' : '').'}'."\n";
+		$css .= '#'.$id.' a.sigplus-image{display:block !important;width:100% !important;}'."\n";
+		$css .= '#'.$id.' .captionplus{width:100% !important;}'."\n";
+		$css .= '#'.$id.' a.sigplus-image > img{display:block;width:100% !important;height:auto !important;}'."\n";
+		if ($tablet !== $desktop) {
+			$css .= '@media (max-width:991.98px){'.$grid.'{grid-template-columns:repeat('.$tablet.',minmax(0,1fr)) !important;}}'."\n";
+		}
+		if ($phone !== $tablet) {
+			$css .= '@media (max-width:575.98px){'.$grid.'{grid-template-columns:repeat('.$phone.',minmax(0,1fr)) !important;}}'."\n";
+		}
+		return $css;
+	}
+
+	/**
+	* Style rules of the masonry arrangement: columns in which every preview keeps its proportions.
+	*/
+	private function getMasonryCss(string $id, int $desktop, int $tablet, int $phone, string $gap): string {
+		$list = '#'.$id.' > ul';
+		$css = $list.'{display:block !important;column-count:'.$desktop.' !important;column-gap:'.$gap.' !important;float:none !important;width:100% !important;box-sizing:border-box;list-style:none !important;margin:0 !important;padding:0 !important;}'."\n";
+		$css .= $list.' > li{display:block !important;float:none !important;width:100% !important;break-inside:avoid;'.($this->preview_margin === null ? 'margin:0 0 '.$gap.' 0 !important;' : '').'}'."\n";
+		$css .= $list.' > li.sigplus-group{column-span:all;}'."\n";
+		$css .= '#'.$id.' a.sigplus-image{display:block !important;width:100% !important;}'."\n";
+		$css .= '#'.$id.' .captionplus{width:100% !important;}'."\n";
+		$css .= '#'.$id.' a.sigplus-image > img{display:block;width:100% !important;height:auto !important;}'."\n";
+		if ($tablet !== $desktop) {
+			$css .= '@media (max-width:991.98px){'.$list.'{column-count:'.$tablet.' !important;}}'."\n";
+		}
+		if ($phone !== $tablet) {
+			$css .= '@media (max-width:575.98px){'.$list.'{column-count:'.$phone.' !important;}}'."\n";
+		}
+		return $css;
+	}
+
+	/**
+	* Style rules of the justified arrangement: rows of the same height that fill the width of the page.
+	* The width share of every preview is set by a script (justified.js) from the size of the preview.
+	*/
+	private function getJustifiedCss(string $id): string {
+		$gap = $this->columns_gap !== null ? $this->columns_gap : '8px';
+		$list = '#'.$id.' > ul';
+		$css = $list.'{display:flex !important;flex-wrap:wrap;column-gap:'.$gap.' !important;row-gap:0 !important;float:none !important;width:100% !important;box-sizing:border-box;list-style:none !important;margin:0 !important;padding:0 !important;}'."\n";
+		$css .= $list.'::after{content:"";flex-grow:1000000;}'."\n";  // keeps the last row from being stretched
+		$css .= $list.' > li{display:block !important;float:none !important;flex:1 1 auto;min-width:0;max-width:100%;'.($this->preview_margin === null ? 'margin:0 0 '.$gap.' 0 !important;' : '').'}'."\n";
+		$css .= $list.' > li.sigplus-group{flex:0 0 100% !important;}'."\n";
+		$css .= '#'.$id.' a.sigplus-image{display:block !important;width:100% !important;}'."\n";
+		$css .= '#'.$id.' .captionplus{width:100% !important;}'."\n";
+		$css .= '#'.$id.' a.sigplus-image > img{display:block;width:100% !important;height:auto !important;}'."\n";
+		return $css;
+	}
+
+	/**
+	* Value of the `sizes` attribute of a preview of the fluid grid: the share of the page width taken by a column at each screen size.
+	* @return ?string Attribute value, or null when the gallery is not a fluid grid.
+	*/
+	public function getColumnsSizes(): ?string {
+		if ($this->columns_effective === null) {
+			return null;
+		}
+		list($desktop, $tablet, $phone) = $this->columns_effective;
+		return '(max-width:575.98px) '.round(100 / $phone, 1).'vw, (max-width:991.98px) '.round(100 / $tablet, 1).'vw, '.round(100 / $desktop, 1).'vw';
 	}
 }
 

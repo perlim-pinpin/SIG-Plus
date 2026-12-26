@@ -3,7 +3,7 @@
 * @file
 * @brief     sigplus Image Gallery Plus file system functions
 * @package   SIG-Plus (plg_content_sigplus)
-* @version   1.50.1
+* @version   1.62.3
 * @author    Levente Hunyadi (original work)
 * @author    perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
 * @copyright (C) 2009-2026 Levente Hunyadi (original work)
@@ -893,7 +893,7 @@ function relative_path(string $path): string {
 */
 function safe_url_encode(string $url): string {
 	$url_parts = parse_url($url);
-	$pattern = '#^([0-9A-Za-z!"$&\'()*+,.:;=@_-]|%[0-9A-Za-z]{2})+$#';
+	$pattern = '#^([0-9A-Za-z!$&()*+,.:;=@_-]|%[0-9A-Za-z]{2})+$#';  // quotes are not allowed: they would end an HTML attribute
 	if (!empty($url_parts['path'])) {
 		$segments = explode('/', $url_parts['path']);
 		foreach ($segments as &$segment) {

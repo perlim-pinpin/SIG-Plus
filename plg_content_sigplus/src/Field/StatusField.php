@@ -3,7 +3,7 @@
 * @file
 * @brief     SIG-Plus status panel (administration back-end)
 * @package   SIG-Plus (plg_content_sigplus)
-* @version   1.50.1
+* @version   1.62.3
 * @author    Levente Hunyadi (original work)
 * @author    perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
 * @copyright (C) 2009-2026 Levente Hunyadi (original work)
@@ -43,6 +43,7 @@ use Joomla\CMS\Factory;
 use Joomla\CMS\Form\FormField;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Plugin\PluginHelper;
+use Joomla\CMS\Session\Session;
 use Joomla\Database\DatabaseInterface;
 
 /**
@@ -57,6 +58,33 @@ class StatusField extends FormField {
 
 	protected function getInput(): string {
 		Factory::getApplication()->getLanguage()->load('plg_content_sigplus', JPATH_ADMINISTRATOR);
+
+		// "Clear the log" button: answered here, while the settings page is being built (same address and session, no com_ajax needed).
+		// It deletes a file, so it is accepted as a POST request only, from a super administrator, with the session token in the request body.
+		$app = Factory::getApplication();
+		if ($app->getInput()->post->getString('sigplus_clearlog', '') === '1') {
+			$data = ['ok' => false, 'message' => Text::_('SIGPLUS_STATUS_ERRLOG_CLEAR_FAILED')];
+			$user = $app->getIdentity();
+			if ($user !== null && $user->authorise('core.admin') && Session::checkToken('post')) {
+				try {
+					require_once dirname(__DIR__, 2).'/core/imagegenerator.php';
+					$path = \SigPlusNovoWatermarkStamp::errorLogPath();
+					$done = !is_file($path) || @unlink($path) || @file_put_contents($path, '') !== false;
+					$data = ['ok' => $done, 'message' => Text::_($done ? 'SIGPLUS_STATUS_ERRLOG_CLEARED' : 'SIGPLUS_STATUS_ERRLOG_CLEAR_FAILED'), 'empty' => Text::_('SIGPLUS_STATUS_ERRLOG_EMPTY')];
+				} catch (\Throwable $e) {
+					$data = ['ok' => false, 'message' => Text::_('SIGPLUS_STATUS_ERRLOG_CLEAR_FAILED')];
+				}
+			}
+			while (ob_get_level() > 0) {
+				ob_end_clean();
+			}
+			if (!headers_sent()) {
+				header('Content-Type: application/json; charset=utf-8');
+				header('Cache-Control: no-store');
+			}
+			echo json_encode($data);
+			$app->close();
+		}
 
 		// General
 		$general = [];
@@ -121,7 +149,7 @@ class StatusField extends FormField {
 			.$this->table('SIGPLUS_STATUS_SEC_IMAGES', $images)
 			.$this->table('SIGPLUS_STATUS_SEC_FORMATS', $formats)
 			.$this->table('SIGPLUS_STATUS_SEC_FOLDERS', $folders)
-			.$this->table('SIGPLUS_STATUS_SEC_ERRORS', [[Text::_('SIGPLUS_STATUS_ERRLOG'), $this->errorLog(), null]])
+			.$this->table('SIGPLUS_STATUS_SEC_ERRORS', [[Text::_('SIGPLUS_STATUS_ERRLOG'), $this->errorLogBlock(), null]])
 			.'</div>';
 	}
 
@@ -274,6 +302,30 @@ class StatusField extends FormField {
 			return Text::_('SIGPLUS_STATUS_WMLOG_EMPTY');
 		}
 		return '<pre class="mb-0" style="white-space:pre-wrap;font-size:.8em">'.htmlspecialchars(implode("\n", array_map([$this, 'translateLogLine'], array_slice($lines, -8)))).'</pre>';
+	}
+
+	/** The error log with its file path and a button that empties it. */
+	private function errorLogBlock(): string {
+		try {
+			require_once dirname(__DIR__, 2).'/core/imagegenerator.php';
+			$path = \SigPlusNovoWatermarkStamp::errorLogPath();
+		} catch (\Throwable $e) {
+			$path = '';
+		}
+		$flags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
+		$script = '(function(){var TOK='.json_encode(Session::getFormToken(), $flags).';'
+			.<<<'JS'
+function init(){var b=document.getElementById("sigplus-clearlog");if(!b){return;}var box=document.getElementById("sigplus-errlog"),m=document.getElementById("sigplus-clearlog-msg");
+b.addEventListener("click",function(){b.disabled=true;m.textContent="";var f=new URLSearchParams();f.set("sigplus_clearlog","1");f.set(TOK,"1");
+fetch(window.location.pathname+window.location.search,{method:"POST",credentials:"same-origin",headers:{"X-Requested-With":"XMLHttpRequest","Accept":"application/json"},body:f})
+.then(function(r){return r.json();}).then(function(d){m.textContent=d.message||"";if(d.ok){box.textContent=d.empty||"";}b.disabled=false;})
+.catch(function(){m.textContent="?";b.disabled=false;});});}
+if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",init);}else{init();}})();
+JS;
+		Factory::getApplication()->getDocument()->getWebAssetManager()->addInlineScript($script);
+		return '<div id="sigplus-errlog">'.$this->errorLog().'</div>'
+			.'<div class="mt-2 small text-muted">'.htmlspecialchars(Text::_('SIGPLUS_STATUS_ERRLOG_FILE')).' <code>'.htmlspecialchars($path).'</code></div>'
+			.'<div class="mt-2"><button type="button" class="btn btn-sm btn-outline-danger" id="sigplus-clearlog">'.htmlspecialchars(Text::_('SIGPLUS_STATUS_ERRLOG_CLEAR')).'</button> <span id="sigplus-clearlog-msg" class="ms-2" role="status"></span></div>';
 	}
 
 	/** Last lines of the error log (watermark and ZIP archive failures). */

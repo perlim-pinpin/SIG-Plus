@@ -144,3 +144,7 @@ Report a problem or suggest an improvement in the [Issues](../../issues) tab.
 GNU General Public License version 3 or later, see [LICENSE.txt](LICENSE.txt).
 
 Original work © 2009-2026 Levente Hunyadi. showplus © 2011-2022 Levente Hunyadi. Further development, maintenance and Joomla 5/6 adaptation © 2026 perlimpinpin.fr. See [NOTICE.txt](NOTICE.txt).
+
+## Automatic checks
+
+On every push to GitHub (**Actions** tab), `check-all.sh` checks: the syntax of every PHP file (`php -l`, on PHP 8.1 and 8.3), the `defined('_JEXEC') or die` guard as the first statement of each PHP file, the consistency of the version numbers, the same keys in the 14 languages of every language file, the XML files and the JavaScript syntax. The same script runs by hand: `sh check-all.sh`.

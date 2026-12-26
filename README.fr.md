@@ -144,3 +144,7 @@ Signalez un problème ou proposez une amélioration dans l'onglet [Issues](../..
 GNU General Public License version 3 ou ultérieure, voir [LICENSE.txt](LICENSE.txt).
 
 Œuvre originale © 2009-2026 Levente Hunyadi. showplus © 2011-2022 Levente Hunyadi. Évolution, maintenance et adaptation Joomla 5/6 © 2026 perlimpinpin.fr. Voir [NOTICE.txt](NOTICE.txt).
+
+## Contrôles automatiques
+
+À chaque envoi sur GitHub (onglet **Actions**), `check-all.sh` vérifie : la syntaxe de tous les fichiers PHP (`php -l`, en PHP 8.1 et 8.3), la garde `defined('_JEXEC') or die` en première instruction de chaque fichier PHP, la cohérence des numéros de version, les mêmes clés dans les 14 langues de chaque fichier de langue, les fichiers XML et la syntaxe JavaScript. Le même script se lance à la main : `sh check-all.sh`.

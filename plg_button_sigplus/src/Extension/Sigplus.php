@@ -3,7 +3,7 @@
 * @file
 * @brief     sigplus Image Gallery Plus plug-in for Joomla
 * @package   SIG-Plus (plg_editors-xtd_sigplus)
-* @version   1.50.1
+* @version   1.62.3
 * @author    Levente Hunyadi (original work)
 * @author    perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
 * @copyright (C) 2009-2026 Levente Hunyadi (original work)
@@ -162,6 +162,13 @@ final class Sigplus extends CMSPlugin implements SubscriberInterface {
 			// load language file for internationalized labels
 			$lang = $app->getLanguage();
 			$lang->load('plg_content_'.SIGPLUS_PLUGIN_FOLDER, JPATH_ADMINISTRATOR);
+
+			// notice: SIG-Plus is now Perlimpinpin Gallery (administrators only, can be dismissed for seven days)
+			$notice_file = JPATH_ROOT.DIRECTORY_SEPARATOR.'plugins'.DIRECTORY_SEPARATOR.'content'.DIRECTORY_SEPARATOR.SIGPLUS_PLUGIN_FOLDER.DIRECTORY_SEPARATOR.'core'.DIRECTORY_SEPARATOR.'renamenotice.php';
+			if (is_file($notice_file)) {
+				require_once $notice_file;
+				\SigPlusNovoRenameNotice::show();
+			}
 
 			$xml_file = JPATH_ROOT.DIRECTORY_SEPARATOR.'plugins'.DIRECTORY_SEPARATOR.'content'.DIRECTORY_SEPARATOR.SIGPLUS_PLUGIN_FOLDER.DIRECTORY_SEPARATOR.SIGPLUS_PLUGIN_FOLDER.'.xml';
 			$media_dir = JPATH_ROOT.DIRECTORY_SEPARATOR.'media'.DIRECTORY_SEPARATOR.'plg_button_'.SIGPLUS_PLUGIN_FOLDER;

@@ -3,7 +3,7 @@
 * @file
 * @brief     sigplus Image Gallery Plus Bootstrap lightweight pop-up window engine
 * @package   SIG-Plus (plg_content_sigplus)
-* @version   1.50.1
+* @version   1.62.3
 * @author    Levente Hunyadi (original work)
 * @author    perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
 * @copyright (C) 2009-2026 Levente Hunyadi (original work)
@@ -78,9 +78,9 @@ class SigPlusNovoBootstrapLightboxEngine extends SigPlusNovoLightboxEngine {
 		if ($uninitialized) {
 			$instance->addOnReadyScript(''
 				.'window.sigplus.bootstrap.initialize({'
-					.'previous:'.json_encode(Text::_('SIGPLUS_PREVIOUS')).','
-					.'next:'.json_encode(Text::_('SIGPLUS_NEXT')).','
-					.'close:'.json_encode(Text::_('SIGPLUS_CLOSE'))
+					.'previous:'.json_encode(Text::_('SIGPLUS_PREVIOUS'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT).','
+					.'next:'.json_encode(Text::_('SIGPLUS_NEXT'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT).','
+					.'close:'.json_encode(Text::_('SIGPLUS_CLOSE'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT)
 				.'});'
 			);
 			$uninitialized = false;
@@ -89,7 +89,7 @@ class SigPlusNovoBootstrapLightboxEngine extends SigPlusNovoLightboxEngine {
 		// wire Bootstrap with sigplus gallery
 		$instance->addOnReadyScript(''
 			.'(function ($) {'
-				.'var items = $('.json_encode($selector).');'
+				.'var items = $('.json_encode($selector, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT).');'
 				.'items.click(function (event) {'
 					.'window.sigplus.bootstrap.show(items, $(this));'
 					.'event.preventDefault();'  // prevent click event on anchor triggering default browser behavior

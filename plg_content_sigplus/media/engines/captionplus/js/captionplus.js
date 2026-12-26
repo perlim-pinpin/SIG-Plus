@@ -2,7 +2,7 @@
 * @file
 * @brief     captionplus mouse-over image caption engine
 * @package   SIG-Plus (plg_content_sigplus)
-* @version   1.50.1
+* @version   1.62.3
 * @author    Levente Hunyadi (original work)
 * @author    perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
 * @copyright (C) 2009-2026 Levente Hunyadi (original work)
@@ -117,7 +117,8 @@ function CaptionPlus(elem, opts) {
 	let image = /** @type {HTMLImageElement} */ (elem.querySelector('img'));
 	if (image) {
 		let anchor = /** @type {HTMLAnchorElement} */ (elem.querySelector('a'));
-		let caption = getAttributeOrNull(anchor, 'data-title') || image.alt;
+		let dataTitle = getAttributeOrNull(anchor, 'data-title');
+		let caption = dataTitle !== null ? dataTitle : image.alt;  // an empty title is not replaced by the alternative text
 		let downloadURL;
 		if (options['download']) {
 			downloadURL = getAttributeOrNull(anchor, 'data-download');
@@ -171,6 +172,7 @@ CaptionPlus.bind = function (elem, options) {
 	// systems may call the script even if the associated content is not on the page,
 	// which is the case e.g. with Joomla category list layout or multi-page layout
 	if (elem) {
+		elem['sigplusCaptionOptions'] = options;  // lets previews added later to the list (load_more) get their caption too
 		for (let i = 0; i < elem.children.length; i++) {
 			let item = /** @type {!HTMLElement} */ (elem.children[i]);
 			if ('li' == item.tagName.toLowerCase()) {

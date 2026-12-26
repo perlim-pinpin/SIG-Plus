@@ -3,6 +3,347 @@
 	<changelog>
 		<element>pkg_sigplus</element>
 		<type>package</type>
+		<version>1.62.3</version>
+		<addition>
+			<item>Message d'information obligatoire pour les administrateurs : SIG-Plus s'appelle maintenant Perlimpinpin Gallery, et cette version 1.62.3 est la dernière publiée sous le nom SIG-Plus. Une fenêtre plein écran s'affiche sur la page de réglages du plugin et dans l'éditeur d'articles (administrateurs seulement). Elle explique ce qui change, propose le téléchargement de Perlimpinpin Gallery 2.0.0 et les notes de version, et ne peut être fermée qu'avec le bouton « J'ai lu ce message », actif après 6 secondes. Elle revient 7 jours plus tard tant que SIG-Plus est actif. Un avertissement s'affiche aussi après l'installation ou la mise à jour, et la description du paquet et du plugin le signale.</item>
+			<item>Ce que contient le message : installer une fois à la main le paquet Perlimpinpin Gallery 2.0.0 (Système &gt; Installer &gt; Extensions) après une sauvegarde ; il reprend les réglages, désactive SIG-Plus et déplace les modules ; les articles ne changent pas ; tant que rien n'est fait, le site fonctionne comme avant.</item>
+		</addition>
+		<change>
+			<item>Aucun changement de fonctionnement des galeries. Les visiteurs du site ne voient rien : le message n'est affiché que dans l'administration, aux utilisateurs qui peuvent configurer le site.</item>
+		</change>
+	</changelog>
+	<changelog>
+		<element>pkg_sigplus</element>
+		<type>package</type>
+		<version>1.62.2</version>
+		<addition>
+			<item>Contrôles automatiques : script check-all.sh et workflow GitHub Actions (.github/workflows/checks.yml) qui vérifient à chaque envoi la syntaxe PHP (PHP 8.1 et 8.3), la garde _JEXEC en première instruction de chaque fichier PHP (le défaut de la 1.58.0), la cohérence des versions, les mêmes clés dans les 14 langues de chaque fichier de langue, les fichiers XML et la syntaxe JavaScript. Ils s'adressent au développeur et ne font pas partie des paquets installés.</item>
+		</addition>
+		<fix>
+			<item>Fichiers de langue : la clé SIGPLUS_DIAG_ZIP des versions anglaise (en-GB) et néerlandaise (nl-NL) contenait des guillemets doubles échappés, ce qui rendait la ligne illisible pour Joomla (la clé manquait). Les guillemets sont remplacés par des apostrophes, comme dans les autres langues. Défaut trouvé par les nouveaux contrôles automatiques.</item>
+		</fix>
+	</changelog>
+	<changelog>
+		<element>pkg_sigplus</element>
+		<type>package</type>
+		<version>1.62.1</version>
+		<change>
+			<item>Création des images : quand le serveur manque de temps pour créer les aperçus et miniatures d'une galerie, la page n'affiche plus un message d'erreur. Elle affiche une roue qui tourne et le message « Préparation des images de la galerie… Cette page se recharge automatiquement », puis se recharge toute seule toutes les deux secondes jusqu'à ce que tout soit prêt, comme pour la préparation d'un ZIP, avec un lien « Recharger maintenant ». Une galerie partiellement prête montre ses images déjà créées avec la même notice dessous. Après 30 rechargements de suite, la page s'arrête et le dit, pour qu'une image impossible à traiter ne laisse pas la page tourner sans fin. La roue ne tourne pas si le système demande de réduire les animations. Ces pages ne sont jamais mises en cache (Joomla, LiteSpeed). Concerne aussi la vue album (folders=1) et ses sous-dossiers.</item>
+		</change>
+	</changelog>
+	<changelog>
+		<element>pkg_sigplus</element>
+		<type>package</type>
+		<version>1.62.0</version>
+		<addition>
+			<item>Vue « album » : nouveau réglage folders_count (avec folders=1) qui affiche le nombre de photos de chaque sous-dossier après son nom, par exemple « Corse · 24 photos » (« 1 photo » au singulier). Les vidéos ne sont pas comptées, les dossiers de miniatures sont ignorés, et la profondeur des sous-dossiers (depth) est respectée. Le nombre s'affiche même avec folders_label=0 (alors sans le nom). Réglage aussi disponible dans l'onglet Sous-dossiers. Le reste de la vue album existait déjà : une vignette par sous-dossier, avec son nom, qui ouvre la galerie de ce sous-dossier.</item>
+		</addition>
+	</changelog>
+	<changelog>
+		<element>pkg_sigplus</element>
+		<type>package</type>
+		<version>1.61.3</version>
+		<addition>
+			<item>Onglet Statut : le journal des erreurs affiche maintenant le chemin du fichier sur le serveur et un bouton « Vider le journal » (réservé aux super-administrateurs, protégé par le jeton Joomla, qui supprime seulement le fichier du journal ; il se recrée au besoin). Plus besoin de chercher le fichier par FTP pour effacer d'anciennes lignes.</item>
+		</addition>
+	</changelog>
+	<changelog>
+		<element>pkg_sigplus</element>
+		<type>package</type>
+		<version>1.61.2</version>
+		<fix>
+			<item>Filigrane : les GIF animés ne sont plus tamponnés ni signalés comme erreur. Un filigrane détruirait l'animation (la bibliothèque d'images le refuse), et chaque affichage de la galerie ajoutait deux lignes « A watermark cannot be applied to animated images » dans le journal de l'onglet Statut. Ces images s'affichent maintenant telles quelles, sans filigrane, et sans message d'erreur. Les GIF fixes gardent leur filigrane.</item>
+		</fix>
+	</changelog>
+	<changelog>
+		<element>pkg_sigplus</element>
+		<type>package</type>
+		<version>1.61.1</version>
+		<fix>
+			<item>Galeries protégées par un mot de passe : la page reste à l'endroit de la galerie après une erreur de mot de passe et quand la galerie s'affiche (avant, le navigateur revenait en haut de la page). Le formulaire et la galerie reçoivent une ancre, et le formulaire s'envoie vers cette ancre.</item>
+		</fix>
+	</changelog>
+	<changelog>
+		<element>pkg_sigplus</element>
+		<type>package</type>
+		<version>1.61.0</version>
+		<addition>
+			<item>Galeries protégées par un mot de passe : la balise accepte password=… (et en option password_hint=… pour un indice). Le visiteur voit un formulaire à la place de la galerie ; une fois le bon mot de passe saisi, la galerie reste visible pendant sa visite. Après cinq erreurs en cinq minutes, le formulaire se ferme quelques minutes. Les téléchargements d'images et de ZIP sont bloqués tant que le mot de passe n'est pas saisi, et les pages concernées ne sont pas mises en cache (Joomla, LiteSpeed). Limites : le mot de passe est écrit en clair dans l'article ; comme pour le niveau d'accès, la galerie est cachée mais pas les fichiers, qui restent ouvrables par leur adresse directe ; pas disponible dans mod_sigplus. Une note l'explique dans l'onglet « Accès restreint » (en anglais pour les langues autres que le français).</item>
+		</addition>
+	</changelog>
+	<changelog>
+		<element>pkg_sigplus</element>
+		<type>package</type>
+		<version>1.60.5</version>
+		<change>
+			<item>Diaporama showplus : les touches fléchées, Début, Fin et Entrée agissent dès l'affichage de la page, sans avoir à atteindre le diaporama avec la touche Tab. Elles s'appliquent au premier diaporama visible au moins à moitié à l'écran, et seulement quand le focus est sur la page (pas dans un champ, un lien, un bouton ou un pop-up). Début et Fin ne font donc plus défiler la page tant qu'un diaporama est visible ; la barre d'espace reste réservée au défilement de la page. Le comportement avec Tab ne change pas.</item>
+		</change>
+	</changelog>
+	<changelog>
+		<element>pkg_sigplus</element>
+		<type>package</type>
+		<version>1.60.4</version>
+		<fix>
+			<item>Diaporama showplus : depuis la pause de la 1.60.2, les touches fléchées, Début, Fin et Entrée semblaient ne rien faire quand le diaporama était en pause (focus clavier ou souris dessus) : la photo changeait mais son fondu restait figé, donc invisible. La pause ne concerne plus que le temps d'attente avant l'avance automatique ; les fondus et les légendes continuent, et la photo choisie s'affiche aussitôt. Testé dans Chrome avec de vraies touches et une vraie souris : photo suivante, Fin et Début affichées, avance arrêtée pendant le survol et reprise à la sortie.</item>
+		</fix>
+	</changelog>
+	<changelog>
+		<element>pkg_sigplus</element>
+		<type>package</type>
+		<version>1.60.3</version>
+		<fix>
+			<item>Diaporama showplus : la pause au survol (1.60.2) ne se déclenchait pas sur les ordinateurs dont le navigateur annonce un écran tactile ou aucun survol possible (requête (hover: hover) fausse, courant sur les portables tactiles), même avec une souris. Le pointeur est maintenant lu dans l'événement lui-même : une souris ou un stylet met en pause, un doigt non. Testé avec de vrais mouvements de souris dans Chrome : pause à l'entrée, reprise à la sortie, alors que la version 1.60.2 ne faisait rien dans le même test.</item>
+		</fix>
+	</changelog>
+	<changelog>
+		<element>pkg_sigplus</element>
+		<type>package</type>
+		<version>1.60.2</version>
+		<addition>
+			<item>Diaporama showplus, accessibilité (WCAG 2.2.2) : le diaporama se met en pause tant que le pointeur de la souris est dessus (appareils avec survol) ou que le focus du clavier y est (Tab) ; il reprend à la sortie. Quand le système demande de réduire les animations (prefers-reduced-motion), le diaporama n'avance plus tout seul, n'utilise plus d'effet de glissement, de pliage ou de zoom, et la légende n'est plus animée : on parcourt les photos avec les flèches, les miniatures, le clavier ou le glissement du doigt. Un clic de souris ne met pas en pause : seul le focus atteint au clavier le fait. Aucun réglage à changer.</item>
+		</addition>
+	</changelog>
+	<changelog>
+		<element>pkg_sigplus</element>
+		<type>package</type>
+		<version>1.60.1</version>
+		<change>
+			<item>Mentions de licence : NOTICE.txt reproduit maintenant le texte complet de la licence BSD 2-Clause de Leaflet 1.9.4 (exigé pour les copies redistribuées), et media/css/extvideo.css porte un en-tête de licence comme les autres fichiers. Aucun changement de fonctionnement.</item>
+		</change>
+	</changelog>
+	<changelog>
+		<element>pkg_sigplus</element>
+		<type>package</type>
+		<version>1.60.0</version>
+		<addition>
+			<item>Filtre par étiquettes pour le visiteur : une ou plusieurs étiquettes par photo (photo.jpg|Titre|Texte|tags=Paysages, Randos, avant l'adresse d'une vidéo, alt= et tags= dans n'importe quel ordre), et une barre de boutons (« Tout », « Paysages », « Randos »…) au-dessus de la galerie : un clic ne montre que les photos de l'étiquette. Réglages tag_filter (Oui/Non, aussi dans la balise : {gallery layout=flow tag_filter=1}) et tag_filter_all (texte du bouton « Tout ») dans l'onglet Légendes ; colonne « Étiquettes » dans l'écran de saisie des légendes. Sans effet sur les photos (jamais modifiées). Limites : disposition layout=flow seulement ; la fenêtre pop-up parcourt toujours toutes les photos de la galerie ; pas combiné avec « Afficher plus ». Textes en 14 langues.</item>
+		</addition>
+	</changelog>
+	<changelog>
+		<element>pkg_sigplus</element>
+		<type>package</type>
+		<version>1.59.6</version>
+		<change>
+			<item>Écran de saisie des légendes : l'explication du haut est complétée (14 langues) : le titre et le texte s'affichent comme légende alors que le texte alternatif reste invisible ; où se trouve labels.txt (chemin complet affiché après « Charger », créé au premier enregistrement, PHP doit pouvoir écrire dans le dossier) ; seules les lignes modifiées sont réécrites ; les copies labels.txt.bak-AAAAMMJJ-HHMMSS servent à revenir en arrière et peuvent être supprimées ; écran réservé aux super administrateurs.</item>
+		</change>
+	</changelog>
+	<changelog>
+		<element>pkg_sigplus</element>
+		<type>package</type>
+		<version>1.59.5</version>
+		<change>
+			<item>Légendes : le modèle du résumé par défaut est maintenant {$text} (le texte de la photo seul) au lieu de {$text} ({$current}/{$total}), qui ajoutait le numéro de la photo (par exemple « (3/5) ») au texte affiché au survol. Pour une installation existante, le réglage déjà enregistré est conservé : vide « Modèle du résumé » (ou mets {$text}) dans l'onglet Légendes pour supprimer le numéro. Le plugin et le module sont concernés.</item>
+		</change>
+	</changelog>
+	<changelog>
+		<element>pkg_sigplus</element>
+		<type>package</type>
+		<version>1.59.4</version>
+		<fix>
+			<item>Correction (1.59.0) : quand une photo avait un texte alternatif (alt=), la légende affichée sous la miniature et dans le pop-up Boxplus montrait ce texte alternatif à la place du titre, car ces moteurs lisent l'attribut alt de l'image comme titre. Le titre est maintenant transmis séparément (attribut data-title, modèle de titre appliqué) et le texte alternatif reste réservé aux lecteurs d'écran ; une photo avec texte alternatif mais sans titre n'a plus de légende. Les galeries sans texte alternatif sont inchangées. Limite connue : les moteurs Fancybox, Hoverplus et Bootstrap lisent encore alt comme titre dans leur pop-up.</item>
+		</fix>
+	</changelog>
+	<changelog>
+		<element>pkg_sigplus</element>
+		<type>package</type>
+		<version>1.59.3</version>
+		<change>
+			<item>Écran de saisie des légendes : le message affiché après « Charger » et après « Enregistrer » donne maintenant le chemin complet du fichier sur le serveur (par exemple /home/…/images/mon-dossier/labels.txt), et indique quand le fichier n'existe pas encore et sera créé à l'enregistrement (14 langues).</item>
+		</change>
+	</changelog>
+	<changelog>
+		<element>pkg_sigplus</element>
+		<type>package</type>
+		<version>1.59.2</version>
+		<change>
+			<item>Onglet « Légendes » : les deux encadrés d'explication (une seule langue / plusieurs langues, avec exemples de labels.txt) passent au-dessus de « Affichage des légendes », juste sous le titre « Réglages des légendes ». Un nouvel encadré explique la différence avec l'écran de saisie du dessus : l'écran règle le contenu (titre, texte, texte alternatif et vidéo de chaque photo, dans labels.txt), les réglages du dessous règlent l'affichage (visibilité, position, valeurs par défaut, modèles, nom du fichier, mode multilingue) (14 langues).</item>
+		</change>
+	</changelog>
+	<changelog>
+		<element>pkg_sigplus</element>
+		<type>package</type>
+		<version>1.59.1</version>
+		<change>
+			<item>Onglets de l'administration : les réglages des légendes (affichage et position, titre et résumé par défaut, modèles de légende, fichier des légendes, légendes multilingues) passent de l'onglet « Filigrane et Légendes » au nouvel onglet « Légendes », sous l'écran de saisie des légendes ; l'ancien onglet s'appelle maintenant « Filigrane » (14 langues). Le tableau des variables de chaque onglet suit le déplacement (les noms des variables ne changent pas, ni leurs valeurs enregistrées). Deux encadrés expliquent, avec des exemples de labels.txt, les deux cas : légendes dans une seule langue (labels.txt, « Légendes multilingues » sur Non) et légendes dans plusieurs langues (labels.fr-FR.txt, labels.en-GB.txt…, sur Oui). L'écran de saisie n'apparaît plus dans le tableau des variables.</item>
+		</change>
+	</changelog>
+	<changelog>
+		<element>pkg_sigplus</element>
+		<type>package</type>
+		<version>1.59.0</version>
+		<change>
+			<item>Nouvel onglet « Légendes » dans l'administration du plugin : on choisit un dossier de photos, on le charge, et l'on écrit pour chaque photo le titre, le texte, le texte alternatif et l'adresse d'une vidéo YouTube ou Vimeo, sans modifier labels.txt à la main. Seules les lignes modifiées sont réécrites ; les autres (motifs avec * ou ?, images distantes, photos absentes du dossier) sont gardées telles quelles, avec le même type de fin de ligne. Les photos ne sont jamais modifiées et les fichiers par langue (labels.fr-FR.txt) ne sont pas touchés. Avant chaque enregistrement, une copie datée du fichier (labels.txt.bak-AAAAMMJJ-HHMMSS) est gardée, les 5 dernières seulement. Si le fichier a changé entre le chargement et l'enregistrement, rien n'est écrit. Un compteur indique combien de photos ont un texte alternatif, avec un filtre « seulement les photos sans texte alternatif ». Réservé au super administrateur, requêtes POST avec jeton de session, dossier limité au dossier d'images, noms de photos contrôlés un par un.</item>
+			<item>Texte alternatif : dans labels.txt, la ligne photo.jpg|Titre|Texte|alt=Description de la photo (avant l'adresse d'une vidéo s'il y en a une) donne l'attribut alt de la miniature, à la place du titre (qui reste utilisé si alt= est absent ou vide). Le texte alternatif n'est jamais affiché dans la légende. Un titre et un texte avec | ne sont pas acceptés par l'éditeur ; les retours à la ligne du texte deviennent &lt;br&gt; dans le fichier.</item>
+			<item>Textes de l'écran et exemple dans les 14 langues (36 clés ; traductions autres que français et anglais faites par IA, non relues).</item>
+		</change>
+	</changelog>
+	<changelog>
+		<element>pkg_sigplus</element>
+		<type>package</type>
+		<version>1.58.2</version>
+		<change>
+			<item>Audit de sécurité (revue du code, sans nouvelle fonction). (1) L'adresse de l'image dans le lien de chaque miniature (href) n'était pas échappée pour HTML, et safe_url_encode() laissait passer les guillemets " et ' dans l'adresse d'une image distante (galerie d'adresse http) : une adresse contenant un guillemet pouvait sortir de l'attribut. Le lien est maintenant échappé et les guillemets sont encodés (%22, %27). Les dossiers locaux n'étaient pas concernés (leurs adresses sont déjà encodées). (2) Les valeurs écrites dans les scripts de la page (modèles de légende caption_title_template et caption_summary_template, sélecteurs, paramètres des moteurs de pop-up et de défilement, adresses de la carte) sont maintenant codées avec JSON_HEX_TAG, JSON_HEX_AMP, JSON_HEX_APOS et JSON_HEX_QUOT : un texte contenant &lt;/script&gt; ne peut plus fermer le script (30 appels json_encode corrigés dans le cœur et les moteurs). Les contrôles déjà en place ont été revérifiés : accès au téléchargement et aux ZIP, image limitée à la galerie, source dans le site, protection contre les adresses internes (SSRF, DNS rebinding), outils d'administration réservés au super administrateur avec jeton, installation de Fancybox à adresse fixe et empreinte SHA-384.</item>
+		</change>
+	</changelog>
+	<changelog>
+		<element>pkg_sigplus</element>
+		<type>package</type>
+		<version>1.58.1</version>
+		<change>
+			<item>Contrôle JED « sécurité JEXEC » : le fichier core/videolink.php (ajouté en 1.57.0) contenait deux fois la ligne declare(strict_types=1); avant la protection defined('_JEXEC') or die, ce qui empêchait le contrôleur de la trouver. La ligne en double est supprimée ; la protection _JEXEC est maintenant la première instruction du fichier, comme dans les autres. Les 56 fichiers PHP de l'extension ont été vérifiés : tous ont la protection avant tout autre code. Aucun changement de fonctionnement.</item>
+		</change>
+	</changelog>
+	<changelog>
+		<element>pkg_sigplus</element>
+		<type>package</type>
+		<version>1.58.0</version>
+		<change>
+			<item>Filigrane : nouvelle variable watermark_exclude (dans la balise : watermark-exclude='logo.png, *-libre.jpg' ; aussi dans le réglage « Images sans marqueur » de l'onglet Filigrane de l'administration) pour exclure des images du filigrane par leur nom. Liste de noms de fichiers séparés par des virgules ; * et ? remplacent des caractères, les majuscules et minuscules sont indifférentes ; un motif avec / est comparé à la fin du chemin (prive/*.jpg). Une image exclue est affichée et téléchargée sans filigrane (pop-up, aperçus, miniatures, téléchargement et ZIP original-wm, preview-wm, web, avif : c'est l'original, réduit pour web et avif) ; les autres gardent le filigrane. Les originaux ne sont jamais modifiés. Changer la liste renouvelle les images générées. Pas de filtre par classe CSS : SIG-Plus ne traite que ses propres galeries, qui n'ont pas de classes par image. Texte et exemple dans les 14 langues (3 clés, traductions autres que français et anglais faites par IA, non relues).</item>
+		</change>
+	</changelog>
+	<changelog>
+		<element>pkg_sigplus</element>
+		<type>package</type>
+		<version>1.57.0</version>
+		<change>
+			<item>Vidéos YouTube et Vimeo dans une galerie, avec respect de la vie privée. Dans labels.txt, une ligne affiche.jpg|Titre|Texte|https://youtu.be/dQw4w9WgXcQ : l'image est l'affiche de la vidéo, l'adresse de la vidéo est à la fin de la ligne après un dernier | (adresses reconnues : youtu.be, youtube.com/watch?v=, /embed/, /shorts/, vimeo.com/123456, avec ou sans clé privée ; toute autre adresse reste du texte). La miniature porte une pastille « lecture ». Dans le pop-up, l'affiche s'affiche avec un bouton « Lire la vidéo » et une note qui dit que la lecture contacte YouTube (Google) ou Vimeo et leur transmet l'adresse IP : rien n'est chargé depuis ces sites, et aucune image ne vient d'eux, avant le clic. Après le clic, le lecteur est YouTube sans cookies (youtube-nocookie.com) ou Vimeo sans suivi (dnt=1). Les adresses de lecteur sont fabriquées et contrôlées par le serveur (identifiant de 11 caractères pour YouTube, numéro pour Vimeo) et recontrôlées par le script, qui n'accepte que ces deux serveurs. Nouveaux fichiers : core/videolink.php, media/js/extvideo.js, media/css/extvideo.css. Exemple et textes (3 clés) dans les 14 langues (traductions autres que français et anglais faites par IA, non relues). Pas de dépendance à tarteaucitron : le bouton « Lire la vidéo » joue le rôle de consentement.</item>
+		</change>
+	</changelog>
+	<changelog>
+		<element>pkg_sigplus</element>
+		<type>package</type>
+		<version>1.56.6</version>
+		<change>
+			<item>Lignes justifiées (grid_style=justified) : la dernière ligne de chaque groupe pouvait être mal calculée quand le thème ajoute une marge intérieure, une bordure ou une marge aux éléments de la liste (environ 5 px chez le testeur) : le script prévoyait 4 photos par ligne alors que le navigateur en mettait 3, d'où des photos de tailles différentes dans la même ligne. Le calcul tient maintenant compte de ces marges (lues dans le style de la page).</item>
+		</change>
+	</changelog>
+	<changelog>
+		<element>pkg_sigplus</element>
+		<type>package</type>
+		<version>1.56.5</version>
+		<change>
+			<item>Lignes justifiées (grid_style=justified) : la dernière ligne n'était pas toujours agrandie à la hauteur de la ligne du dessus (diagnostic reçu : des largeurs de la dernière ligne gardées à leur valeur de base alors que la page bougeait encore). Les lignes sont maintenant calculées à partir de la largeur des miniatures, comme le navigateur coupe les lignes, et non plus lues dans la page ; le calcul est refait au chargement complet de la page, après 0,4 s et 1,5 s, quand la largeur de la galerie change et quand des photos sont ajoutées. Les largeurs de la dernière ligne sont aussi fixées sans croissance ni réduction.</item>
+		</change>
+	</changelog>
+	<changelog>
+		<element>pkg_sigplus</element>
+		<type>package</type>
+		<version>1.56.4</version>
+		<change>
+			<item>Lignes justifiées (grid_style=justified) : la dernière ligne de la galerie et de chaque groupe (avec group_by) est maintenant agrandie à la hauteur de la ligne juste au-dessus, au lieu de rester petite (sans jamais dépasser la largeur de la galerie ni être étirée sur toute la largeur). Les lignes se recalculent quand on change la largeur de la fenêtre et quand « Afficher la suite » ajoute des photos.</item>
+		</change>
+	</changelog>
+	<changelog>
+		<element>pkg_sigplus</element>
+		<type>package</type>
+		<version>1.56.3</version>
+		<change>
+			<item>Lignes justifiées (grid_style=justified) avec group_by : la dernière ligne de chaque groupe (avant le titre du groupe suivant) était étirée sur toute la largeur, d'où une photo seule très grande. Un élément vide invisible termine maintenant la ligne avant chaque titre de groupe (media/js/justified.js) : la dernière ligne garde la taille normale de ses photos, comme la dernière ligne de la galerie.</item>
+		</change>
+	</changelog>
+	<changelog>
+		<element>pkg_sigplus</element>
+		<type>package</type>
+		<version>1.56.2</version>
+		<change>
+			<item>Lignes justifiées (grid_style=justified) : les lignes n'avaient pas toutes des photos de même hauteur quand les miniatures n'avaient pas la même hauteur (une photo en portrait entrait dans la hauteur demandée, une photo en paysage dans la largeur par défaut du site). La part de chaque photo dans sa ligne suit maintenant son format (largeur ÷ hauteur), et non plus sa largeur : toutes les photos d'une ligne ont la même hauteur. Exemples et article : preview_width=800 preview_height=250, pour que la hauteur soit la limite des miniatures (sinon la largeur par défaut du site, 350 px, les limite et elles sont étirées, donc moins nettes).</item>
+		</change>
+	</changelog>
+	<changelog>
+		<element>pkg_sigplus</element>
+		<type>package</type>
+		<version>1.56.1</version>
+		<change>
+			<item>Onglet « Explications et exemples » : ajout d'un exemple « Diaporama au clavier et au doigt » (engine=showplus) dans les 14 langues (traductions autres que français et anglais faites par IA, non relues). Les autres nouveautés récentes y figuraient déjà : lien direct et partage, grande galerie et « Afficher la suite », colonnes selon l'écran, lignes justifiées et mosaïque, liens dans les légendes ; les variables nouvelles sont dans l'onglet « Variables ».</item>
+		</change>
+	</changelog>
+	<changelog>
+		<element>pkg_sigplus</element>
+		<type>package</type>
+		<version>1.56.0</version>
+		<change>
+			<item>Grille fluide : lignes justifiées et mosaïque (layout=flow). {gallery layout=flow grid_style=justified preview_height=250}dossier{/gallery} aligne les photos en lignes de même hauteur qui remplissent toute la largeur de la page, chaque photo gardant ses proportions (la dernière ligne n'est pas étirée). {gallery layout=flow grid_style=masonry columns=4}dossier{/gallery} les range en colonnes (mosaïque) où chaque photo garde ses proportions et la suivante se place juste dessous ; les colonnes se règlent comme pour la grille (columns, columns_tablet, columns_mobile, 4 par défaut) et l'ordre se lit colonne par colonne. columns_gap=12px règle l'espace entre les miniatures. Dans les deux cas les miniatures ne sont pas recadrées (preview_crop est mis à non automatiquement ; sans taille donnée, 250 px de hauteur en lignes justifiées, 400 px de largeur en mosaïque). Compatible avec load_more, group_by, les légendes en surimpression et le pop-up. Nouveau fichier media/js/justified.js (lignes justifiées seulement). Les onglets « Variables » et « Explications et exemples » sont mis à jour dans les 14 langues (traductions autres que français et anglais faites par IA, non relues).</item>
+		</change>
+	</changelog>
+	<changelog>
+		<element>pkg_sigplus</element>
+		<type>package</type>
+		<version>1.55.0</version>
+		<change>
+			<item>Diaporama showplus : commande au clavier, au doigt et lecteurs d'écran (accessibilité). Le diaporama prend le focus avec la touche Tab ; flèches gauche et droite = photo précédente et suivante (inversées en écriture de droite à gauche), Début et Fin = première et dernière photo, Entrée ou Espace = même action qu'un clic sur la photo (ouverture du pop-up ou du lien). Sur écran tactile, un glissement horizontal du doigt change de photo (un glissement plus vertical fait défiler la page normalement). Les flèches et les miniatures de navigation sont désormais des boutons au clavier (Tab puis Entrée ou Espace), avec un nom pour les lecteurs d'écran (« Précédent », « Suivant », « 3 / 12 ») et un contour orange visible quand ils ont le focus (les flèches apparaissent aussi au focus). La région est annoncée comme un carrousel. Limite connue : le défilement automatique n'est pas mis en pause pendant que le diaporama a le focus.</item>
+		</change>
+	</changelog>
+	<changelog>
+		<element>pkg_sigplus</element>
+		<type>package</type>
+		<version>1.54.0</version>
+		<change>
+			<item>Liens et mise en forme dans les légendes (labels.txt) : une ligne photo.jpg|Titre|Texte avec un &lt;a href="https://exemple.fr" target="_blank"&gt;lien&lt;/a&gt; et du &lt;b&gt;gras&lt;/b&gt; affiche le lien et la mise en forme dans le pop-up et en surimpression. Un contrôle de sécurité supplémentaire (nouveau fichier core/captionfilter.php) s'ajoute à la liste des balises autorisées : une adresse ne peut être que http, https, mailto, tel, une adresse du site ou une ancre (javascript:, data:, vbscript:, file: sont supprimés, même écrits avec des majuscules, des espaces ou des retours à la ligne cachés) ; un lien target="_blank" reçoit rel="noopener noreferrer" ; les autres valeurs de target et l'attribut id sont retirés. Les légendes sans balise ne sont pas touchées. Le caractère | reste réservé au séparateur de labels.txt. Exemple ajouté dans l'onglet « Explications et exemples » (14 langues, traductions autres que français et anglais faites par IA, non relues).</item>
+		</change>
+	</changelog>
+	<changelog>
+		<element>pkg_sigplus</element>
+		<type>package</type>
+		<version>1.53.0</version>
+		<change>
+			<item>Grille fluide : colonnes selon la taille de l'écran (layout=flow). {gallery layout=flow columns=4 columns_tablet=3 columns_mobile=2}dossier{/gallery} affiche 4 colonnes sur ordinateur (page de 992 px et plus), 3 sur tablette (576 à 991 px) et 2 sur téléphone (moins de 576 px). columns=4 seul donne 4, 3 et 2 colonnes (la tablette prend 3 au plus, le téléphone 2 au plus). columns_gap=12px règle l'espace entre les miniatures (8px par défaut).</item>
+			<item>La galerie occupe alors toute la largeur de la page et chaque miniature remplit la largeur de sa colonne ; le navigateur choisit la bonne taille d'image selon le nombre de colonnes (attribut sizes), prévoir des miniatures assez grandes (preview_width=300). Compatible avec load_more, group_by, les légendes en surimpression et le pop-up. Les onglets « Variables » et « Explications et exemples » sont mis à jour dans les 14 langues (traductions autres que français et anglais faites par IA, non relues).</item>
+		</change>
+	</changelog>
+	<changelog>
+		<element>pkg_sigplus</element>
+		<type>package</type>
+		<version>1.52.0</version>
+		<change>
+			<item>Longues galeries : bouton « Afficher la suite » et défilement infini. {gallery layout=flow maxcount=24 load_more=button}dossier{/gallery} affiche 24 miniatures et un bouton qui ajoute les 24 suivantes ; load_more=scroll charge la suite tout seul en arrivant en bas de la galerie (le bouton reste en secours) ; load_more_count=12 règle le nombre de photos ajoutées à chaque fois (par défaut, la valeur de maxcount).</item>
+			<item>Les miniatures en attente sont déjà dans la page, mais elles ne sont téléchargées qu'à leur affichage (loading=lazy) ; le pop-up parcourt toujours toutes les photos, avant comme après l'affichage de la suite. Fonctionne avec layout=flow, avec les légendes en surimpression et avec group_by (les titres de jour, de mois ou d'année apparaissent avec leur première photo). Les onglets « Variables » et « Explications et exemples » et le texte du bouton sont mis à jour dans les 14 langues (traductions autres que français et anglais faites par IA, non relues).</item>
+		</change>
+	</changelog>
+	<changelog>
+		<element>pkg_sigplus</element>
+		<type>package</type>
+		<version>1.51.4</version>
+		<change>
+			<item>Bouton de partage (share=1) : il n'apparaissait pas quand la protection des images était activée (galeries avec la classe sigplus-protected). Comme il partage maintenant l'adresse de la page et non celle du fichier, il reste affiché avec la protection ; seul share=file (adresse du fichier image) est ignoré dans ce cas, et le bouton ne partage jamais l'adresse d'un fichier sur une galerie protégée. Textes d'aide mis à jour dans les 14 langues.</item>
+		</change>
+	</changelog>
+	<changelog>
+		<element>pkg_sigplus</element>
+		<type>package</type>
+		<version>1.51.3</version>
+		<change>
+			<item>Lien direct vers une photo (#photo-N) : le script considérait la photo ouverte dès qu'il avait cliqué dessus, même si la fenêtre pop-up n'était pas encore prête et ne réagissait pas ; rien ne s'ouvrait et il ne réessayait pas. Il vérifie maintenant que la fenêtre est vraiment ouverte et, sinon, réessaie quand la page est complètement chargée.</item>
+		</change>
+	</changelog>
+	<changelog>
+		<element>pkg_sigplus</element>
+		<type>package</type>
+		<version>1.51.2</version>
+		<change>
+			<item>Correction du lien direct vers une photo (#photo-N) et du bouton de partage : avec le réglage par défaut du plugin (fenêtre pop-up « BoxPlus clair » ou « BoxPlus sombre », valeurs boxplus/light et boxplus/dark), le script du lien direct et celui du partage n'étaient pas chargés, donc rien ne se passait. Ils sont maintenant chargés pour toute galerie qui utilise la fenêtre pop-up BoxPlus, quel que soit le nom du réglage.</item>
+		</change>
+	</changelog>
+	<changelog>
+		<element>pkg_sigplus</element>
+		<type>package</type>
+		<version>1.51.1</version>
+		<change>
+			<item>L'onglet « Explications et exemples » décrit le lien direct vers une photo (#photo-N, #photo-IDENTIFIANT-N) et le partage de l'adresse de la page ; l'onglet « Variables » indique share=file et la variable de balise id. Texte mis à jour dans les 14 langues (traductions autres que français et anglais faites par IA, non relues).</item>
+		</change>
+	</changelog>
+	<changelog>
+		<element>pkg_sigplus</element>
+		<type>package</type>
+		<version>1.51.0</version>
+		<change>
+			<item>Lien direct vers une photo : une adresse qui se termine par #photo-N (la N-ième photo de la première galerie BoxPlus de la page) ou #photo-IDENTIFIANT-N (la N-ième photo de la galerie dont l'identifiant est IDENTIFIANT) ouvre la fenêtre pop-up BoxPlus sur cette photo, au chargement de la page. Rien n'est à régler ; donner un id à la galerie dans la balise garde le lien stable quand la page change. Nouveau fichier : media/js/photolink.js.</item>
+			<item>Bouton de partage (share=1) : il partage maintenant l'adresse de la page qui ouvre la fenêtre pop-up sur la photo affichée (adresse-de-la-page#photo-IDENTIFIANT-N), et non plus l'adresse du fichier image. share=file garde l'ancien comportement (adresse du fichier image). Si l'adresse de la page ne peut pas être établie, c'est l'adresse du fichier qui est partagée. Texte d'aide mis à jour dans les 14 langues (traductions autres que français et anglais faites par IA, à faire relire).</item>
+			<item>Le bouton de partage et le lien direct fonctionnent aussi avec un thème de couleur de la fenêtre pop-up (par exemple boxplusx/dark) ; avant, le bouton n'était pas ajouté dans ce cas.</item>
+		</change>
+	</changelog>
+	<changelog>
+		<element>pkg_sigplus</element>
+		<type>package</type>
 		<version>1.50.1</version>
 		<change>
 			<item>Téléchargement ZIP : la page « téléchargement en cours » ne contient plus de balise iframe écrite en dur dans le code PHP (l'analyseur JAMSS du JED la signalait, schéma n°18). Le cadre caché est maintenant créé par le script de la page, comme pour les liens ZIP ; le comportement est identique.</item>

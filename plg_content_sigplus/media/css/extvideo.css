@@ -1,0 +1,98 @@
+/**
+* @file
+* @brief     sigplus YouTube and Vimeo videos (play badge on the previews, poster cover in the pop-up window)
+* @package   SIG-Plus (plg_content_sigplus)
+* @version   1.62.3
+* @author    perlimpinpin.fr
+* @copyright (C) 2026 perlimpinpin.fr
+* @license   GNU General Public License version 3 or later; see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
+* @link      https://github.com/perlim-pinpin/SIG-Plus
+* @link      https://www.perlimpinpin.fr/software/sig-plus
+*/
+
+/* play badge on the preview of a video */
+a.sigplus-image[data-video] {
+position: relative;
+}
+
+a.sigplus-image[data-video]::before,
+a.sigplus-image[data-video]::after {
+content: "";
+position: absolute;
+left: 50%;
+top: 50%;
+pointer-events: none;
+}
+
+a.sigplus-image[data-video]::before {
+width: 44px;
+height: 44px;
+margin: -22px 0 0 -22px;
+border-radius: 50%;
+background: rgba(0, 0, 0, 0.65);
+box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
+}
+
+a.sigplus-image[data-video]::after {
+margin: -10px 0 0 -6px;
+border-style: solid;
+border-width: 10px 0 10px 17px;
+border-color: transparent transparent transparent #fff;
+}
+
+/* poster of a video in the pop-up window: button and notice before playing, then the player */
+.sigplus-extvideo {
+position: absolute;
+left: 0;
+top: 0;
+right: 0;
+bottom: 0;
+display: flex;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+gap: 0.8em;
+padding: 1em;
+box-sizing: border-box;
+background: rgba(0, 0, 0, 0.55);
+color: #fff;
+text-align: center;
+z-index: 3;
+}
+
+.sigplus-extvideo.sigplus-extvideo-playing {
+padding: 0;
+background: #000;
+}
+
+.sigplus-extvideo-play {
+cursor: pointer;
+border: 2px solid #fff;
+border-radius: 2em;
+background: rgba(0, 0, 0, 0.75);
+color: #fff;
+font: inherit;
+font-size: 1.1em;
+padding: 0.6em 1.4em;
+}
+
+.sigplus-extvideo-play:hover,
+.sigplus-extvideo-play:focus-visible {
+background: #ff7905;
+border-color: #ff7905;
+outline: none;
+}
+
+.sigplus-extvideo-notice {
+margin: 0;
+max-width: 32em;
+font-size: 0.85em;
+line-height: 1.4;
+}
+
+.sigplus-extvideo-frame {
+display: block;
+width: 100%;
+height: 100%;
+border: 0;
+}

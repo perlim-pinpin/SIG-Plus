@@ -3,7 +3,7 @@
 * @file
 * @brief     sigplus Image Gallery Plus plug-in for Joomla
 * @package   SIG-Plus (plg_content_sigplus)
-* @version   1.50.1
+* @version   1.62.3
 * @author    Levente Hunyadi (original work)
 * @author    perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
 * @copyright (C) 2009-2026 Levente Hunyadi (original work)
@@ -39,5 +39,5 @@ declare(strict_types=1);
 defined( '_JEXEC' ) or die( 'Restricted access' );
 
 if (!defined('SIGPLUS_VERSION')) {
-	define('SIGPLUS_VERSION', '1.50.1');
+	define('SIGPLUS_VERSION', '1.62.3');
 }

@@ -12,11 +12,11 @@
 	<name>plg_content_sigplus</name>
 	<author>Levente Hunyadi (original) / perlimpinpin.fr (Joomla 5/6)</author>
 	<authorEmail>contact@perlimpinpin.fr</authorEmail>
-	<creationDate>2026-12-25</creationDate>
+	<creationDate>2026-12-26</creationDate>
 	<copyright>© 2009-2026 Levente Hunyadi (original work). © 2026 perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation). All rights reserved.</copyright>
 	<license>GNU/GPLv3 https://www.gnu.org/licenses/gpl-3.0.html</license>
 	<authorUrl>https://perlimpinpin.fr</authorUrl>
-	<version>1.50.1</version>
+	<version>1.62.3</version>
 	
 	<description>SIGPLUS_DESCRIPTION</description>
 	<namespace path="src">Hunyadi\Plugin\Content\Sigplus</namespace>
@@ -82,6 +82,7 @@
 	<config>
 		<fields name="params">
 			<fieldset name="status" label="SIGPLUS_FIELDSET_STATUS" addfieldprefix="Hunyadi\Plugin\Content\Sigplus\Field">
+				<field name="rename_notice" type="renamenotice" label="" />
 				<field name="diagnostic" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="SIGPLUS_DIAG" description="SIGPLUS_DIAG_DESC">
 					<option value="0">JNO</option>
 					<option value="1">JYES</option>
@@ -96,6 +97,49 @@
 				<field type="spacer" label="SIGPLUS_CATEGORY_CACHETOOLS" />
 				<field name="cache_note" type="note" description="SIGPLUS_CACHE_NOTE" class="alert alert-info" />
 				<field name="cache_tools" type="cachetools" label="" filter="unset" />
+			</fieldset>
+			<fieldset name="captions" label="SIGPLUS_FIELDSET_CAPTIONS" addfieldprefix="Hunyadi\Plugin\Content\Sigplus\Field">
+				<field name="captions_note" type="note" description="SIGPLUS_CAPTIONS_NOTE" class="alert alert-info" />
+				<field name="captions_editor" type="captionseditor" label="" filter="unset" />
+				<field type="spacer" hr="true" />
+				<field type="spacer" label="SIGPLUS_CATEGORY_CAPTION" />
+				<field name="captions_diff" type="note" label="SIGPLUS_CAPTIONS_DIFF_TITLE" description="SIGPLUS_CAPTIONS_DIFF_TEXT" class="alert alert-warning" />
+				<field type="spacer" label="SIGPLUS_CAPTIONS_CASES_TITLE" />
+				<field name="captions_case1" type="note" label="SIGPLUS_CAPTIONS_CASE1_TITLE" description="SIGPLUS_CAPTIONS_CASE1_TEXT" class="alert alert-secondary" />
+				<field name="captions_case2" type="note" label="SIGPLUS_CAPTIONS_CASE2_TITLE" description="SIGPLUS_CAPTIONS_CASE2_TEXT" class="alert alert-secondary" />
+				<field type="spacer" hr="true" />
+				<field name="caption_visibility" type="list" default="mouseover" label="SIGPLUS_CAPTION_VISIBILITY" description="SIGPLUS_CAPTION_VISIBILITY_DESCRIPTION">
+					<option value="none">SIGPLUS_CAPTION_NONE</option>
+					<option value="mouseover">SIGPLUS_CAPTION_MOUSEOVER</option>
+					<option value="always">SIGPLUS_CAPTION_ALWAYS</option>
+				</field>
+				<field name="caption_position" type="list" default="overlay" showon="caption_visibility!:none" label="SIGPLUS_CAPTION_POSITION" description="SIGPLUS_CAPTION_POSITION_DESCRIPTION">
+					<option value="overlay-bottom">SIGPLUS_CAPTION_OVERLAY_BOTTOM</option>
+					<option value="overlay-top">SIGPLUS_CAPTION_OVERLAY_TOP</option>
+					<option value="below">SIGPLUS_CAPTION_BELOW</option>
+					<option value="above">SIGPLUS_CAPTION_ABOVE</option>
+				</field>
+				<field name="caption_title" type="textarea" cols="40" label="SIGPLUS_CAPTION_TITLE_DEFAULT" description="SIGPLUS_CAPTION_TITLE_DEFAULT_DESCRIPTION" filter="raw" />
+				<field name="caption_summary" type="textarea" cols="40" label="SIGPLUS_CAPTION_SUMMARY_DEFAULT" description="SIGPLUS_CAPTION_SUMMARY_DEFAULT_DESCRIPTION" filter="raw" />
+				<field type="spacer" label="SIGPLUS_CATEGORY_CAPTION_TEMPLATE" />
+				<field name="caption_title_template" type="textarea" cols="40" label="SIGPLUS_CAPTION_TITLE_TEMPLATE" description="SIGPLUS_CAPTION_TITLE_TEMPLATE_DESCRIPTION" filter="raw" />
+				<field name="caption_summary_template" type="textarea" cols="40" default="{$text}" label="SIGPLUS_CAPTION_SUMMARY_TEMPLATE" description="SIGPLUS_CAPTION_SUMMARY_TEMPLATE_DESCRIPTION" filter="raw" />
+				<field type="spacer" label="SIGPLUS_CATEGORY_CAPTION_SOURCE" />
+				<field name="caption_source" type="text" default="labels.txt" label="SIGPLUS_CAPTION_SOURCE" description="SIGPLUS_CAPTION_SOURCE_DESCRIPTION" />
+				<field name="multilingual" type="radio" default="0" label="SIGPLUS_MULTILINGUAL" description="SIGPLUS_MULTILINGUAL_DESCRIPTION">
+					<option value="1">JYES</option>
+					<option value="0">JNO</option>
+				</field>
+				<field type="spacer" hr="true" />
+				<field type="spacer" label="SIGPLUS_CATEGORY_TAGS" />
+				<field name="tag_filter_note" type="note" description="SIGPLUS_TAGS_NOTE" class="alert alert-info" />
+				<field name="tag_filter" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="SIGPLUS_TAG_FILTER" description="SIGPLUS_TAG_FILTER_DESCRIPTION">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="tag_filter_all" type="text" default="" showon="tag_filter:1" label="SIGPLUS_TAG_FILTER_ALL" description="SIGPLUS_TAG_FILTER_ALL_DESCRIPTION" />
+				<field type="spacer" hr="true" />
+				<field name="variables_captions" type="variables" part="captions" hiddenLabel="true" filter="unset" />
 			</fieldset>
 			<fieldset name="images" label="SIGPLUS_FIELDSET_IMAGES" addfieldprefix="Hunyadi\Plugin\Content\Sigplus\Field">
 				<field name="images_note" type="note" description="SIGPLUS_IMAGES_NOTE" class="alert alert-info" />
@@ -228,31 +272,8 @@
 					<option value="0">JNO</option>
 					<option value="1">JYES</option>
 				</field>
+				<field name="watermark_exclude" type="text" default="" label="SIGPLUS_WATERMARK_EXCLUDE" description="SIGPLUS_WATERMARK_EXCLUDE_DESCRIPTION" />
 				<field name="folder_watermarked" type="text" default="watermarked" label="SIGPLUS_FOLDER_WATERMARKED" description="SIGPLUS_FOLDER_WATERMARKED_DESCRIPTION" />
-				<field type="spacer" hr="true" />
-				<field type="spacer" label="SIGPLUS_CATEGORY_CAPTION" />
-				<field name="caption_visibility" type="list" default="mouseover" label="SIGPLUS_CAPTION_VISIBILITY" description="SIGPLUS_CAPTION_VISIBILITY_DESCRIPTION">
-					<option value="none">SIGPLUS_CAPTION_NONE</option>
-					<option value="mouseover">SIGPLUS_CAPTION_MOUSEOVER</option>
-					<option value="always">SIGPLUS_CAPTION_ALWAYS</option>
-				</field>
-				<field name="caption_position" type="list" default="overlay" showon="caption_visibility!:none" label="SIGPLUS_CAPTION_POSITION" description="SIGPLUS_CAPTION_POSITION_DESCRIPTION">
-					<option value="overlay-bottom">SIGPLUS_CAPTION_OVERLAY_BOTTOM</option>
-					<option value="overlay-top">SIGPLUS_CAPTION_OVERLAY_TOP</option>
-					<option value="below">SIGPLUS_CAPTION_BELOW</option>
-					<option value="above">SIGPLUS_CAPTION_ABOVE</option>
-				</field>
-				<field name="caption_title" type="textarea" cols="40" label="SIGPLUS_CAPTION_TITLE_DEFAULT" description="SIGPLUS_CAPTION_TITLE_DEFAULT_DESCRIPTION" filter="raw" />
-				<field name="caption_summary" type="textarea" cols="40" label="SIGPLUS_CAPTION_SUMMARY_DEFAULT" description="SIGPLUS_CAPTION_SUMMARY_DEFAULT_DESCRIPTION" filter="raw" />
-				<field type="spacer" label="SIGPLUS_CATEGORY_CAPTION_TEMPLATE" />
-				<field name="caption_title_template" type="textarea" cols="40" label="SIGPLUS_CAPTION_TITLE_TEMPLATE" description="SIGPLUS_CAPTION_TITLE_TEMPLATE_DESCRIPTION" filter="raw" />
-				<field name="caption_summary_template" type="textarea" cols="40" default="{$text} ({$current}/{$total})" label="SIGPLUS_CAPTION_SUMMARY_TEMPLATE" description="SIGPLUS_CAPTION_SUMMARY_TEMPLATE_DESCRIPTION" filter="raw" />
-				<field type="spacer" label="SIGPLUS_CATEGORY_CAPTION_SOURCE" />
-				<field name="caption_source" type="text" default="labels.txt" label="SIGPLUS_CAPTION_SOURCE" description="SIGPLUS_CAPTION_SOURCE_DESCRIPTION" />
-				<field name="multilingual" type="radio" default="0" label="SIGPLUS_MULTILINGUAL" description="SIGPLUS_MULTILINGUAL_DESCRIPTION">
-					<option value="1">JYES</option>
-					<option value="0">JNO</option>
-				</field>
 				<field type="spacer" hr="true" />
 				<field name="variables_watermark" type="variables" part="watermark" hiddenLabel="true" filter="unset" />
 			</fieldset>
@@ -471,6 +492,10 @@
 					<option value="1">JYES</option>
 					<option value="0">JNO</option>
 				</field>
+				<field name="folders_count" type="radio" default="0" label="SIGPLUS_FOLDERS_COUNT" description="SIGPLUS_FOLDERS_COUNT_DESCRIPTION">
+					<option value="1">JYES</option>
+					<option value="0">JNO</option>
+				</field>
 				<field type="spacer" hr="true" />
 				<field name="variables_folders" type="variables" part="folders" hiddenLabel="true" filter="unset" />
 			</fieldset>
@@ -481,6 +506,8 @@
 					<option value="">SIGPLUS_ACCESS_ALL</option>
 				</field>
 				<field name="access_message" type="text" size="50" default="" showon="access!:" label="SIGPLUS_ACCESS_MESSAGE" description="SIGPLUS_ACCESS_MESSAGE_DESCRIPTION" filter="string" />
+				<field type="spacer" hr="true" />
+				<field name="password_intro" type="note" description="SIGPLUS_PASSWORD_INTRO" class="alert alert-info" />
 				<field type="spacer" hr="true" />
 				<field name="variables_access" type="variables" part="access" hiddenLabel="true" filter="unset" />
 			</fieldset>

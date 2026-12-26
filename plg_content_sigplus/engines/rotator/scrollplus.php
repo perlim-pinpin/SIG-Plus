@@ -3,7 +3,7 @@
 * @file
 * @brief     sigplus Image Gallery Plus scrollplus manual slider engine
 * @package   SIG-Plus (plg_content_sigplus)
-* @version   1.50.1
+* @version   1.62.3
 * @author    Levente Hunyadi (original work)
 * @author    perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
 * @copyright (C) 2009-2026 Levente Hunyadi (original work)
@@ -63,8 +63,8 @@ class SigPlusNovoScrollPlusRotatorEngine extends SigPlusNovoRotatorEngine {
 		$js_params = array();
 		$js_params['orientation'] = $params->rotator_orientation;
 		$js_params = array_merge($js_params, $params->rotator_params);
-		$js_params = json_encode($js_params);
-		$selector = json_encode("{$selector}");
+		$js_params = json_encode($js_params, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+		$selector = json_encode("{$selector}", JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 
 		// add document loaded event script
 		$script = "new ScrollPlus(document.querySelector({$selector}), {$js_params});";

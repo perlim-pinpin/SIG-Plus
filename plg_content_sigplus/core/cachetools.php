@@ -3,7 +3,7 @@
 * @file
 * @brief     sigplus Image Gallery Plus cache tools: empties the generated previews and thumbnails, then rebuilds them folder by folder
 * @package   SIG-Plus (plg_content_sigplus)
-* @version   1.50.1
+* @version   1.62.3
 * @author    Levente Hunyadi (original work)
 * @author    perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
 * @copyright (C) 2009-2026 Levente Hunyadi (original work)
@@ -92,7 +92,7 @@ class SigPlusNovoCacheTools {
 	}
 
 	/** Number of image files directly inside a folder. */
-	private static function countImages(string $dir): int {
+	public static function countImages(string $dir): int {
 		$n = 0;
 		foreach ((array) @scandir($dir) as $entry) {
 			if (is_string($entry) && $entry !== '.' && $entry !== '..' && in_array(strtolower(pathinfo($entry, PATHINFO_EXTENSION)), self::EXT, true) && is_file($dir.DIRECTORY_SEPARATOR.$entry)) {
@@ -121,7 +121,7 @@ class SigPlusNovoCacheTools {
 	}
 
 	/** Folders that are not galleries (generated images and full-size copies), in lowercase. @return array<int,string> */
-	private static function skipNames($params): array {
+	public static function skipNames($params): array {
 		$names = self::generatedNames($params);
 		$full = trim((string) $params->get('folder_fullsize', 'fullsize'));
 		if ($full !== '') {
@@ -134,7 +134,7 @@ class SigPlusNovoCacheTools {
 	* Image base folder and a sub-folder of it.
 	* @return array{0:string,1:string,2:string}|null Relative base, absolute base, absolute folder; null if invalid.
 	*/
-	private static function resolve($params, string $sub): ?array {
+	public static function resolve($params, string $sub): ?array {
 		$base_rel = trim(str_replace('\\', '/', (string) $params->get('base_folder', 'images')), '/');
 		if ($base_rel === '' || preg_match('#(^|/)\.\.(/|$)|^[a-zA-Z]:|[^\p{L}\p{N}._\-+ /]#u', $base_rel)) {
 			$base_rel = 'images';

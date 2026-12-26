@@ -2,7 +2,7 @@
 * @file
 * @brief     sigplus client-side initialization script
 * @package   SIG-Plus (plg_content_sigplus)
-* @version   1.50.1
+* @version   1.62.3
 * @author    Levente Hunyadi (original work)
 * @author    perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
 * @copyright (C) 2009-2026 Levente Hunyadi (original work)
@@ -183,10 +183,16 @@ function __sigplusCaption(id, title_template, summary_template) {
 		// apply template to "title" attribute of anchor element
 		_subs_attr(anchor, 'title', summary_template);
 
-		// apply template to "alt" attribute of image element wrapped in anchor
-		let image = /** @type {HTMLImageElement} */ (anchor.querySelector('img'));
-		if (image) {
-			_subs_attr(image, 'alt', title_template);
+		if (anchor.hasAttribute('data-title-alt')) {  // the alternative text is a description of the photo, the title is in "data-title"
+			if (anchor.getAttribute('data-title')) {
+				_subs_attr(anchor, 'data-title', title_template);
+			}
+		} else {
+			// apply template to "alt" attribute of image element wrapped in anchor
+			let image = /** @type {HTMLImageElement} */ (anchor.querySelector('img'));
+			if (image) {
+				_subs_attr(image, 'alt', title_template);
+			}
 		}
 	});
 }

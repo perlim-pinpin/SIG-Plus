@@ -2,7 +2,7 @@
 * @file
 * @brief     sigplus share button of the BoxPlus pop-up window
 * @package   SIG-Plus (plg_content_sigplus)
-* @version   1.50.1
+* @version   1.62.3
 * @author    perlimpinpin.fr
 * @copyright (C) 2026 perlimpinpin.fr
 * @license   GNU General Public License version 3 or later; see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
@@ -12,8 +12,10 @@
 
 /*
 * Adds a share button to the controls of the BoxPlus pop-up window, for galleries that have the variable share.
-* The button shares the address of the photo shown in the pop-up window with the sharing menu of the device (Web
-* Share API) or, where the browser has none, copies the address to the clipboard. Photos are never modified.
+* The button shares the address of the page that opens the pop-up window on the photo shown (the address of the page
+* followed by #photo-GALLERY-N, see photolink.js), or, with share=file, the address of the image file. It uses the
+* sharing menu of the device (Web Share API) or, where the browser has none, copies the address to the clipboard.
+* Photos are never modified.
 */
 'use strict';
 
@@ -21,6 +23,26 @@
 	const root = document.documentElement;
 	/** Texts of the gallery from which the pop-up window was opened. */
 	let labels = { label: '', copied: '' };
+	/** Gallery from which the pop-up window was opened, and what its button shares: 'page' (address of the page and photo) or 'file'. */
+	let currentGallery = null;
+	let shareMode = 'page';
+
+	/**
+	* Address of the page that opens the pop-up window on the photo with the given image address, or null if it cannot be worked out.
+	* The photo is looked up among the images of the gallery, as the visitor may have moved to another photo since opening it.
+	*/
+	function pageUrl(fileUrl) {
+		if (!currentGallery || !currentGallery.id) {
+			return null;
+		}
+		const anchors = currentGallery.querySelectorAll('a.sigplus-image');
+		for (let i = 0; i < anchors.length; i++) {
+			if (anchors[i].href === fileUrl) {
+				return window.location.href.split('#')[0] + '#photo-' + encodeURIComponent(currentGallery.id) + '-' + (i + 1);
+			}
+		}
+		return null;
+	}
 
 	/** Address of the photo shown in the pop-up window that holds the button. */
 	function photoUrl(dialog) {
@@ -99,9 +121,16 @@
 		if (!dialog) {
 			return;
 		}
-		const url = photoUrl(dialog);
-		if (!url) {
+		const fileUrl = photoUrl(dialog);
+		if (!fileUrl) {
 			return;
+		}
+		let url = shareMode === 'file' ? null : pageUrl(fileUrl);
+		if (!url) {
+			if (currentGallery && /(^|\s)sigplus-protected(\s|$)/.test(currentGallery.className || '')) {
+				return;  // image protection: the address of the image file is never shared
+			}
+			url = fileUrl;  // the image file itself if the page address cannot be built
 		}
 		const titleElem = dialog.querySelector('.boxplusx-title');
 		const title = (titleElem && titleElem.textContent.trim()) || document.title;
@@ -152,6 +181,8 @@
 		}
 		const gallery = link.closest('[data-sigplus-share]');
 		labels = gallery ? { label: gallery.getAttribute('data-share-label') || '', copied: gallery.getAttribute('data-share-copied') || '' } : labels;
+		currentGallery = gallery;
+		shareMode = gallery && gallery.getAttribute('data-share-mode') === 'file' ? 'file' : 'page';
 		root.setAttribute('data-sigplus-share-on', gallery ? '1' : '0');  // not the attribute of the gallery itself, which closest() would also find on the root element
 		addButtons();
 	}, true);

@@ -3,7 +3,7 @@
 * @file
 * @brief     sigplus Image Gallery Plus module for Joomla: dispatcher
 * @package   SIG-Plus (mod_sigplus)
-* @version   1.50.1
+* @version   1.62.3
 * @author    Levente Hunyadi (original work)
 * @author    perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
 * @copyright (C) 2009-2026 Levente Hunyadi (original work)
@@ -43,7 +43,7 @@ use Joomla\CMS\Dispatcher\AbstractModuleDispatcher;
 use Joomla\Registry\Registry;
 
 if (!defined('SIGPLUS_VERSION_MODULE')) {
-	define('SIGPLUS_VERSION_MODULE', '1.50.1');
+	define('SIGPLUS_VERSION_MODULE', '1.62.3');
 }
 if (!defined('SIGPLUS_PLUGIN_FOLDER')) {
 	define('SIGPLUS_PLUGIN_FOLDER', 'sigplus');

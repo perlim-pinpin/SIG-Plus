@@ -3,7 +3,7 @@
 * @file
 * @brief     SIG-Plus: table of all variables usable in the activation tag
 * @package   SIG-Plus (plg_content_sigplus)
-* @version   1.50.1
+* @version   1.62.3
 * @author    Levente Hunyadi (original work)
 * @author    perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
 * @copyright (C) 2009-2026 Levente Hunyadi (original work)
@@ -63,7 +63,7 @@ class VariablesField extends FormField {
 		$part = (string) ($this->element['part'] ?? '');
 		$tag = trim((string) $this->form->getValue('tag_gallery', 'params', 'gallery'));
 		$tag = preg_match('/^[A-Za-z]+$/', $tag) === 1 ? $tag : 'gallery';
-		$skip = ['varhints', 'variables', 'gpxtm', 'status', 'spacer', 'note', 'cachetools', 'imagereport'];
+		$skip = ['varhints', 'variables', 'gpxtm', 'status', 'spacer', 'note', 'cachetools', 'imagereport', 'captionseditor'];
 
 		$html = '';
 		$cats = [];
@@ -125,12 +125,12 @@ class VariablesField extends FormField {
 
 		// variables that exist only in the activation tag (no setting on the configuration screens)
 		$extra = '';
-		foreach (['classname', 'caption_height', 'preview_retina_scale', 'thumb_retina_scale', 'open_graph', 'filter_include', 'filter_exclude', 'zip_width', 'zip_only'] as $name) {
+		foreach (['classname', 'caption_height', 'preview_retina_scale', 'thumb_retina_scale', 'open_graph', 'filter_include', 'filter_exclude', 'zip_width', 'zip_only', 'id', 'load_more', 'load_more_count', 'columns', 'columns_tablet', 'columns_mobile', 'columns_gap', 'grid_style'] as $name) {
 			$extra .= '<tr><td><code style="color:#c00">'.$name.'</code></td><td>'.Text::_('SIGPLUS_VARTAG_'.strtoupper($name)).'</td><td>'.Text::_('SIGPLUS_VARTAG_VALUES_'.strtoupper($name)).'</td></tr>';
 		}
 		$sections['tagonly'] = [
 			'label' => Text::_('SIGPLUS_VARIABLES_TAGONLY'),
-			'count' => 9,
+			'count' => 17,
 			'table' => '<table class="table table-striped table-sm"><thead><tr><th scope="col">'.Text::_('SIGPLUS_VARIABLES_NAME').'</th><th scope="col">'.Text::_('SIGPLUS_VARIABLES_SETTING').'</th><th scope="col">'.Text::_('SIGPLUS_VARIABLES_VALUES').'</th></tr></thead><tbody>'.$extra.'</tbody></table>',
 			'note' => Text::_('SIGPLUS_VARIABLES_TAGONLY_NOTE'),
 		];

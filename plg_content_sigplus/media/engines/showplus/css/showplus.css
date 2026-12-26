@@ -2,7 +2,7 @@
 * @file
 * @brief     showplusx: a performance-optimized slideshow engine
 * @package   SIG-Plus (plg_content_sigplus)
-* @version   1.50.1
+* @version   1.62.3
 * @author    Levente Hunyadi (original work)
 * @author    perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
 * @copyright (C) 2009-2026 Levente Hunyadi (original work)
@@ -720,4 +720,40 @@ transform-origin: 25% 75%;
 
 .showplusx-hidden {  /* put rule last to have it override other rules of same priority */
 display: none;
+}
+
+/*
+* Keyboard focus (SIG-Plus 1.55.0)
+*/
+
+.showplusx-slideshow:focus-visible,
+.showplusx-previous:focus-visible,
+.showplusx-next:focus-visible,
+.showplusx-navigation > span:focus-visible {
+outline: 3px solid #ff7905;
+outline-offset: -3px;
+}
+
+@media (hover) and (pointer: fine) {
+div.showplusx-previous:focus-visible,
+.showplusx-slideshow[dir=rtl] > div.showplusx-next:focus-visible {
+background-image: url(navigation-prev.svg);
+}
+div.showplusx-next:focus-visible,
+.showplusx-slideshow[dir=rtl] > div.showplusx-previous:focus-visible {
+background-image: url(navigation-next.svg);
+}
+}
+
+/*
+* Pause (SIG-Plus 1.60.2, WCAG 2.2.2): while the pointer is over the slideshow or the keyboard focus is in it, the images and the captions stand still.
+* With reduced motion requested by the system the slideshow does not advance by itself, and the caption has no animation.
+*/
+/* only the waiting time of the photo (which triggers the automatic advance) is paused: the fades and the captions keep running, so that a key press or a click on an arrow shows its photo at once */
+.showplusx-paused .showplusx-animation-show {
+animation-play-state: paused !important;
+}
+
+.showplusx-reduced .showplusx-caption {
+animation: none !important;
 }

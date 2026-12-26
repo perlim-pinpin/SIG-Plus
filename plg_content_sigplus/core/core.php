@@ -3,7 +3,7 @@
 * @file
 * @brief     sigplus Image Gallery Plus plug-in for Joomla
 * @package   SIG-Plus (plg_content_sigplus)
-* @version   1.50.1
+* @version   1.62.3
 * @author    Levente Hunyadi (original work)
 * @author    perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
 * @copyright (C) 2009-2026 Levente Hunyadi (original work)
@@ -47,6 +47,8 @@ require_once dirname(__FILE__).DIRECTORY_SEPARATOR.'engines.php';
 require_once dirname(__FILE__).DIRECTORY_SEPARATOR.'gallery.php';
 require_once dirname(__FILE__).DIRECTORY_SEPARATOR.'photomap.php';
 require_once dirname(__FILE__).DIRECTORY_SEPARATOR.'zip.php';
+require_once dirname(__FILE__).DIRECTORY_SEPARATOR.'captionfilter.php';
+require_once dirname(__FILE__).DIRECTORY_SEPARATOR.'videolink.php';
 
 use Joomla\CMS\Document\HtmlDocument;
 use Joomla\CMS\Factory;
@@ -786,6 +788,68 @@ class SigPlusNovoTimer {
 		if (time() >= $started_time + $maximum_duration - $margin) {
 			SigPlusNovoTimer::$timeout_count++;
 			throw new SigPlusNovoTimeoutException();
+		}
+	}
+}
+
+/**
+* Waiting notice shown in place of a gallery whose images are still being created: a spinning wheel, a message, and a page that reloads
+* itself every couple of seconds until the work is finished (like the preparation of a ZIP archive). After thirty reloads in a row
+* the page stops reloading and says so, so that an image that never gets done cannot keep the page busy forever.
+*/
+abstract class SigPlusNovoWaiting {
+	/** @var bool Whether the style and the script have already been added to the page. */
+	private static $added = false;
+
+	/**
+	* HTML of the notice. The page is marked as not cacheable, because it changes with the progress of the work.
+	* @param bool $partial True when the gallery is shown with the images that are ready: the notice is then small and goes under it.
+	*/
+	public static function html(bool $partial = false): string {
+		$app = Factory::getApplication();
+		if (method_exists($app, 'allowCache')) {
+			$app->allowCache(false);
+		}
+		if (method_exists($app, 'setHeader')) {
+			$app->setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0', true);
+			$app->setHeader('X-LiteSpeed-Cache-Control', 'no-cache', true);
+		}
+		self::addAssets();
+		$text = Text::_('SIGPLUS_WAITING');
+		$link = Text::_('SIGPLUS_WAITING_LINK');
+		return '<div class="sigplus-waiting'.($partial ? ' sigplus-partial' : '').'" role="status" aria-live="polite" style="margin:1em 0;padding:.8em 1em;border:1px solid #ccc;border-radius:6px">'
+			.'<span class="sigplus-spinner" aria-hidden="true"></span>'
+			.'<span class="sigplus-waiting-text">'.htmlspecialchars($text, ENT_QUOTES, 'UTF-8').'</span> '
+			.'<a href="" class="sigplus-waiting-link" onclick="location.reload();return false;">'.htmlspecialchars($link, ENT_QUOTES, 'UTF-8').'</a>'
+			.'</div>';
+	}
+
+	private static function addAssets(): void {
+		if (self::$added) {
+			return;
+		}
+		self::$added = true;
+		$css = '.sigplus-spinner{display:inline-block;width:1.1em;height:1.1em;border:3px solid #ccc;border-top-color:#555;border-radius:50%;animation:sigplus-spin 1s linear infinite;vertical-align:-.2em;margin-inline-end:.6em}'
+			.'@keyframes sigplus-spin{to{transform:rotate(360deg)}}'
+			.'@media (prefers-reduced-motion:reduce){.sigplus-spinner{animation:none;border-top-color:#ccc}}';
+		$flags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE;
+		$js = '(function(){var STUCK='.json_encode(Text::_('SIGPLUS_WAITING_STUCK'), $flags).',MAX=30,DELAY=2000;'
+			.<<<'JS'
+function go(){
+var k="sigplus-wait:"+location.pathname+location.search,n=0,t=0,now=Date.now();
+try{var v=(sessionStorage.getItem(k)||"").split("|");n=parseInt(v[0],10)||0;t=parseInt(v[1],10)||0;}catch(e){}
+if(now-t>120000){n=0;}
+var boxes=document.querySelectorAll(".sigplus-waiting");if(!boxes.length){return;}
+if(n>=MAX){for(var i=0;i<boxes.length;i++){var s=boxes[i].querySelector(".sigplus-spinner");if(s){s.style.display="none";}var x=boxes[i].querySelector(".sigplus-waiting-text");if(x){x.textContent=STUCK;}}return;}
+try{sessionStorage.setItem(k,(n+1)+"|"+now);}catch(e){}
+setTimeout(function(){location.reload();},DELAY);}
+if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();
+JS;
+		$document = Factory::getApplication()->getDocument();
+		if ($document instanceof HtmlDocument) {
+			$wa = $document->getWebAssetManager();
+			$wa->addInlineStyle($css);
+			$wa->addInlineScript($js);
 		}
 	}
 }
@@ -1834,8 +1898,11 @@ abstract class SigPlusNovoLocalBase extends SigPlusNovoGalleryBase {
 		$source_path = $image_path;  // file from which previews and thumbnails are generated
 		$preview_watermark = ($this->config->gallery->getPreviewWatermarkTag() !== '');
 
+		// the watermark is not applied to the images listed in `watermark_exclude`
+		$watermark_active = isset($this->config->gallery->watermark_position) && !$this->config->gallery->isWatermarkExcluded($image_path);
+
 		// WebP/AVIF copy of the large image (pop-up window) without watermark; the original file is kept
-		if (!isset($this->config->gallery->watermark_position) && $this->config->gallery->isFullConverted() && $resource_path == $image_path
+		if (!$watermark_active && $this->config->gallery->isFullConverted() && $resource_path == $image_path
 			&& in_array(strtolower(pathinfo($image_path, PATHINFO_EXTENSION)), array('jpg', 'jpeg', 'png'), true)) {
 			$converted_path = $this->getWatermarkedPath($image_path, $watermark_params, SIGPLUS_TEST);
 			if ($converted_path === false || !(fsx::filemtime($converted_path) >= fsx::filemtime($image_path))) {
@@ -1857,7 +1924,11 @@ abstract class SigPlusNovoLocalBase extends SigPlusNovoGalleryBase {
 		}
 
 		// create watermarked image
-		if (isset($this->config->gallery->watermark_position) && $resource_path == $image_path) {
+		// an animated GIF cannot be stamped without losing its animation: it is shown as it is, without a watermark (and without an error in the log)
+		if ($watermark_active && $resource_path == $image_path && strtolower(pathinfo($image_path, PATHINFO_EXTENSION)) === 'gif' && SigPlusNovoImageLibraryGD::isAnimated($image_path)) {
+			$watermark_active = false;
+		}
+		if ($watermark_active && $resource_path == $image_path) {
 			$watermarked_path = $this->getWatermarkedPath($image_path, $watermark_params, SIGPLUS_TEST);
 			if ($watermarked_path === false || !(fsx::filemtime($watermarked_path) >= fsx::filemtime($image_path))) {  // watermarked image does not yet exist
 				$watermark_temporary = false;
@@ -3387,6 +3458,38 @@ class SigPlusNovoCore {
 	}
 
 	/**
+	* Number of images (videos are not counted) in a subfolder of a gallery folder, within the recursion depth of the gallery (-1 for no limit).
+	* @param string $image_source Subfolder relative to the base folder.
+	*/
+	public function countFolderImages(string $image_source): int {
+		$params = $this->param_stack->top();
+		$path = $this->getImageGalleryPath(trim($image_source, '/\\'));
+		return is_dir($path) ? $this->countImagesIn($path, (int) $params->depth) : 0;
+	}
+
+	private function countImagesIn(string $dir, int $depth): int {
+		$entries = scandir($dir);
+		if ($entries === false) {
+			return 0;
+		}
+		$count = 0;
+		foreach ($entries as $entry) {
+			if ($this->isSkippedFolder($entry)) {
+				continue;
+			}
+			$path = $dir.DIRECTORY_SEPARATOR.$entry;
+			if (is_file($path)) {
+				if (SigPlusNovoMediaTypes::isImageFile($entry)) {
+					$count++;
+				}
+			} elseif ($depth != 0 && is_dir($path)) {
+				$count += $this->countImagesIn($path, $depth > 0 ? $depth - 1 : $depth);
+			}
+		}
+		return $count;
+	}
+
+	/**
 	* True for folder names that are never a gallery: special entries, hidden folders and folders of generated images.
 	*/
 	private function isSkippedFolder(string $name): bool {
@@ -3861,7 +3964,7 @@ class SigPlusNovoCore {
 		$download_url = htmlspecialchars((string) $download->toString(), ENT_QUOTES, 'UTF-8');
 		$back_url = htmlspecialchars((string) $back->toString(), ENT_QUOTES, 'UTF-8');
 		$js_back = json_encode((string) $back->toString(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
-		$js_go = json_encode($go);
+		$js_go = json_encode($go, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 		$js_dl = json_encode((string) $download->toString(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 		header('Content-Type: text/html; charset=utf-8');
 		header('Cache-Control: no-store');
@@ -3984,7 +4087,7 @@ class SigPlusNovoCore {
 				continue;
 			}
 			$view_copy = isset($row[1]) ? (string) $row[1] : '';
-			if ($option === 'original') {
+			if ($option === 'original' || ($option === 'original-wm' && $params->isWatermarkExcluded($file))) {  // an excluded image has no watermarked copy: the original
 				$entries[$file] = SigPlusNovoZip::entryName($file_url, $source);
 			} elseif ($option === 'original-wm' || $option === 'popup') {  // full-size copy made for the pop-up window: watermarked, or converted to WebP/AVIF
 				$copy = $view_copy !== '' ? realpath($view_copy) : false;
@@ -4020,7 +4123,7 @@ class SigPlusNovoCore {
 		$ready = array();
 		$pending = array();
 		foreach ($derived as list($file_url, $watermarked, $original_file, $preview_width, $preview_height)) {
-			if ($option === 'preview') {  // previews without watermark are made from the original
+			if ($option === 'preview' || $params->isWatermarkExcluded($original_file)) {  // previews without watermark (and excluded images) are made from the original
 				$watermarked_file = $original_file;
 			} else {
 				$watermarked_file = $watermarked !== '' ? realpath($watermarked) : false;
@@ -4808,8 +4911,8 @@ class SigPlusNovoCore {
 		$zip_links = $this->getZipDownloadUrls($zip_source, $images);
 		$this->printGallery($gallery_id, $gallery_style, $images, $limit, $total, $inline_videos, $zip_links);
 		$body = ob_get_clean();  // fetch output buffer
-		if (SigPlusNovoTimer::takeIncomplete() && $body !== false) {
-			$body .= '<p class="sigplus-partial"><em>'.Text::_('SIGPLUS_GALLERY_PARTIAL').'</em></p>';
+		if (SigPlusNovoTimer::takeIncomplete() && $body !== false) {  // the images prepared so far are shown, the page reloads itself for the rest
+			$body .= SigPlusNovoWaiting::html(true);
 		}
 		if ($this->zip_diagnostic !== '' && $this->diagnosticVisible()) {  // yellow banner, administrators only
 			$body = ($body !== false ? $body : '').'<div class="alert alert-warning">'.Text::sprintf('SIGPLUS_DIAG_ZIP', $this->zip_diagnostic).'</div>';
@@ -5048,6 +5151,26 @@ class SigPlusNovoCore {
 	* @param SigPlusNovoGalleryImage $image Image metadata object.
 	* @phpstan-ignore method.unused
 	*/
+	/**
+	* Adds the script and the style sheet that play YouTube and Vimeo videos on request (once per page).
+	*/
+	private static function addExternalVideoAssets(): void {
+		static $added = false;
+		if ($added) {
+			return;
+		}
+		$added = true;
+		$instance = SigPlusNovoEngineServices::instance();
+		$instance->addStylesheet('/media/sigplus/css/extvideo.css');
+		$instance->addScript('/media/sigplus/js/extvideo.js');
+		$js_labels = json_encode(array(
+			'play' => Text::_('SIGPLUS_EXTVIDEO_PLAY'),
+			'youtube' => Text::_('SIGPLUS_EXTVIDEO_NOTICE_YOUTUBE'),
+			'vimeo' => Text::_('SIGPLUS_EXTVIDEO_NOTICE_VIMEO')
+		), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE);
+		$instance->addOnReadyScript("__sigplusExtVideo({$js_labels});");
+	}
+
 	private function printImage(SigPlusNovoGalleryImage $image, int $index, int $total, ?string $style = null): void {
 		$params = $this->param_stack->top();  // current gallery parameters
 
@@ -5056,6 +5179,62 @@ class SigPlusNovoCore {
 
 		/** @var array<object{key:string,value:string}> */
 		$properties = array();
+
+		// a YouTube or Vimeo video: the line of "labels.txt" is "poster.jpg|Title|Text|https://youtu.be/..." where the image is the poster shown before the video is played
+		$video_link = null;
+		if (is_string($image->summary) && strpos($image->summary, '|') !== false && strpos($image->summary, 'http') !== false
+			&& preg_match('~^(.*?)\s*\|\s*(https?://[^\s|]+)\s*$~su', $image->summary, $video_match)
+		) {
+			$video_link = SigPlusNovoVideoLink::parse($video_match[2]);
+			if ($video_link !== null) {
+				$image->summary = $video_match[1];
+				foreach (array('video' => $video_link['embed'], 'video-service' => $video_link['service']) as $video_key => $video_value) {
+					/** @var stdClass&object{key:string,value:string} */
+					$property = new stdClass;
+					$property->key = $video_key;
+					$property->value = $video_value;
+					$properties[] = $property;
+				}
+				self::addExternalVideoAssets();
+			}
+		}
+
+		// alternative text of the preview image: the line of "labels.txt" is "photo.jpg|Title|Text|alt=Description of the photo" (before the video link, if any)
+		// tags of the photo, used by the filter bar above the gallery: "photo.jpg|Title|Text|tags=Landscapes, Hikes" ("alt=" and "tags=" come before the video link, in any order)
+		$alt_text = null;
+		$tag_list = array();
+		$seen_suffix = array();
+		for ($suffix_index = 0; $suffix_index < 2; $suffix_index++) {
+			if (!is_string($image->summary) || (strpos($image->summary, 'alt=') === false && strpos($image->summary, 'tags=') === false)
+				|| !preg_match('~(?:^|\s*\|)\s*(alt|tags)=([^|]*)$~su', $image->summary, $suffix_match)
+				|| isset($seen_suffix[strtolower($suffix_match[1])])
+			) {
+				break;
+			}
+			$seen_suffix[strtolower($suffix_match[1])] = true;
+			$image->summary = (string) preg_replace('~(?:^|\s*\|)\s*(?:alt|tags)=[^|]*$~su', '', $image->summary);
+			if (strtolower($suffix_match[1]) === 'alt') {
+				$alt_clean = trim(strip_tags($suffix_match[2]));
+				if ($alt_clean !== '') {
+					$alt_text = $alt_clean;
+				}
+			} else {
+				foreach ((array) preg_split('~[,;]+~u', strip_tags($suffix_match[2])) as $tag_item) {
+					$tag_item = trim((string) preg_replace('~\s+~u', ' ', (string) $tag_item));
+					if ($tag_item !== '' && !isset($tag_list[mb_strtolower($tag_item)])) {
+						$tag_list[mb_strtolower($tag_item)] = $tag_item;
+					}
+				}
+			}
+		}
+		if (!empty($tag_list)) {
+			/** @var stdClass&object{key:string,value:string} */
+			$property = new stdClass;
+			$property->key = 'tags';
+			$property->value = implode('|', $tag_list);
+			$properties[] = $property;
+		}
+
 		if (SIGPLUS_CAPTION_CLIENT) {  // client-side template replacement
 			// default caption text (caption_title, caption_summary) when the image has no title or summary of its own
 			$image->title = $image->title ? $image->title : $params->caption_title;
@@ -5080,10 +5259,10 @@ class SigPlusNovoCore {
 		}
 
 		/** @var string */
-		$image_title = $this->caption_filter->clean(self::replaceRoutedURLs($image->title), 'html');
+		$image_title = SigPlusNovoCaptionSanitizer::sanitize($this->caption_filter->clean(self::replaceRoutedURLs($image->title), 'html'));
 		$image->title = $image_title;
 		/** @var string */
-		$image_summary = $this->caption_filter->clean(self::replaceRoutedURLs($image->summary), 'html');
+		$image_summary = SigPlusNovoCaptionSanitizer::sanitize($this->caption_filter->clean(self::replaceRoutedURLs($image->summary), 'html'));
 		$image->summary = $image_summary;
 
 		$layout_path = PluginHelper::getLayoutPath('content', SIGPLUS_PLUGIN_FOLDER, 'item');
@@ -5220,6 +5399,12 @@ class SigPlusNovoCore {
 				$selectors['#'.$id.' ul > li'] = $item_rules;
 			}
 			$instance->addStyles($selectors);
+
+			// fluid grid: columns by screen size (media queries cannot be written as simple selector rules)
+			$columns_css = $params->getColumnsCss($id);
+			if ($columns_css !== '') {
+				Factory::getApplication()->getDocument()->addStyleDeclaration($columns_css);
+			}
 		}
 	}
 
@@ -5230,7 +5415,7 @@ class SigPlusNovoCore {
 			$instance = SigPlusNovoEngineServices::instance();
 			$instance->addScript('/media/sigplus/js/initialization.js');  // unwrap all galleries from protective <noscript> container
 
-			$js_id = json_encode($id);
+			$js_id = json_encode($id, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 			$instance->addOnReadyScript("__sigplusInitialize({$js_id});");
 			if (!empty($params->trigger_text)) {  // text link opens the first image of the (hidden) gallery, the pop-up window then shows the whole gallery
 				$instance->addOnReadyScript("(function(id){var l=document.getElementById(id+'_trigger');if(l){l.addEventListener('click',function(e){e.preventDefault();var g=document.getElementById(id);var a=g?g.querySelector('a.sigplus-image'):null;if(a){a.click();}});}})({$js_id});");
@@ -5244,8 +5429,8 @@ class SigPlusNovoCore {
 				$instance->addOnReadyScript("__sigplusMap({$js_id}, {$js_photos});");
 			}
 			if (SIGPLUS_CAPTION_CLIENT) {  // client-side template replacement
-				$js_title_template = json_encode($params->caption_title_template);
-				$js_summary_template = json_encode($params->caption_summary_template);
+				$js_title_template = json_encode($params->caption_title_template, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+				$js_summary_template = json_encode($params->caption_summary_template, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 				$instance->addOnReadyScript("__sigplusCaption({$js_id}, {$js_title_template}, {$js_summary_template});");
 			}
 
@@ -5254,7 +5439,34 @@ class SigPlusNovoCore {
 				$instance->addOnReadyScript("__sigplusProtect({$js_id});");
 			}
 
-			if ($params->share && $params->lightbox === 'boxplusx') {  // share button in the BoxPlus pop-up window
+			$boxplus_popup = isset($params->lightbox) && $instance->getLightboxEngine($params->lightbox)->getIdentifier() === 'boxplusx';  // BoxPlus pop-up window, whatever the setting is called ('boxplus/light', 'boxplus/dark', 'boxplusx'...)
+			if ($boxplus_popup && $params->target_media == 'display') {  // an address ending with #photo-N opens the pop-up window on that photo
+				$instance->addScript('/media/sigplus/js/photolink.js');
+			}
+			if ($params->load_more_active) {  // "show more" button or endless scrolling under a long gallery
+				$js_more = json_encode(array(
+					'mode' => $params->load_more,
+					'count' => $params->load_more_count > 0 ? $params->load_more_count : (int) $params->maxcount,
+					'label' => Text::_('SIGPLUS_LOADMORE_BUTTON')
+				), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE);
+				$instance->addStylesheet('/media/sigplus/css/loadmore.css');
+				$instance->addScript('/media/sigplus/js/loadmore.js');
+				$instance->addOnReadyScript("__sigplusLoadMore({$js_id}, {$js_more});");
+			}
+			if ($params->tag_filter && $params->layout === 'flow' && $params->target_media == 'display') {  // bar of buttons above the gallery: the visitor shows the photos that have one tag
+				$js_tags = json_encode(array(
+					'all' => $params->tag_filter_all !== '' ? $params->tag_filter_all : Text::_('SIGPLUS_TAGS_ALL'),
+					'label' => Text::_('SIGPLUS_TAGS_BAR_LABEL')
+				), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE);
+				$instance->addStylesheet('/media/sigplus/css/tagfilter.css');
+				$instance->addScript('/media/sigplus/js/tagfilter.js');
+				$instance->addOnReadyScript("__sigplusTagFilter({$js_id}, {$js_tags});");
+			}
+			if ($params->grid_style_active === 'justified') {  // rows of the same height: the share of the row taken by a preview is set from its size
+				$instance->addScript('/media/sigplus/js/justified.js');
+				$instance->addOnReadyScript("__sigplusJustified({$js_id});");
+			}
+			if ($params->share && $boxplus_popup) {  // share button in the BoxPlus pop-up window
 				$instance->addStylesheet('/media/sigplus/css/share.css');
 				$instance->addScript('/media/sigplus/js/share.js');
 			}
@@ -5263,7 +5475,7 @@ class SigPlusNovoCore {
 				$js_params['limit'] = $params->limit;
 				$js_params['show_more'] = Text::_('SIGPLUS_SHOW_MORE');
 				$js_params['no_more'] = Text::_('SIGPLUS_NO_MORE');
-				$js_params = json_encode($js_params, JSON_FORCE_OBJECT);
+				$js_params = json_encode($js_params, JSON_FORCE_OBJECT | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 				$instance->addScript('/media/sigplus/js/progressive.js');
 				$instance->addOnReadyScript("new ProgressiveGallery(document.getElementById({$js_id}),{$js_params});");
 			}

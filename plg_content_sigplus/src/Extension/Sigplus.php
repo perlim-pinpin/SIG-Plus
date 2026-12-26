@@ -3,7 +3,7 @@
 * @file
 * @brief     sigplus Image Gallery Plus plug-in for Joomla
 * @package   SIG-Plus (plg_content_sigplus)
-* @version   1.50.1
+* @version   1.62.3
 * @author    Levente Hunyadi (original work)
 * @author    perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
 * @copyright (C) 2009-2026 Levente Hunyadi (original work)
@@ -52,7 +52,7 @@ use Joomla\Event\SubscriberInterface;
 use Joomla\Registry\Registry;
 
 if (!defined('SIGPLUS_VERSION_PLUGIN')) {
-	define('SIGPLUS_VERSION_PLUGIN', '1.50.1');
+	define('SIGPLUS_VERSION_PLUGIN', '1.62.3');
 }
 if (!defined('SIGPLUS_DEBUG')) {
 	/** Triggers debug mode (uncompressed scripts). */
@@ -289,7 +289,10 @@ final class Sigplus extends CMSPlugin implements SubscriberInterface {
 		$entire_match = $matches[0];
 
 		if (\SigPlusNovoTimer::checkTimeout()) {
-			// short-circuit plugin activation, allotted execution time expired, error message already printed
+			// allotted execution time expired: a gallery is replaced by the waiting notice (the page reloads itself), the rest is short-circuited
+			if (self::starts_with_tag($entire_match, $this->tag_gallery)) {
+				return \SigPlusNovoWaiting::html();
+			}
 			switch ($this->getCoreInstance()->verbosityLevel()) {
 				case 'none':
 				case 'laconic':
@@ -323,6 +326,9 @@ final class Sigplus extends CMSPlugin implements SubscriberInterface {
 			}
 		} catch (\Exception $e) {
 			// catch all exceptions as we are inside a replace callback
+			if ($e instanceof \SigPlusNovoTimeoutException) {  // not an error: the images are being created, the page reloads itself until they are ready
+				return \SigPlusNovoWaiting::html();
+			}
 			$app = $this->getApplication();
 			if ($this->getCoreInstance()->diagnosticVisible()) {
 				// yellow banner: a problem to fix, with its cause, administrators only (the tag is left as written)
@@ -378,6 +384,7 @@ final class Sigplus extends CMSPlugin implements SubscriberInterface {
 		$params = $core->getParameters();
 		$folders = $params->folders && !isset($params->trigger_text) && !$params->source;
 		$show_label = $params->folders_label;
+		$show_count = $params->folders_count;
 		$alignment = (string) $params->alignment;
 		$core->resetParameters();
 
@@ -391,13 +398,24 @@ final class Sigplus extends CMSPlugin implements SubscriberInterface {
 		$source = trim($source, '/\\');
 
 		$names = $core->getSubfolders($source);
+		if ($show_count) {
+			$this->loadLanguage();  // "1 photo", "12 photos"
+			$core->setParameterString($clean_param_text);  // depth of the gallery, for the count
+		}
 		$items = array();
 		foreach ($names as $name) {
 			// the name of the subfolder is the title of the thumbnail
 			$title = preg_replace('/[\"\'<>{}\[\]\\\\]/u', '', str_replace('_', ' ', $name));
 			$title = trim((string) preg_replace('/\s+/u', ' ', (string) $title));
+			$show_caption = $show_label;
+			if ($show_count) {
+				$number = $core->countFolderImages($source.'/'.$name);
+				$counter = sprintf(Text::_($number === 1 ? 'SIGPLUS_FOLDERS_COUNT_ONE' : 'SIGPLUS_FOLDERS_COUNT_MANY'), $number);
+				$title = $show_label && $title !== '' ? $title.' · '.$counter : $counter;
+				$show_caption = true;  // the count is shown even when the name is not
+			}
 			$extra = ' maxcount=1 folders=0 alignment=left-clear';
-			if ($show_label && $title !== '') {
+			if ($show_caption && $title !== '') {
 				$extra .= ' caption_visibility=always caption_position=below caption_title="'.$title.'"';
 			} else {
 				$extra .= ' caption_visibility=none';
@@ -410,6 +428,9 @@ final class Sigplus extends CMSPlugin implements SubscriberInterface {
 				continue;  // skip a subfolder that cannot be shown
 			}
 			$items[] = '<div class="sigplus-folder">'.$html.'</div>';
+		}
+		if ($show_count) {
+			$core->resetParameters();
 		}
 		if (empty($items)) {  // no subfolder to show: regular gallery of the folder
 			return $this->getGalleryReplacementSingle($source_text, $param_text);
@@ -474,6 +495,21 @@ final class Sigplus extends CMSPlugin implements SubscriberInterface {
 			$source = trim($source, '/\\');  // allow users to add leading and trailing (back)slashes but ignore them
 		}
 
+		// gallery protected by a password: until the visitor has entered it, a form takes the place of the gallery (and of image and ZIP downloads)
+		if ($params->password !== '') {
+			$password = $params->password;
+			$params->password = '';  // never goes any further (diagnostic output, scripts)
+			$this->password_anchor = '';
+			$form = $this->getPasswordGate($password, $params->password_hint, (string) $source);
+			if ($form !== null) {
+				$core->resetParameters();
+				if ($inherits) {  // pops the extra set of parameters from the parameter stack
+					$core->resetParameters();
+				}
+				return $form;
+			}
+		}
+
 		try {
 			if (empty($source)) {
 				throw new \SigPlusNovoImageSourceException('');
@@ -499,6 +535,10 @@ final class Sigplus extends CMSPlugin implements SubscriberInterface {
 			// generate image gallery
 			$id = null;
 			$body = $core->getGalleryHTML($source, $id);
+			if ($this->password_anchor !== '') {  // the page comes back here after the password has been entered
+				$body = '<span id="'.$this->password_anchor.'" style="scroll-margin-top:6em"></span>'.$body;
+				$this->password_anchor = '';
+			}
 			$core->addStyles($id);
 			$core->addScripts($id);
 
@@ -516,6 +556,99 @@ final class Sigplus extends CMSPlugin implements SubscriberInterface {
 
 			throw $e;
 		}
+	}
+
+	/** Identifier of the anchor placed before an unlocked gallery, or an empty string. */
+	private $password_anchor = '';
+
+	/**
+	* Password gate of a gallery.
+	* Returns `null` when the visitor has already entered the password (in this session), otherwise the HTML of the password form.
+	* A correct password is remembered in the session and the page is reloaded (so that a refresh does not send the form again).
+	* After five wrong passwords in five minutes, the form is closed for the rest of that time. The page is never cached while it holds such a gallery.
+	*/
+	private function getPasswordGate(string $password, ?string $hint, string $source): ?string {
+		$this->loadLanguage();  // the texts of the form (loaded once)
+		$app = $this->getApplication();
+
+		// neither the page cache nor a server cache may keep a page that depends on the visitor
+		if (method_exists($app, 'allowCache')) {
+			$app->allowCache(false);
+		}
+		if (method_exists($app, 'setHeader')) {
+			$app->setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0', true);
+			$app->setHeader('X-LiteSpeed-Cache-Control', 'no-cache', true);
+		}
+
+		$session = $app->getSession();
+		$key = substr(hash('sha256', $password."\0".$source), 0, 16);
+		$unlocked = $session->get('sigplus.unlocked', array());
+		if (!is_array($unlocked)) {
+			$unlocked = array();
+		}
+		$anchor = 'sigplus-gate-'.$key;  // the page stays at the gallery after a wrong password and after the right one
+		if (isset($unlocked[$key])) {
+			$this->password_anchor = $anchor;
+			return null;
+		}
+
+		$input = $app->getInput();
+		$message = '';
+		$tries = $session->get('sigplus.pwtries', array());
+		if (!is_array($tries)) {
+			$tries = array();
+		}
+		$now = time();
+		$state = isset($tries[$key]) && is_array($tries[$key]) ? $tries[$key] : array(0, $now);
+		if ($now - (int) $state[1] > 300) {
+			$state = array(0, $now);  // new window of five minutes
+		}
+		$locked = (int) $state[0] >= 5;
+
+		if ($input->getMethod() === 'POST' && $input->post->getString('sigplus_pw_key', '') === $key) {
+			if ($locked) {
+				$message = Text::_('SIGPLUS_PASSWORD_LOCKED');
+			} elseif (!Session::checkToken('post')) {
+				$message = Text::_('SIGPLUS_PASSWORD_EXPIRED');
+			} else {
+				$given = trim((string) $input->post->getRaw('sigplus_pw'));
+				if (hash_equals(hash('sha256', $password), hash('sha256', $given))) {
+					$unlocked[$key] = $now;
+					$session->set('sigplus.unlocked', $unlocked);
+					unset($tries[$key]);
+					$session->set('sigplus.pwtries', $tries);
+					$app->redirect(Uri::getInstance()->toString().'#'.$anchor, 303);  // ends the request
+					return null;
+				}
+				$state = array((int) $state[0] + 1, (int) $state[1]);
+				$tries[$key] = $state;
+				$session->set('sigplus.pwtries', $tries);
+				$locked = (int) $state[0] >= 5;
+				$message = $locked ? Text::_('SIGPLUS_PASSWORD_LOCKED') : Text::_('SIGPLUS_PASSWORD_WRONG');
+			}
+		}
+
+		$e = static function (string $text): string {
+			return htmlspecialchars($text, ENT_QUOTES, 'UTF-8');
+		};
+		$field = 'sigplus-pw-'.$key;
+		$html = '<form method="post" id="'.$anchor.'" action="#'.$anchor.'" class="sigplus-password" style="scroll-margin-top:6em;"max-width:26em;margin:1em 0;padding:1em;border:1px solid #bbb;border-radius:6px">';
+		$html .= '<p style="margin-top:0"><strong>'.$e(Text::_('SIGPLUS_PASSWORD_PROMPT')).'</strong></p>';
+		if ($hint !== null) {
+			$html .= '<p class="sigplus-password-hint">'.$e(sprintf(Text::_('SIGPLUS_PASSWORD_HINT_LINE'), $hint)).'</p>';
+		}
+		if ($message !== '') {
+			$html .= '<p class="sigplus-password-message" role="alert" style="color:#b00020">'.$e($message).'</p>';
+		}
+		if (!$locked) {
+			$html .= '<p><label for="'.$field.'">'.$e(Text::_('SIGPLUS_PASSWORD_LABEL')).'</label><br>'
+				.'<input type="password" id="'.$field.'" name="sigplus_pw" autocomplete="off" required style="max-width:100%"></p>'
+				.'<input type="hidden" name="sigplus_pw_key" value="'.$key.'">'
+				.'<input type="hidden" name="'.$e(Session::getFormToken()).'" value="1">'
+				.'<p style="margin-bottom:0"><button type="submit" class="btn btn-primary">'.$e(Text::_('SIGPLUS_PASSWORD_SUBMIT')).'</button></p>';
+		}
+		$html .= '</form>';
+		return $html;
 	}
 
 	/**

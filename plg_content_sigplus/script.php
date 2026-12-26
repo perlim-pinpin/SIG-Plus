@@ -3,7 +3,7 @@
 * @file
 * @brief     sigplus Image Gallery Plus installer script
 * @package   SIG-Plus (plg_content_sigplus)
-* @version   1.50.1
+* @version   1.62.3
 * @author    Levente Hunyadi (original work)
 * @author    perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
 * @copyright (C) 2009-2026 Levente Hunyadi (original work)
@@ -403,6 +403,10 @@ return new class () implements InstallerScriptInterface {
 	}
 
 	public function postflight(string $type, InstallerAdapter $adapter): bool {
+		if ($type === 'install' || $type === 'update') {
+			Factory::getApplication()->enqueueMessage(Text::_('SIGPLUS_INSTALLER_RENAMED'), 'warning');  // SIG-Plus is now Perlimpinpin Gallery
+		}
+
 		switch ($type) {
 			case 'update':
 				self::migrateConfiguration();
