@@ -1,0 +1,160 @@
+/**
+* @file
+* @brief     sigplus editor button stylesheet
+* @package   Perlimpinpin Gallery (plg_editors-xtd_perlimpinpingallery)
+* @version   2.0.0
+* @author    Levente Hunyadi (original work)
+* @author    perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
+* @copyright (C) 2009-2026 Levente Hunyadi (original work)
+* @copyright (C) 2026 perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
+* @license   GNU General Public License version 3 or later; see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
+* @see       https://hunyadi.info.hu/projects/sigplus (original project)
+* @link      https://github.com/perlim-pinpin/Perlimpinpin-Gallery
+* @link      https://www.perlimpinpin.fr/software/perlimpinpin-gallery
+*/
+
+body {
+margin:0;
+padding:8px;
+}
+
+form {
+background:url(media.png) no-repeat scroll top right transparent;
+}
+
+.sigplus-bar {
+position:sticky;
+top:0;
+z-index:10;
+padding:6px 0;
+background:#fff;
+}
+
+details.sigplus-group {
+margin:0 0 6px 0;
+border:1px solid #d0d5dd;
+border-radius:6px;
+}
+
+details.sigplus-group > summary {
+cursor:pointer;
+padding:8px 12px;
+font-weight:bold;
+font-size:1.1em;
+background:#f3f4f6;
+border-radius:6px;
+list-style-position:inside;
+}
+
+details.sigplus-group[open] > summary {
+border-bottom:1px solid #d0d5dd;
+border-radius:6px 6px 0 0;
+}
+
+details.sigplus-group > .tip,
+details.sigplus-group > fieldset {
+margin:8px 12px;
+}
+
+#sigplus-settings-submit.btn-primary {
+color: #fff;
+background-color: #2384d3;
+}
+
+#sigplus-settings-submit.btn-primary:hover,
+#sigplus-settings-submit.btn-primary:focus {
+background-color: #185b91;
+color: #fff;
+}
+
+h3 {
+padding-top:1em;
+}
+
+/* Joomla 3 compatibility */
+.formelm fieldset label,.formelm fieldset input,.formelm fieldset select {
+font:12px/14px sans-serif;
+}
+
+/* Joomla 4+ Bootstrap 5 compatibility */
+.mb-3 fieldset label, .mb-3 fieldset input, .mb-3 fieldset select {
+font:12px/14px sans-serif;
+}
+
+.panelform > ul {
+display:block;
+margin:0;
+padding:0;
+list-style:none outside none;
+}
+
+.panelform > ul > li {
+margin:0;
+padding:0;
+min-height:36px;
+}
+
+.panelform > ul > li > input[type=checkbox]:first-child {
+margin:unset;
+}
+
+.panelform > ul > li > label {
+display:inline-block;
+margin-left:5px;
+width:40%;
+}
+
+input[type=number].form-control, input[type=text].form-control {
+display:inline-block;
+}
+
+fieldset.radio {
+margin:0;
+border:none 0 transparent;
+padding:0 0 8px 20px;
+display:inline-block;
+width:50%;
+}
+
+fieldset.radio > label {
+margin-right:30px;
+}
+
+a[target="_blank"]::before {
+content:none;
+}
+
+/* parameters: the name is a clickable line that opens the choices */
+.sigplus-item > .sigplus-title {
+cursor:pointer;
+font-weight:600;
+}
+
+.sigplus-item > .sigplus-title::before {
+content:"\25B8\00a0";
+}
+
+.sigplus-item:not(.sigplus-closed) > .sigplus-title::before {
+content:"\25BE\00a0";
+}
+
+.sigplus-item.sigplus-closed > .sigplus-choice {
+display:none;
+}
+
+.sigplus-item > .sigplus-choice {
+margin:4px 0 8px 24px;
+}
+
+.sigplus-item.sigplus-closed > input[type=checkbox]:first-child {
+display:none;
+}
+
+.sigplus-item.sigplus-closed > .sigplus-title {
+margin-left:0;
+}
+
+.sigplus-item.sigplus-set > .sigplus-title::after {
+content:"\00a0\2713";
+color:#2384d3;
+}

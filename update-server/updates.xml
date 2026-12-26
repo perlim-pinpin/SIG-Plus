@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <updates>
 	<update>
-		<name>SIG-Plus</name>
-		<description>SIG-Plus 1.62.3 (DERNIÈRE VERSION sous ce nom : SIG-Plus devient Perlimpinpin Gallery, lisez le message affiché dans l'administration) : galeries d'images et diaporama showplus pour Joomla 5/6</description>
-		<element>pkg_sigplus</element>
+		<name>Perlimpinpin Gallery</name>
+		<description>Perlimpinpin Gallery 2.0.0 : galeries d'images et diaporama showplus pour Joomla 5/6</description>
+		<element>pkg_perlimpinpingallery</element>
 		<type>package</type>
 		<client>site</client>
-		<version>1.62.3</version>
-		<infourl title="SIG-Plus 1.62.3">https://www.perlimpinpin.fr/media/SIG-Plus/changelog.html</infourl>
+		<version>2.0.0</version>
+		<infourl title="Perlimpinpin Gallery 2.0.0">https://www.perlimpinpin.fr/media/Perlimpinpin-Gallery/changelog.html</infourl>
 		<downloads>
-			<downloadurl type="full" format="zip">https://www.perlimpinpin.fr/media/SIG-Plus/telechargements/pkg_sigplus_v1.62.3_J6.zip</downloadurl>
+			<downloadurl type="full" format="zip">https://www.perlimpinpin.fr/media/Perlimpinpin-Gallery/telechargements/pkg_sigplus_v2.0.0_J6.zip</downloadurl>
 		</downloads>
-		<sha256>a5a5b541c1c70924e84b8b8e83ead123ed7b5fb29c4624348e2af781285068e5</sha256>
-		<changelogurl>https://www.perlimpinpin.fr/media/SIG-Plus/changelog.xml</changelogurl>
+		<sha256>25d0d49ce5dcb4473e0e7b7fdd0a2b69d1295f9c8310ed7fa7946031a6b77fa1</sha256>
+		<changelogurl>https://www.perlimpinpin.fr/media/Perlimpinpin-Gallery/changelog.xml</changelogurl>
 		<maintainer>perlimpinpin.fr</maintainer>
 		<maintainerurl>https://www.perlimpinpin.fr</maintainerurl>
 		<tags>

@@ -1,6 +1,6 @@
-# SIG-Plus
+# Perlimpinpin Gallery
 
-![Version](https://img.shields.io/badge/version-1.20.6-0594d0)
+![Version](https://img.shields.io/badge/version-2.0.0-0594d0)
 ![Joomla](https://img.shields.io/badge/Joomla-5%20%7C%206-1a3867)
 ![PHP](https://img.shields.io/badge/PHP-8.1%2B-777bb4)
 ![Licence](https://img.shields.io/badge/licence-GPL--3.0--or--later-green)
@@ -11,11 +11,14 @@
 {gallery}mon-dossier{/gallery}
 ```
 
-![SIG-Plus](https://www.perlimpinpin.fr/media/SIG-Plus/screenshots/sigplus-presentation.png)
+![Perlimpinpin Gallery](https://www.perlimpinpin.fr/media/SIG-Plus/screenshots/sigplus-presentation.png)
 
-SIG-Plus est une évolution de [sigplus Image Gallery Plus](https://hunyadi.info.hu/projects/sigplus) de Levente Hunyadi, maintenue pour Joomla 5 et 6 par [perlimpinpin.fr](https://www.perlimpinpin.fr).
+Perlimpinpin Gallery est une évolution de [sigplus Image Gallery Plus](https://hunyadi.info.hu/projects/sigplus) de Levente Hunyadi, maintenue pour Joomla 5 et 6 par [perlimpinpin.fr](https://www.perlimpinpin.fr).
 
 🇬🇧 [English version](README.md)
+
+> **Renommé en 2.0.0.** Cette extension s'appelait **SIG-Plus** jusqu'à la version 1.62.x. Elle s'appelle maintenant **Perlimpinpin Gallery**, avec ses propres noms d'extension (`pkg_perlimpinpingallery`, `plg_content_perlimpinpingallery`, `plg_editors-xtd_perlimpinpingallery`, `mod_perlimpinpingallery`), parce que les noms `sigplus` et `plg_content_sigplus` appartiennent au sigplus d'origine dans le Joomla Extensions Directory. Le tag `{gallery}` et les classes CSS (`sigplus-*`) ne changent pas : les articles et les modèles continuent de fonctionner. L'installation de la 2.0.0 reprend les réglages, désactive l'ancien plugin et déplace les modules existants ; voir *Passer de SIG-Plus à Perlimpinpin Gallery* plus bas.
+
 
 ## Fonctionnalités
 
@@ -39,22 +42,34 @@ SIG-Plus est une évolution de [sigplus Image Gallery Plus](https://hunyadi.info
 
 ## Installation
 
-SIG-Plus se compose de trois extensions, installables ensemble ou une par une :
+Perlimpinpin Gallery se compose de trois extensions, installables ensemble ou une par une :
 
 | Fichier | Contenu | Nécessite |
 | --- | --- | --- |
-| `pkg_sigplus_v1.20.6_J6.zip` | Paquet avec les trois extensions ci-dessous | |
-| `plg_content_sigplus_v1.20.6_J6.zip` | Plugin de contenu : galeries, fenêtre pop-up, showplus | |
-| `plg_button_sigplus_v1.20.6_J6.zip` | Bouton d'éditeur pour insérer une galerie | plugin de contenu |
-| `mod_sigplus_v1.20.6_J6.zip` | Module qui affiche une galerie | plugin de contenu |
+| `pkg_perlimpinpingallery_v2.0.0_J6.zip` | Paquet avec les trois extensions ci-dessous | |
+| `plg_content_perlimpinpingallery_v2.0.0_J6.zip` | Plugin de contenu : galeries, fenêtre pop-up, showplus | |
+| `plg_button_perlimpinpingallery_v2.0.0_J6.zip` | Bouton d'éditeur pour insérer une galerie | plugin de contenu |
+| `mod_perlimpinpingallery_v2.0.0_J6.zip` | Module qui affiche une galerie | plugin de contenu |
 
-1. Téléchargez le ou les fichiers depuis la page [Releases](../../releases) ou sur [perlimpinpin.fr](https://www.perlimpinpin.fr/media/SIG-Plus/telechargements).
+1. Téléchargez le ou les fichiers depuis la page [Releases](../../releases) ou sur [perlimpinpin.fr](https://www.perlimpinpin.fr/media/Perlimpinpin-Gallery/telechargements/pkg_perlimpinpingallery_v2.0.0_J6.zip).
 2. Dans l'administration de Joomla : **Système › Installer › Extensions**, puis envoyez le fichier. Pour installer les extensions séparément, commencez par le plugin de contenu : le bouton et le module refusent de s'installer sans lui.
-3. Le plugin de contenu est activé à l'installation. Réglez les valeurs par défaut dans **Système › Plugins › Contenu - Galerie d'images - SIG-Plus**.
+3. Le plugin de contenu est activé à l'installation. Réglez les valeurs par défaut dans **Système › Plugins › Contenu - Galerie d'images - Perlimpinpin Gallery**.
 
 Les mises à jour sont proposées par le paquet (**Système › Mise à jour › Extensions**) ; les zips séparés servent à réinstaller une seule extension.
 
 Les versions suivantes sont proposées dans **Système › Mise à jour › Extensions**.
+
+## Passer de SIG-Plus à Perlimpinpin Gallery
+
+Le système de mise à jour de Joomla ne fait pas passer une extension d'un nom à un autre : installez une fois à la main le paquet de la version 2.0.0.
+
+1. Faites une sauvegarde du site (fichiers et base de données).
+2. Envoyez `pkg_perlimpinpingallery_v2.0.0_J6.zip` dans **Système › Installer › Extensions**.
+3. L'installation reprend les réglages de l'ancien plugin de contenu, active le nouveau plugin et le nouveau bouton d'éditeur si les anciens l'étaient, désactive les anciens (ils ne sont pas désinstallés) et déplace les modules existants vers le nouveau module (même position, mêmes réglages, mêmes menus).
+4. Ouvrez une page qui contient une galerie. Les miniatures et les données de cache sont recréées au premier affichage de chaque galerie, dans les nouveaux dossiers `cache/perlimpinpingallery` et `media/perlimpinpingallery` et dans de nouvelles tables de base de données (`#__perlimpinpingallery_*`). Fancybox 3, s'il est utilisé, est de nouveau téléchargé dans `media/perlimpinpingallery-fancybox3`.
+5. Quand tout est correct, désinstallez l'ancien paquet SIG-Plus dans **Système › Gérer › Extensions**. Les dossiers restants (`cache/sigplus`, `media/sigplus-fancybox3`) peuvent être supprimés à la main.
+
+Vos articles ne changent pas : le tag `{gallery}` et les classes CSS (`sigplus-*`) sont les mêmes. Seuls un CSS personnalisé ou des liens qui visent des fichiers de `media/sigplus/` doivent être changés en `media/perlimpinpingallery/`.
 
 ## Utilisation
 
@@ -102,7 +117,7 @@ Les valeurs par défaut se règlent dans l'onglet **showplus** du plugin. Mettez
 
 ## Notes de version
 
-Voir [CHANGELOG.md](CHANGELOG.md) ou les [notes de version](https://www.perlimpinpin.fr/media/SIG-Plus/changelog.html).
+Voir [CHANGELOG.md](CHANGELOG.md) ou les [notes de version](https://www.perlimpinpin.fr/media/Perlimpinpin-Gallery/changelog.html).
 
 ## Pour les développeurs
 
@@ -112,7 +127,7 @@ Voir [CHANGELOG.md](CHANGELOG.md) ou les [notes de version](https://www.perlimpi
 ./build.sh
 ```
 
-Quatre installateurs sont créés dans `dist/` (`pkg_sigplus`, `plg_content_sigplus`, `plg_button_sigplus` et `mod_sigplus`, chacun sous la forme `<nom>_v<version>_J6.zip`). L'empreinte SHA-256 du paquet est écrite dans `update-server/updates.xml`.
+Quatre installateurs sont créés dans `dist/` (`pkg_perlimpinpingallery`, `plg_content_perlimpinpingallery`, `plg_button_perlimpinpingallery` et `mod_perlimpinpingallery`, chacun sous la forme `<nom>_v<version>_J6.zip`). L'empreinte SHA-256 du paquet est écrite dans `update-server/updates.xml`.
 
 ### Publier une nouvelle version
 
@@ -121,16 +136,16 @@ Quatre installateurs sont créés dans `dist/` (`pkg_sigplus`, `plg_content_sigp
 ./check-version.sh          # vérifie que toutes les versions sont identiques (build.sh le lance aussi)
 ```
 
-Complétez ensuite `CHANGELOG.md` et `update-server/changelog.xml`, lancez `./build.sh` (il renseigne les empreintes), puis publiez les fichiers de `update-server/` dans `media/SIG-Plus/` et les quatre zips dans `media/SIG-Plus/telechargements/` sur le serveur.
+Complétez ensuite `CHANGELOG.md` et `update-server/changelog.xml`, lancez `./build.sh` (il renseigne les empreintes), puis publiez les fichiers de `update-server/` dans `media/perlimpinpingallery/` et les quatre zips dans `media/perlimpinpingallery/telechargements/` sur le serveur.
 
 ### Organisation du dépôt
 
 | Chemin | Contenu |
 | --- | --- |
-| `plg_content_sigplus/` | Plugin de contenu (galeries, moteurs, showplus) |
-| `plg_button_sigplus/` | Bouton d'éditeur |
-| `mod_sigplus/` | Module de galerie |
-| `pkg_sigplus.xml` | Manifeste du paquet |
+| `plg_content_perlimpinpingallery/` | Plugin de contenu (galeries, moteurs, showplus) |
+| `plg_button_perlimpinpingallery/` | Bouton d'éditeur |
+| `mod_perlimpinpingallery/` | Module de galerie |
+| `pkg_perlimpinpingallery.xml` | Manifeste du paquet |
 | `language/` | Fichiers de langue du paquet (nom et description) |
 | `update-server/` | `updates.xml`, `changelog.xml` et `changelog.html` pour le serveur de mises à jour |
 | `build.sh`, `set-version.sh`, `check-version.sh` | Scripts de construction et de version |

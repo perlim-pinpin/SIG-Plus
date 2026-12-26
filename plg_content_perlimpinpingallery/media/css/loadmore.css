@@ -1,0 +1,32 @@
+/**
+* @file
+* @brief     sigplus "show more" button under a long gallery (stylesheet)
+* @package   Perlimpinpin Gallery (plg_content_perlimpinpingallery)
+* @version   2.0.0
+* @author    perlimpinpin.fr
+* @copyright (C) 2026 perlimpinpin.fr
+* @license   GNU General Public License version 3 or later; see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
+* @link      https://github.com/perlim-pinpin/Perlimpinpin-Gallery
+* @link      https://www.perlimpinpin.fr/software/perlimpinpin-gallery
+*/
+
+.sigplus-loadmore {
+clear: both;
+text-align: center;
+margin: 1em 0;
+}
+
+.sigplus-loadmore > .sigplus-loadmore-button {
+cursor: pointer;
+padding: 0.5em 1.5em;
+font: inherit;
+border: 1px solid currentColor;
+border-radius: 4px;
+background: transparent;
+color: inherit;
+}
+
+.sigplus-loadmore > .sigplus-loadmore-button:hover,
+.sigplus-loadmore > .sigplus-loadmore-button:focus-visible {
+background: rgba(128, 128, 128, 0.2);
+}

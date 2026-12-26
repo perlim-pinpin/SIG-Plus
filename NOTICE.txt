@@ -1,4 +1,7 @@
-sigplus Image Gallery Plus – version 1.62.3 (Joomla 5/6)
+Perlimpinpin Gallery – version 2.0.0 (Joomla 5/6)
+
+Perlimpinpin Gallery is derived from sigplus Image Gallery Plus by Levente Hunyadi. It was distributed as SIG-Plus
+up to version 1.62.x and was renamed Perlimpinpin Gallery in version 2.0.0 so that its extension names are unique.
 
 Original work: Copyright (C) 2009-2026 Levente Hunyadi
   https://hunyadi.info.hu/projects/sigplus
@@ -16,14 +19,14 @@ licences and copyright notices (see the headers of the individual files).
 showplus slideshow (engine "showplus", media/engines/showplus):
   Copyright (C) 2011-2022 Levente Hunyadi, GNU GPL version 3 or later
   https://hunyadi.info.hu/projects/showplus
-  Integrated into sigplus in 2026 by perlimpinpin.fr (formerly the module mod_showplus).
+  Integrated into the gallery plug-in in 2026 by perlimpinpin.fr (formerly the module mod_showplus).
 
 Components bundled in the package and their licences
 ----------------------------------------------------
 The list below was drawn up by reading the headers of the files of the package and comparing them with the
 original sigplus 1.5.0 package of Levente Hunyadi. It is not a legal opinion.
 
-Written by Levente Hunyadi, distributed with sigplus under the GNU GPL version 3 or later (see LICENSE.txt):
+Written by Levente Hunyadi, distributed with sigplus and with Perlimpinpin Gallery under the GNU GPL version 3 or later (see LICENSE.txt):
   - engines boxplusx, scrollplus, showplus, slideplus (headers state GNU GPL version 3 or later);
   - engines hoverplus, captionplus, the Bootstrap integration and the Fancybox 3 loader/language file: the files
     carry a copyright line of Levente Hunyadi but no licence line of their own; they are part of the sigplus
@@ -41,7 +44,7 @@ Written by third parties, under their own licences (compatible with the GNU GPL 
     names the authors but does not reproduce the licence text; the BSD licence requires the copyright notice and
     the licence conditions to be kept with redistributed copies: the full text, copied from
     https://github.com/mrclay/minify/blob/master/LICENSE.txt, is reproduced at the end of this file. Not to be confused with matthiasmullie/minify
-    (https://www.minifier.org/, MIT licence), another project that SIG-Plus does not use.
+    (https://www.minifier.org/, MIT licence), another project that Perlimpinpin Gallery does not use.
   - Fonts for the text watermark (fonts/, see fonts/LICENSE-fonts.txt):
       * DejaVu fonts, Copyright (c) 2003 Bitstream, Inc. (Bitstream Vera licence; DejaVu changes in the public
         domain). The fonts may be distributed with a larger package but not sold by themselves; modified fonts
@@ -52,8 +55,8 @@ Written by third parties, under their own licences (compatible with the GNU GPL 
 
 Not bundled:
   - Fancybox 3 (jquery.fancybox.min.js/css, GPLv3 for open source use or a commercial licence from fancyApps for
-    commercial use). It is NOT part of the package: SIG-Plus loads it from cdnjs or, at the request of the site
-    administrator, downloads it into media/sigplus-fancybox3/ on the site. The site owner is responsible for
+    commercial use). It is NOT part of the package: Perlimpinpin Gallery loads it from cdnjs or, at the request of the site
+    administrator, downloads it into media/perlimpinpingallery-fancybox3/ on the site. The site owner is responsible for
     holding the licence that fits the site.
   - jQuery, MooTools and Bootstrap are those provided by Joomla or by the site.
 
@@ -75,7 +78,7 @@ Not verified:
       * hoverplus: the two GIF files that were here (loader-light.gif, loader-dark.gif, marked "Created with
         ajaxload.info") were never referenced by the stylesheets of the original package (which point to files
         that do not exist) and were removed in version 1.20.5. The loading indicator is now a ring drawn in CSS
-        (hoverplus.css), written for SIG-Plus under the GNU GPL version 3 or later.
+        (hoverplus.css), written for Perlimpinpin Gallery under the GNU GPL version 3 or later.
     Check these files before redistributing them outside the sigplus context.
 
 

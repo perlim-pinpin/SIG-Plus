@@ -1,0 +1,658 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Perlimpinpin Gallery (plg_content_perlimpinpingallery) - Joomla 5/6 manifest
+  Copyright (C) 2009-2026 Levente Hunyadi (original work)
+  Copyright (C) 2026 perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation)
+  License: GNU General Public License version 3 or later, see LICENSE.txt and https://www.gnu.org/licenses/gpl-3.0.html
+  Original project: https://hunyadi.info.hu/projects/sigplus - Development and maintenance: https://github.com/perlim-pinpin/Perlimpinpin-Gallery
+  Website: https://www.perlimpinpin.fr/software/perlimpinpin-gallery
+  The version below is set for the whole package by set-version.sh.
+-->
+<extension type="plugin" group="content" method="upgrade">
+	<name>plg_content_perlimpinpingallery</name>
+	<author>Levente Hunyadi (original) / perlimpinpin.fr (Joomla 5/6)</author>
+	<authorEmail>contact@perlimpinpin.fr</authorEmail>
+	<creationDate>2026-12-26</creationDate>
+	<copyright>© 2009-2026 Levente Hunyadi (original work). © 2026 perlimpinpin.fr (further development, maintenance and Joomla 5/6 adaptation). All rights reserved.</copyright>
+	<license>GNU/GPLv3 https://www.gnu.org/licenses/gpl-3.0.html</license>
+	<authorUrl>https://perlimpinpin.fr</authorUrl>
+	<version>2.0.0</version>
+	
+	<description>PERLIMPINPINGALLERY_DESCRIPTION</description>
+	<namespace path="src">Perlimpinpin\Plugin\Content\PerlimpinpinGallery</namespace>
+	<files>
+		<folder plugin="perlimpinpingallery">services</folder>
+		<folder>src</folder>
+		<filename>script.php</filename>
+		<folder>core</folder>
+		<folder>engines</folder>
+		<folder>fields</folder>
+		<folder>fonts</folder>
+		<folder>sql</folder>
+		<folder>tmpl</folder>
+		<filename>index.html</filename>
+	</files>
+	<media folder="media" destination="perlimpinpingallery">
+		<folder>css</folder>
+		<folder>js</folder>
+		<folder>engines</folder>
+		<filename>index.html</filename>
+	</media>
+	<install>
+		<sql>
+			<file charset="utf8" driver="mysql">sql/install.mysql.utf8.sql</file>
+		</sql>
+	</install>
+	<uninstall>
+		<sql>
+			<file charset="utf8" driver="mysql">sql/uninstall.mysql.utf8.sql</file>
+		</sql>
+	</uninstall>
+	<scriptfile>script.php</scriptfile>
+	<languages folder="language">
+		<language tag="en-GB">en-GB/en-GB.plg_content_perlimpinpingallery.ini</language>
+		<language tag="en-GB">en-GB/en-GB.plg_content_perlimpinpingallery.sys.ini</language>
+		<language tag="de-DE">de-DE/de-DE.plg_content_perlimpinpingallery.ini</language>
+		<language tag="de-DE">de-DE/de-DE.plg_content_perlimpinpingallery.sys.ini</language>
+		<language tag="fr-FR">fr-FR/fr-FR.plg_content_perlimpinpingallery.ini</language>
+		<language tag="fr-FR">fr-FR/fr-FR.plg_content_perlimpinpingallery.sys.ini</language>
+		<language tag="es-ES">es-ES/es-ES.plg_content_perlimpinpingallery.ini</language>
+		<language tag="es-ES">es-ES/es-ES.plg_content_perlimpinpingallery.sys.ini</language>
+		<language tag="it-IT">it-IT/it-IT.plg_content_perlimpinpingallery.ini</language>
+		<language tag="it-IT">it-IT/it-IT.plg_content_perlimpinpingallery.sys.ini</language>
+		<language tag="pl-PL">pl-PL/pl-PL.plg_content_perlimpinpingallery.ini</language>
+		<language tag="pl-PL">pl-PL/pl-PL.plg_content_perlimpinpingallery.sys.ini</language>
+		<language tag="ru-RU">ru-RU/ru-RU.plg_content_perlimpinpingallery.ini</language>
+		<language tag="ru-RU">ru-RU/ru-RU.plg_content_perlimpinpingallery.sys.ini</language>
+		<language tag="ar-AA">ar-AA/ar-AA.plg_content_perlimpinpingallery.ini</language>
+		<language tag="ar-AA">ar-AA/ar-AA.plg_content_perlimpinpingallery.sys.ini</language>
+		<language tag="uk-UA">uk-UA/uk-UA.plg_content_perlimpinpingallery.ini</language>
+		<language tag="uk-UA">uk-UA/uk-UA.plg_content_perlimpinpingallery.sys.ini</language>
+		<language tag="pt-PT">pt-PT/pt-PT.plg_content_perlimpinpingallery.ini</language>
+		<language tag="pt-PT">pt-PT/pt-PT.plg_content_perlimpinpingallery.sys.ini</language>
+		<language tag="nl-NL">nl-NL/nl-NL.plg_content_perlimpinpingallery.ini</language>
+		<language tag="nl-NL">nl-NL/nl-NL.plg_content_perlimpinpingallery.sys.ini</language>
+		<language tag="sv-SE">sv-SE/sv-SE.plg_content_perlimpinpingallery.ini</language>
+		<language tag="sv-SE">sv-SE/sv-SE.plg_content_perlimpinpingallery.sys.ini</language>
+		<language tag="nb-NO">nb-NO/nb-NO.plg_content_perlimpinpingallery.ini</language>
+		<language tag="nb-NO">nb-NO/nb-NO.plg_content_perlimpinpingallery.sys.ini</language>
+		<language tag="fi-FI">fi-FI/fi-FI.plg_content_perlimpinpingallery.ini</language>
+		<language tag="fi-FI">fi-FI/fi-FI.plg_content_perlimpinpingallery.sys.ini</language>
+	</languages>
+	<config>
+		<fields name="params">
+			<fieldset name="status" label="PERLIMPINPINGALLERY_FIELDSET_STATUS" addfieldprefix="Perlimpinpin\Plugin\Content\PerlimpinpinGallery\Field">
+				<field name="diagnostic" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="PERLIMPINPINGALLERY_DIAG" description="PERLIMPINPINGALLERY_DIAG_DESC">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="diag_colors" type="note" description="PERLIMPINPINGALLERY_DIAG_COLORS" class="alert alert-info" />
+				<field name="status" type="status" label="" />
+			</fieldset>
+			<fieldset name="report" label="PERLIMPINPINGALLERY_FIELDSET_REPORT" addfieldprefix="Perlimpinpin\Plugin\Content\PerlimpinpinGallery\Field">
+				<field name="report_note" type="note" description="PERLIMPINPINGALLERY_REPORT_NOTE" class="alert alert-info" />
+				<field name="report" type="imagereport" label="" filter="unset" />
+				<field type="spacer" hr="true" />
+				<field type="spacer" label="PERLIMPINPINGALLERY_CATEGORY_CACHETOOLS" />
+				<field name="cache_note" type="note" description="PERLIMPINPINGALLERY_CACHE_NOTE" class="alert alert-info" />
+				<field name="cache_tools" type="cachetools" label="" filter="unset" />
+			</fieldset>
+			<fieldset name="captions" label="PERLIMPINPINGALLERY_FIELDSET_CAPTIONS" addfieldprefix="Perlimpinpin\Plugin\Content\PerlimpinpinGallery\Field">
+				<field name="captions_note" type="note" description="PERLIMPINPINGALLERY_CAPTIONS_NOTE" class="alert alert-info" />
+				<field name="captions_editor" type="captionseditor" label="" filter="unset" />
+				<field type="spacer" hr="true" />
+				<field type="spacer" label="PERLIMPINPINGALLERY_CATEGORY_CAPTION" />
+				<field name="captions_diff" type="note" label="PERLIMPINPINGALLERY_CAPTIONS_DIFF_TITLE" description="PERLIMPINPINGALLERY_CAPTIONS_DIFF_TEXT" class="alert alert-warning" />
+				<field type="spacer" label="PERLIMPINPINGALLERY_CAPTIONS_CASES_TITLE" />
+				<field name="captions_case1" type="note" label="PERLIMPINPINGALLERY_CAPTIONS_CASE1_TITLE" description="PERLIMPINPINGALLERY_CAPTIONS_CASE1_TEXT" class="alert alert-secondary" />
+				<field name="captions_case2" type="note" label="PERLIMPINPINGALLERY_CAPTIONS_CASE2_TITLE" description="PERLIMPINPINGALLERY_CAPTIONS_CASE2_TEXT" class="alert alert-secondary" />
+				<field type="spacer" hr="true" />
+				<field name="caption_visibility" type="list" default="mouseover" label="PERLIMPINPINGALLERY_CAPTION_VISIBILITY" description="PERLIMPINPINGALLERY_CAPTION_VISIBILITY_DESCRIPTION">
+					<option value="none">PERLIMPINPINGALLERY_CAPTION_NONE</option>
+					<option value="mouseover">PERLIMPINPINGALLERY_CAPTION_MOUSEOVER</option>
+					<option value="always">PERLIMPINPINGALLERY_CAPTION_ALWAYS</option>
+				</field>
+				<field name="caption_position" type="list" default="overlay" showon="caption_visibility!:none" label="PERLIMPINPINGALLERY_CAPTION_POSITION" description="PERLIMPINPINGALLERY_CAPTION_POSITION_DESCRIPTION">
+					<option value="overlay-bottom">PERLIMPINPINGALLERY_CAPTION_OVERLAY_BOTTOM</option>
+					<option value="overlay-top">PERLIMPINPINGALLERY_CAPTION_OVERLAY_TOP</option>
+					<option value="below">PERLIMPINPINGALLERY_CAPTION_BELOW</option>
+					<option value="above">PERLIMPINPINGALLERY_CAPTION_ABOVE</option>
+				</field>
+				<field name="caption_title" type="textarea" cols="40" label="PERLIMPINPINGALLERY_CAPTION_TITLE_DEFAULT" description="PERLIMPINPINGALLERY_CAPTION_TITLE_DEFAULT_DESCRIPTION" filter="raw" />
+				<field name="caption_summary" type="textarea" cols="40" label="PERLIMPINPINGALLERY_CAPTION_SUMMARY_DEFAULT" description="PERLIMPINPINGALLERY_CAPTION_SUMMARY_DEFAULT_DESCRIPTION" filter="raw" />
+				<field type="spacer" label="PERLIMPINPINGALLERY_CATEGORY_CAPTION_TEMPLATE" />
+				<field name="caption_title_template" type="textarea" cols="40" label="PERLIMPINPINGALLERY_CAPTION_TITLE_TEMPLATE" description="PERLIMPINPINGALLERY_CAPTION_TITLE_TEMPLATE_DESCRIPTION" filter="raw" />
+				<field name="caption_summary_template" type="textarea" cols="40" default="{$text}" label="PERLIMPINPINGALLERY_CAPTION_SUMMARY_TEMPLATE" description="PERLIMPINPINGALLERY_CAPTION_SUMMARY_TEMPLATE_DESCRIPTION" filter="raw" />
+				<field type="spacer" label="PERLIMPINPINGALLERY_CATEGORY_CAPTION_SOURCE" />
+				<field name="caption_source" type="text" default="labels.txt" label="PERLIMPINPINGALLERY_CAPTION_SOURCE" description="PERLIMPINPINGALLERY_CAPTION_SOURCE_DESCRIPTION" />
+				<field name="multilingual" type="radio" default="0" label="PERLIMPINPINGALLERY_MULTILINGUAL" description="PERLIMPINPINGALLERY_MULTILINGUAL_DESCRIPTION">
+					<option value="1">JYES</option>
+					<option value="0">JNO</option>
+				</field>
+				<field type="spacer" hr="true" />
+				<field type="spacer" label="PERLIMPINPINGALLERY_CATEGORY_TAGS" />
+				<field name="tag_filter_note" type="note" description="PERLIMPINPINGALLERY_TAGS_NOTE" class="alert alert-info" />
+				<field name="tag_filter" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="PERLIMPINPINGALLERY_TAG_FILTER" description="PERLIMPINPINGALLERY_TAG_FILTER_DESCRIPTION">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="tag_filter_all" type="text" default="" showon="tag_filter:1" label="PERLIMPINPINGALLERY_TAG_FILTER_ALL" description="PERLIMPINPINGALLERY_TAG_FILTER_ALL_DESCRIPTION" />
+				<field type="spacer" hr="true" />
+				<field name="variables_captions" type="variables" part="captions" hiddenLabel="true" filter="unset" />
+			</fieldset>
+			<fieldset name="images" label="PERLIMPINPINGALLERY_FIELDSET_IMAGES" addfieldprefix="Perlimpinpin\Plugin\Content\PerlimpinpinGallery\Field">
+				<field name="images_note" type="note" description="PERLIMPINPINGALLERY_IMAGES_NOTE" class="alert alert-info" />
+				<field type="spacer" label="PERLIMPINPINGALLERY_CATEGORY_FOLDER" />
+				<field name="base_note" type="note" description="PERLIMPINPINGALLERY_BASE_NOTE" class="alert alert-info" />
+				<field name="base_folder" type="text" default="images" label="PERLIMPINPINGALLERY_BASE_FOLDER" description="PERLIMPINPINGALLERY_BASE_FOLDER_DESCRIPTION" />
+				<field name="base_url" type="url" default="" label="PERLIMPINPINGALLERY_BASE_URL" description="PERLIMPINPINGALLERY_BASE_URL_DESCRIPTION" />
+				<field name="cache_image" type="radio" default="media" label="PERLIMPINPINGALLERY_CACHE_IMAGE" description="PERLIMPINPINGALLERY_CACHE_IMAGE_DESCRIPTION">
+					<option value="cache">PERLIMPINPINGALLERY_CACHE_JOOMLA_CACHE_FOLDER</option>
+					<option value="media">PERLIMPINPINGALLERY_CACHE_JOOMLA_MEDIA_FOLDER</option>
+					<option value="source">PERLIMPINPINGALLERY_CACHE_IMAGE_SOURCE_FOLDER</option>
+				</field>
+				<field name="folder_thumb" type="text" default="thumb" label="PERLIMPINPINGALLERY_FOLDER_THUMB" description="PERLIMPINPINGALLERY_FOLDER_THUMB_DESCRIPTION" />
+				<field name="folder_preview" type="text" default="preview" label="PERLIMPINPINGALLERY_FOLDER_PREVIEW" description="PERLIMPINPINGALLERY_FOLDER_PREVIEW_DESCRIPTION" />
+				<field name="folder_fullsize" type="text" default="fullsize" label="PERLIMPINPINGALLERY_FOLDER_FULLSIZE" description="PERLIMPINPINGALLERY_FOLDER_FULLSIZE_DESCRIPTION" />
+				<field name="quality" type="text" default="85" label="PERLIMPINPINGALLERY_IMAGE_QUALITY" description="PERLIMPINPINGALLERY_IMAGE_QUALITY_DESCRIPTION" />
+				<field type="spacer" hr="true" />
+				<field type="spacer" label="PERLIMPINPINGALLERY_CATEGORY_WEBP" />
+				<field name="format_note" type="note" description="PERLIMPINPINGALLERY_FORMAT_NOTE" class="alert alert-info" />
+				<field name="image_format" type="list" default="original" label="PERLIMPINPINGALLERY_IMAGE_FORMAT" description="PERLIMPINPINGALLERY_IMAGE_FORMAT_DESCRIPTION">
+					<option value="original">PERLIMPINPINGALLERY_IMAGE_FORMAT_ORIGINAL</option>
+					<option value="webp">PERLIMPINPINGALLERY_IMAGE_FORMAT_WEBP</option>
+					<option value="avif">PERLIMPINPINGALLERY_IMAGE_FORMAT_AVIF</option>
+				</field>
+				<field name="convert_full" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="PERLIMPINPINGALLERY_CONVERT_FULL" description="PERLIMPINPINGALLERY_CONVERT_FULL_DESCRIPTION">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="format_goto" type="note" description="PERLIMPINPINGALLERY_FORMAT_GOTO" class="alert alert-warning" />
+				<field type="spacer" hr="true" />
+				<field type="spacer" label="PERLIMPINPINGALLERY_CATEGORY_THUMBNAIL" />
+				<field name="thumb_width" type="text" default="60" label="PERLIMPINPINGALLERY_THUMB_WIDTH" description="PERLIMPINPINGALLERY_THUMB_WIDTH_DESCRIPTION" />
+				<field name="thumb_height" type="text" default="60" label="PERLIMPINPINGALLERY_THUMB_HEIGHT" description="PERLIMPINPINGALLERY_THUMB_HEIGHT_DESCRIPTION" />
+				<field name="thumb_crop" type="radio" default="0" label="PERLIMPINPINGALLERY_THUMB_CROP" description="PERLIMPINPINGALLERY_THUMB_CROP_DESCRIPTION">
+					<option value="1">JYES</option>
+					<option value="0">JNO</option>
+				</field>
+				<field type="spacer" hr="true" />
+				<field type="spacer" label="PERLIMPINPINGALLERY_CATEGORY_SORTING" />
+				<field name="sort_criterion" type="list" default="labels-filename" label="PERLIMPINPINGALLERY_SORT_CRITERION" description="PERLIMPINPINGALLERY_SORT_CRITERION_DESCRIPTION">
+					<option value="labels-filename">PERLIMPINPINGALLERY_SORT_CRITERION_LABELS_FILENAME</option>
+					<option value="labels-mtime">PERLIMPINPINGALLERY_SORT_CRITERION_LABELS_MTIME</option>
+					<option value="labels-filesize">PERLIMPINPINGALLERY_SORT_CRITERION_LABELS_FILESIZE</option>
+					<option value="labels-random">PERLIMPINPINGALLERY_SORT_CRITERION_LABELS_RANDOM</option>
+					<option value="labels">PERLIMPINPINGALLERY_SORT_CRITERION_LABELS</option>
+					<option value="filename">PERLIMPINPINGALLERY_SORT_CRITERION_FILENAME</option>
+					<option value="mtime">PERLIMPINPINGALLERY_SORT_CRITERION_MTIME</option>
+					<option value="filesize">PERLIMPINPINGALLERY_SORT_CRITERION_FILESIZE</option>
+					<option value="taken">PERLIMPINPINGALLERY_SORT_CRITERION_TAKEN</option>
+					<option value="random">PERLIMPINPINGALLERY_SORT_CRITERION_RANDOM</option>
+				</field>
+				<field name="sort_order" type="list" default="0" showon="sort_criterion!:random" label="PERLIMPINPINGALLERY_SORT_ORDER" description="PERLIMPINPINGALLERY_SORT_ORDER_DESCRIPTION">
+					<option value="0">PERLIMPINPINGALLERY_SORT_ORDER_ASCENDING</option>
+					<option value="1">PERLIMPINPINGALLERY_SORT_ORDER_DESCENDING</option>
+				</field>
+				<field name="group_by" type="list" default="none" label="PERLIMPINPINGALLERY_GROUP_BY" description="PERLIMPINPINGALLERY_GROUP_BY_DESCRIPTION">
+					<option value="none">PERLIMPINPINGALLERY_GROUP_BY_NONE</option>
+					<option value="day">PERLIMPINPINGALLERY_GROUP_BY_DAY</option>
+					<option value="month">PERLIMPINPINGALLERY_GROUP_BY_MONTH</option>
+					<option value="year">PERLIMPINPINGALLERY_GROUP_BY_YEAR</option>
+				</field>
+				<field type="spacer" hr="true" />
+				<field type="spacer" label="PERLIMPINPINGALLERY_CATEGORY_DOWNLOAD" />
+				<field name="access_note" type="note" description="PERLIMPINPINGALLERY_ACCESS_NOTE" class="alert alert-info" />
+				<field name="download" type="accesslevel" default="" label="PERLIMPINPINGALLERY_DOWNLOAD" description="PERLIMPINPINGALLERY_DOWNLOAD_DESCRIPTION">
+					<option value="">JDISABLED</option>
+				</field>
+				<field name="metadata" type="accesslevel" default="" label="PERLIMPINPINGALLERY_METADATA" description="PERLIMPINPINGALLERY_METADATA_DESCRIPTION">
+					<option value="">JDISABLED</option>
+				</field>
+				<field name="protection" type="radio" default="0" label="PERLIMPINPINGALLERY_PROTECTION" description="PERLIMPINPINGALLERY_PROTECTION_DESCRIPTION">
+					<option value="1">JYES</option>
+					<option value="0">JNO</option>
+				</field>
+				<field name="download_zip" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="PERLIMPINPINGALLERY_DOWNLOAD_ZIP" description="PERLIMPINPINGALLERY_DOWNLOAD_ZIP_DESCRIPTION">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="zip_images" type="checkboxes" default="" showon="download_zip:1" label="PERLIMPINPINGALLERY_ZIP_IMAGES" description="PERLIMPINPINGALLERY_ZIP_IMAGES_DESCRIPTION">
+					<option value="original">PERLIMPINPINGALLERY_ZIP_IMAGES_ORIGINAL</option>
+					<option value="original-wm">PERLIMPINPINGALLERY_ZIP_IMAGES_ORIGINAL_WM</option>
+					<option value="popup">PERLIMPINPINGALLERY_ZIP_IMAGES_POPUP</option>
+					<option value="preview">PERLIMPINPINGALLERY_ZIP_IMAGES_PREVIEW</option>
+					<option value="preview-wm">PERLIMPINPINGALLERY_ZIP_IMAGES_PREVIEW_WM</option>
+					<option value="web">PERLIMPINPINGALLERY_ZIP_IMAGES_WEB</option>
+					<option value="avif">PERLIMPINPINGALLERY_ZIP_IMAGES_AVIF</option>
+				</field>
+				<field name="share" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="PERLIMPINPINGALLERY_SHARE" description="PERLIMPINPINGALLERY_SHARE_DESCRIPTION">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="variables_images" type="variables" part="images" hiddenLabel="true" filter="unset" />
+			</fieldset>
+			<fieldset name="watermark" label="PERLIMPINPINGALLERY_FIELDSET_WATERMARK" addfieldprefix="Perlimpinpin\Plugin\Content\PerlimpinpinGallery\Field">
+				<field type="spacer" label="PERLIMPINPINGALLERY_CATEGORY_WATERMARK" />
+				<field name="watermark_site" type="radio" layout="joomla.form.field.radio.switcher" default="1" filter="integer" label="PERLIMPINPINGALLERY_WATERMARK_SITE" description="PERLIMPINPINGALLERY_WATERMARK_SITE_DESCRIPTION">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="watermark_note" type="note" description="PERLIMPINPINGALLERY_WATERMARK_NOTE" class="alert alert-info" />
+				<field name="watermark_position" type="list" default="" label="PERLIMPINPINGALLERY_WATERMARK_POSITION" description="PERLIMPINPINGALLERY_WATERMARK_POSITION_DESCRIPTION">
+					<option value="">PERLIMPINPINGALLERY_ALIGNMENT_NONE</option>
+					<option value="n">PERLIMPINPINGALLERY_ALIGNMENT_NORTH</option>
+					<option value="ne">PERLIMPINPINGALLERY_ALIGNMENT_NORTHEAST</option>
+					<option value="e">PERLIMPINPINGALLERY_ALIGNMENT_EAST</option>
+					<option value="se">PERLIMPINPINGALLERY_ALIGNMENT_SOUTHEAST</option>
+					<option value="s">PERLIMPINPINGALLERY_ALIGNMENT_SOUTH</option>
+					<option value="sw">PERLIMPINPINGALLERY_ALIGNMENT_SOUTHWEST</option>
+					<option value="w">PERLIMPINPINGALLERY_ALIGNMENT_WEST</option>
+					<option value="nw">PERLIMPINPINGALLERY_ALIGNMENT_NORTHWEST</option>
+					<option value="c">PERLIMPINPINGALLERY_ALIGNMENT_CENTER</option>
+				</field>
+				<field name="watermark_x" type="text" label="PERLIMPINPINGALLERY_WATERMARK_X" description="PERLIMPINPINGALLERY_WATERMARK_X_DESCRIPTION" />
+				<field name="watermark_y" type="text" label="PERLIMPINPINGALLERY_WATERMARK_Y" description="PERLIMPINPINGALLERY_WATERMARK_Y_DESCRIPTION" />
+				<field name="watermark_text" type="text" default="" label="PERLIMPINPINGALLERY_WATERMARK_TEXT" description="PERLIMPINPINGALLERY_WATERMARK_TEXT_DESCRIPTION" />
+				<field name="watermark_font" type="list" default="dejavu-sans-bold" label="PERLIMPINPINGALLERY_WATERMARK_FONT" description="PERLIMPINPINGALLERY_WATERMARK_FONT_DESCRIPTION">
+					<option value="dejavu-sans">DejaVu Sans</option>
+					<option value="dejavu-sans-bold">DejaVu Sans Bold</option>
+					<option value="dejavu-serif">DejaVu Serif</option>
+					<option value="dejavu-serif-bold">DejaVu Serif Bold</option>
+					<option value="dejavu-serif-italic">DejaVu Serif Italic</option>
+					<option value="dejavu-mono">DejaVu Sans Mono</option>
+					<option value="liberation-sans">Liberation Sans</option>
+				</field>
+				<field name="watermark_color" type="color" default="#ffffff" label="PERLIMPINPINGALLERY_WATERMARK_COLOR" description="PERLIMPINPINGALLERY_WATERMARK_COLOR_DESCRIPTION" />
+				<field name="watermark_size" type="number" min="0" max="100" step="1" default="0" label="PERLIMPINPINGALLERY_WATERMARK_SIZE" description="PERLIMPINPINGALLERY_WATERMARK_SIZE_DESCRIPTION" />
+				<field name="watermark_opacity" type="number" min="0" max="100" step="1" default="100" label="PERLIMPINPINGALLERY_WATERMARK_OPACITY" description="PERLIMPINPINGALLERY_WATERMARK_OPACITY_DESCRIPTION" />
+				<field name="watermark_logo" type="media" types="images" preview="true" label="PERLIMPINPINGALLERY_WATERMARK_LOGO" description="PERLIMPINPINGALLERY_WATERMARK_LOGO_DESCRIPTION" />
+				<field name="watermark_preview" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="PERLIMPINPINGALLERY_WATERMARK_PREVIEW" description="PERLIMPINPINGALLERY_WATERMARK_PREVIEW_DESCRIPTION">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="watermark_exclude" type="text" default="" label="PERLIMPINPINGALLERY_WATERMARK_EXCLUDE" description="PERLIMPINPINGALLERY_WATERMARK_EXCLUDE_DESCRIPTION" />
+				<field name="folder_watermarked" type="text" default="watermarked" label="PERLIMPINPINGALLERY_FOLDER_WATERMARKED" description="PERLIMPINPINGALLERY_FOLDER_WATERMARKED_DESCRIPTION" />
+				<field type="spacer" hr="true" />
+				<field name="variables_watermark" type="variables" part="watermark" hiddenLabel="true" filter="unset" />
+			</fieldset>
+			<fieldset name="previews" label="PERLIMPINPINGALLERY_FIELDSET_PREVIEWS" addfieldprefix="Perlimpinpin\Plugin\Content\PerlimpinpinGallery\Field">
+				<field name="preview_note" type="note" description="PERLIMPINPINGALLERY_PREVIEW_NOTE" class="alert alert-info" />
+				<field type="spacer" label="PERLIMPINPINGALLERY_CATEGORY_PREVIEW" />
+				<field name="preview_width" type="text" default="200" label="PERLIMPINPINGALLERY_PREVIEW_WIDTH" description="PERLIMPINPINGALLERY_PREVIEW_WIDTH_DESCRIPTION" />
+				<field name="preview_height" type="text" default="200" label="PERLIMPINPINGALLERY_PREVIEW_HEIGHT" description="PERLIMPINPINGALLERY_PREVIEW_HEIGHT_DESCRIPTION" />
+				<field name="preview_crop" type="radio" default="0" label="PERLIMPINPINGALLERY_PREVIEW_CROP" description="PERLIMPINPINGALLERY_PREVIEW_CROP_DESCRIPTION">
+					<option value="1">JYES</option>
+					<option value="0">JNO</option>
+				</field>
+				<field type="spacer" label="PERLIMPINPINGALLERY_CATEGORY_PREVIEW_STYLE" />
+				<field name="preview_margin" type="dimension" size="6" label="PERLIMPINPINGALLERY_CSS_MARGIN" description="PERLIMPINPINGALLERY_CSS_MARGIN_DESCRIPTION" />
+				<field name="preview_border_style" type="list" default="" label="PERLIMPINPINGALLERY_CSS_BORDER_STYLE" description="PERLIMPINPINGALLERY_CSS_BORDER_STYLE_DESCRIPTION">
+					<option value="">PERLIMPINPINGALLERY_CSS_BORDER_DEFAULT</option>
+					<option value="none">PERLIMPINPINGALLERY_CSS_BORDER_NONE</option>
+					<option value="dotted">PERLIMPINPINGALLERY_CSS_BORDER_DOTTED</option>
+					<option value="dashed">PERLIMPINPINGALLERY_CSS_BORDER_DASHED</option>
+					<option value="solid">PERLIMPINPINGALLERY_CSS_BORDER_SOLID</option>
+					<option value="double">PERLIMPINPINGALLERY_CSS_BORDER_DOUBLE</option>
+					<option value="groove">PERLIMPINPINGALLERY_CSS_BORDER_GROOVE</option>
+					<option value="ridge">PERLIMPINPINGALLERY_CSS_BORDER_RIDGE</option>
+					<option value="inset">PERLIMPINPINGALLERY_CSS_BORDER_INSET</option>
+					<option value="outset">PERLIMPINPINGALLERY_CSS_BORDER_OUTSET</option>
+				</field>
+				<field name="preview_border_width" type="dimension" size="6" showon="preview_border_style!:none" label="PERLIMPINPINGALLERY_CSS_BORDER_WIDTH" description="PERLIMPINPINGALLERY_CSS_BORDER_WIDTH_DESCRIPTION" />
+				<field name="preview_border_color" type="color" showon="preview_border_style!:none" label="PERLIMPINPINGALLERY_CSS_BORDER_COLOR" description="PERLIMPINPINGALLERY_CSS_BORDER_COLOR_DESCRIPTION" />
+				<field name="preview_border_radius_site" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="PERLIMPINPINGALLERY_CSS_BORDER_RADIUS_SITE" description="PERLIMPINPINGALLERY_CSS_BORDER_RADIUS_SITE_DESCRIPTION">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="preview_border_radius" type="dimension" size="6" showon="preview_border_radius_site:1" label="PERLIMPINPINGALLERY_CSS_BORDER_RADIUS" description="PERLIMPINPINGALLERY_CSS_BORDER_RADIUS_DESCRIPTION" />
+				<field name="preview_padding" type="dimension" size="6" label="PERLIMPINPINGALLERY_CSS_PADDING" description="PERLIMPINPINGALLERY_CSS_PADDING_DESCRIPTION" />
+				<field type="spacer" label="PERLIMPINPINGALLERY_CATEGORY_LAYOUT" />
+				<field name="gallery_note" type="note" description="PERLIMPINPINGALLERY_GALLERY_NOTE" class="alert alert-info" />
+				<field name="layout" type="list" default="fixed" label="PERLIMPINPINGALLERY_LAYOUT" description="PERLIMPINPINGALLERY_LAYOUT_DESCRIPTION">
+					<option value="fixed">PERLIMPINPINGALLERY_LAYOUT_FIXED</option>
+					<option value="flow">PERLIMPINPINGALLERY_LAYOUT_FLOW</option>
+					<option value="packed">PERLIMPINPINGALLERY_LAYOUT_PACKED</option>
+					<option value="hidden">PERLIMPINPINGALLERY_LAYOUT_HIDDEN</option>
+				</field>
+				<field name="rows" type="text" default="1" showon="layout:fixed" label="PERLIMPINPINGALLERY_ROWS" description="PERLIMPINPINGALLERY_ROWS_DESCRIPTION" />
+				<field name="cols" type="text" default="3" showon="layout:fixed" label="PERLIMPINPINGALLERY_COLUMNS" description="PERLIMPINPINGALLERY_COLUMNS_DESCRIPTION" />
+				<field name="maxcount" type="text" default="0" label="PERLIMPINPINGALLERY_MAXCOUNT" description="PERLIMPINPINGALLERY_MAXCOUNT_DESCRIPTION" />
+				<field name="lazy_after" type="text" default="0" label="PERLIMPINPINGALLERY_LAZY_AFTER" description="PERLIMPINPINGALLERY_LAZY_AFTER_DESCRIPTION" />
+				<field type="spacer" label="PERLIMPINPINGALLERY_CATEGORY_ALIGNMENT" />
+				<field name="alignment" type="list" default="center" label="PERLIMPINPINGALLERY_ALIGNMENT" description="PERLIMPINPINGALLERY_ALIGNMENT_DESCRIPTION">
+					<option value="before-clear">PERLIMPINPINGALLERY_ALIGNMENT_BEFORE</option>
+					<option value="before-float">PERLIMPINPINGALLERY_ALIGNMENT_BEFORE_FLOAT</option>
+					<option value="center">PERLIMPINPINGALLERY_ALIGNMENT_CENTER</option>
+					<option value="after-clear">PERLIMPINPINGALLERY_ALIGNMENT_AFTER</option>
+					<option value="after-float">PERLIMPINPINGALLERY_ALIGNMENT_AFTER_FLOAT</option>
+				</field>
+				<field type="spacer" hr="true" />
+				<field name="variables_previews" type="variables" part="previews" hiddenLabel="true" filter="unset" />
+			</fieldset>
+			<fieldset name="lightbox" label="PERLIMPINPINGALLERY_FIELDSET_LIGHTBOX" addfieldprefix="Perlimpinpin\Plugin\Content\PerlimpinpinGallery\Field">
+				<field type="spacer" label="PERLIMPINPINGALLERY_CATEGORY_LIGHTBOX" />
+				<field name="lightbox_note" type="note" description="PERLIMPINPINGALLERY_LIGHTBOX_NOTE" class="alert alert-info" />
+				<field name="lightbox" type="groupedlist" default="boxplus/light" label="PERLIMPINPINGALLERY_LIGHTBOX" description="PERLIMPINPINGALLERY_LIGHTBOX_DESCRIPTION">
+					<option value="none">PERLIMPINPINGALLERY_LIGHTBOX_NONE</option>
+					<group label="PERLIMPINPINGALLERY_BOXPLUS">
+						<option value="boxplus/light">PERLIMPINPINGALLERY_BOXPLUS_LIGHT</option>
+						<option value="boxplus/dark">PERLIMPINPINGALLERY_BOXPLUS_DARK</option>
+					</group>
+					<option value="fancybox">PERLIMPINPINGALLERY_FANCYBOX</option>
+					<option value="fancybox3">PERLIMPINPINGALLERY_FANCYBOX3</option>
+					<option value="hoverplus">PERLIMPINPINGALLERY_HOVERPLUS</option>
+					<option value="slimbox2">PERLIMPINPINGALLERY_SLIMBOX2</option>
+					<option value="bootstrap">PERLIMPINPINGALLERY_BOOTSTRAP</option>
+				</field>
+				<field name="lightbox_autocenter" type="radio" default="1" label="PERLIMPINPINGALLERY_LIGHTBOX_AUTOCENTER" description="PERLIMPINPINGALLERY_LIGHTBOX_AUTOCENTER_DESCRIPTION">
+					<option value="1">JYES</option>
+					<option value="0">JNO</option>
+				</field>
+				<field name="lightbox_autofit" type="radio" default="1" label="PERLIMPINPINGALLERY_LIGHTBOX_AUTOFIT" description="PERLIMPINPINGALLERY_LIGHTBOX_AUTOFIT_DESCRIPTION">
+					<option value="1">JYES</option>
+					<option value="0">JNO</option>
+				</field>
+				<field name="lightbox_thumbs" type="list" default="inside" label="PERLIMPINPINGALLERY_LIGHTBOX_THUMBS" description="PERLIMPINPINGALLERY_LIGHTBOX_THUMBS_DESCRIPTION">
+					<option value="inside">PERLIMPINPINGALLERY_LIGHTBOX_THUMBS_INSIDE</option>
+					<option value="outside">PERLIMPINPINGALLERY_LIGHTBOX_THUMBS_OUTSIDE</option>
+					<option value="none">JHIDE</option>
+				</field>
+				<field name="lightbox_slideshow" type="text" default="0" label="PERLIMPINPINGALLERY_LIGHTBOX_SLIDESHOW" description="PERLIMPINPINGALLERY_LIGHTBOX_SLIDESHOW_DESCRIPTION" />
+				<field name="lightbox_autostart" type="radio" default="0" showon="lightbox_slideshow!:0" label="PERLIMPINPINGALLERY_LIGHTBOX_AUTOSTART" description="PERLIMPINPINGALLERY_LIGHTBOX_AUTOSTART_DESCRIPTION">
+					<option value="1">JYES</option>
+					<option value="0">JNO</option>
+				</field>
+				<field type="spacer" label="PERLIMPINPINGALLERY_CATEGORY_LIGHTBOX_ADVANCED" />
+				<field name="lightbox_transition" type="list" default="sine" label="PERLIMPINPINGALLERY_LIGHTBOX_TRANSITION" description="PERLIMPINPINGALLERY_LIGHTBOX_TRANSITION_DESCRIPTION">
+					<option value="linear">PERLIMPINPINGALLERY_TRANSITION_LINEAR</option>
+					<option value="quad">PERLIMPINPINGALLERY_TRANSITION_QUAD</option>
+					<option value="cubic">PERLIMPINPINGALLERY_TRANSITION_CUBIC</option>
+					<option value="quart">PERLIMPINPINGALLERY_TRANSITION_QUART</option>
+					<option value="quint">PERLIMPINPINGALLERY_TRANSITION_QUINT</option>
+					<option value="expo">PERLIMPINPINGALLERY_TRANSITION_EXPO</option>
+					<option value="circ">PERLIMPINPINGALLERY_TRANSITION_CIRC</option>
+					<option value="sine">PERLIMPINPINGALLERY_TRANSITION_SINE</option>
+					<option value="back">PERLIMPINPINGALLERY_TRANSITION_BACK</option>
+					<option value="bounce">PERLIMPINPINGALLERY_TRANSITION_BOUNCE</option>
+					<option value="elastic">PERLIMPINPINGALLERY_TRANSITION_ELASTIC</option>
+				</field>
+				<field type="spacer" hr="true" />
+				<field type="spacer" label="PERLIMPINPINGALLERY_CATEGORY_ROTATOR" />
+				<field name="rotator_orientation" type="list" default="horizontal" showon="layout:fixed,packed" label="PERLIMPINPINGALLERY_ROTATOR_ORIENTATION" description="PERLIMPINPINGALLERY_ROTATOR_ORIENTATION_DESCRIPTION">
+					<option value="horizontal">PERLIMPINPINGALLERY_ROTATOR_ORIENTATION_HORIZONTAL</option>
+					<option value="vertical">PERLIMPINPINGALLERY_ROTATOR_ORIENTATION_VERTICAL</option>
+				</field>
+				<field name="rotator_buttons" type="radio" default="1" showon="layout:fixed" label="PERLIMPINPINGALLERY_ROTATOR_BUTTONS" description="PERLIMPINPINGALLERY_ROTATOR_BUTTONS_DESCRIPTION">
+					<option value="1">JSHOW</option>
+					<option value="0">JHIDE</option>
+				</field>
+				<field name="rotator_navigation" type="list" default="bottom" showon="layout:fixed" label="PERLIMPINPINGALLERY_ROTATOR_NAVIGATION" description="PERLIMPINPINGALLERY_ROTATOR_NAVIGATION_DESCRIPTION">
+					<option value="bottom">PERLIMPINPINGALLERY_ROTATOR_NAVIGATION_BOTTOM</option>
+					<option value="top">PERLIMPINPINGALLERY_ROTATOR_NAVIGATION_TOP</option>
+					<option value="none">PERLIMPINPINGALLERY_ROTATOR_NAVIGATION_NONE</option>
+					<option value="both">PERLIMPINPINGALLERY_ROTATOR_NAVIGATION_BOTH</option>
+				</field>
+				<field name="rotator_links" type="radio" default="1" showon="layout:fixed" label="PERLIMPINPINGALLERY_ROTATOR_LINKS" description="PERLIMPINPINGALLERY_ROTATOR_LINKS_DESCRIPTION">
+					<option value="1">JSHOW</option>
+					<option value="0">JHIDE</option>
+				</field>
+				<field name="rotator_trigger" type="list" default="click" showon="layout:fixed" label="PERLIMPINPINGALLERY_ROTATOR_TRIGGER" description="PERLIMPINPINGALLERY_ROTATOR_TRIGGER_DESCRIPTION">
+					<option value="click">PERLIMPINPINGALLERY_ROTATOR_TRIGGER_CLICK</option>
+					<option value="mouseover">PERLIMPINPINGALLERY_ROTATOR_TRIGGER_MOUSEOVER</option>
+				</field>
+				<field name="rotator_step" type="list" default="single" showon="layout:fixed" label="PERLIMPINPINGALLERY_ROTATOR_STEP" description="PERLIMPINPINGALLERY_ROTATOR_STEP_DESCRIPTION">
+					<option value="single">PERLIMPINPINGALLERY_ROTATOR_STEP_SINGLE</option>
+					<option value="page">PERLIMPINPINGALLERY_ROTATOR_STEP_PAGE</option>
+				</field>
+				<field name="rotator_duration" type="text" default="800" showon="layout:fixed" label="PERLIMPINPINGALLERY_ROTATOR_DURATION" description="PERLIMPINPINGALLERY_ROTATOR_DURATION_DESCRIPTION" />
+				<field name="rotator_delay" type="text" default="0" showon="layout:fixed" label="PERLIMPINPINGALLERY_ROTATOR_DELAY" description="PERLIMPINPINGALLERY_ROTATOR_DELAY_DESCRIPTION" />
+				<field name="loop" type="radio" default="1" label="PERLIMPINPINGALLERY_LOOP" description="PERLIMPINPINGALLERY_LOOP_DESCRIPTION">
+					<option value="1">JON</option>
+					<option value="0">JOFF</option>
+				</field>
+				<field type="spacer" showon="layout:fixed" label="PERLIMPINPINGALLERY_CATEGORY_ROTATOR_ADVANCED" />
+				<field name="rotator_alignment" type="list" default="center" showon="layout:fixed" label="PERLIMPINPINGALLERY_ROTATOR_ALIGNMENT" description="PERLIMPINPINGALLERY_ROTATOR_ALIGNMENT_DESCRIPTION">
+					<option value="c">PERLIMPINPINGALLERY_ALIGNMENT_CENTER</option>
+					<option value="n">PERLIMPINPINGALLERY_ALIGNMENT_NORTH</option>
+					<option value="ne">PERLIMPINPINGALLERY_ALIGNMENT_NORTHEAST</option>
+					<option value="e">PERLIMPINPINGALLERY_ALIGNMENT_EAST</option>
+					<option value="se">PERLIMPINPINGALLERY_ALIGNMENT_SOUTHEAST</option>
+					<option value="s">PERLIMPINPINGALLERY_ALIGNMENT_SOUTH</option>
+					<option value="sw">PERLIMPINPINGALLERY_ALIGNMENT_SOUTHWEST</option>
+					<option value="w">PERLIMPINPINGALLERY_ALIGNMENT_WEST</option>
+					<option value="nw">PERLIMPINPINGALLERY_ALIGNMENT_NORTHWEST</option>
+				</field>
+				<field name="rotator_transition" type="list" default="sine" showon="layout:fixed" label="PERLIMPINPINGALLERY_ROTATOR_TRANSITION" description="PERLIMPINPINGALLERY_ROTATOR_TRANSITION_DESCRIPTION">
+					<option value="linear">PERLIMPINPINGALLERY_TRANSITION_LINEAR</option>
+					<option value="quad">PERLIMPINPINGALLERY_TRANSITION_QUAD</option>
+					<option value="cubic">PERLIMPINPINGALLERY_TRANSITION_CUBIC</option>
+					<option value="quart">PERLIMPINPINGALLERY_TRANSITION_QUART</option>
+					<option value="quint">PERLIMPINPINGALLERY_TRANSITION_QUINT</option>
+					<option value="expo">PERLIMPINPINGALLERY_TRANSITION_EXPO</option>
+					<option value="circ">PERLIMPINPINGALLERY_TRANSITION_CIRC</option>
+					<option value="sine">PERLIMPINPINGALLERY_TRANSITION_SINE</option>
+					<option value="back">PERLIMPINPINGALLERY_TRANSITION_BACK</option>
+					<option value="bounce">PERLIMPINPINGALLERY_TRANSITION_BOUNCE</option>
+					<option value="elastic">PERLIMPINPINGALLERY_TRANSITION_ELASTIC</option>
+				</field>
+				<field type="spacer" hr="true" />
+				<field name="variables_lightbox" type="variables" part="lightbox" hiddenLabel="true" filter="unset" />
+			</fieldset>
+			<fieldset name="video" label="PERLIMPINPINGALLERY_FIELDSET_VIDEO" addfieldprefix="Perlimpinpin\Plugin\Content\PerlimpinpinGallery\Field">
+				<field type="spacer" label="PERLIMPINPINGALLERY_CATEGORY_VIDEO" />
+				<field name="video_note" type="note" description="PERLIMPINPINGALLERY_VIDEO_NOTE" class="alert alert-info" />
+				<field name="video_inline" type="radio" default="0" label="PERLIMPINPINGALLERY_VIDEO_INLINE" description="PERLIMPINPINGALLERY_VIDEO_INLINE_DESCRIPTION">
+					<option value="1">JYES</option>
+					<option value="0">JNO</option>
+				</field>
+				<field name="video_autoplay" type="radio" default="0" label="PERLIMPINPINGALLERY_VIDEO_AUTOPLAY" description="PERLIMPINPINGALLERY_VIDEO_AUTOPLAY_DESCRIPTION">
+					<option value="1">JYES</option>
+					<option value="0">JNO</option>
+				</field>
+				<field name="video_controls" type="radio" default="0" label="PERLIMPINPINGALLERY_VIDEO_CONTROLS" description="PERLIMPINPINGALLERY_VIDEO_CONTROLS_DESCRIPTION">
+					<option value="1">JYES</option>
+					<option value="0">JNO</option>
+				</field>
+				<field name="video_loop" type="radio" default="0" label="PERLIMPINPINGALLERY_VIDEO_LOOP" description="PERLIMPINPINGALLERY_VIDEO_LOOP_DESCRIPTION">
+					<option value="1">JYES</option>
+					<option value="0">JNO</option>
+				</field>
+				<field name="video_muted" type="radio" default="0" label="PERLIMPINPINGALLERY_VIDEO_MUTED" description="PERLIMPINPINGALLERY_VIDEO_MUTED_DESCRIPTION">
+					<option value="1">JYES</option>
+					<option value="0">JNO</option>
+				</field>
+				<field type="spacer" hr="true" />
+				<field name="variables_video" type="variables" part="video" hiddenLabel="true" filter="unset" />
+			</fieldset>
+			<fieldset name="trigger" label="PERLIMPINPINGALLERY_FIELDSET_TRIGGER" addfieldprefix="Perlimpinpin\Plugin\Content\PerlimpinpinGallery\Field">
+				<field type="spacer" label="PERLIMPINPINGALLERY_CATEGORY_TRIGGER" />
+				<field name="trigger_note" type="note" description="PERLIMPINPINGALLERY_TRIGGER_NOTE" class="alert alert-info" />
+				<field name="trigger_text" type="text" size="40" default="" label="PERLIMPINPINGALLERY_TRIGGER_TEXT" description="PERLIMPINPINGALLERY_TRIGGER_TEXT_DESCRIPTION" filter="string" />
+				<field name="trigger_count" type="radio" default="0" label="PERLIMPINPINGALLERY_TRIGGER_COUNT" description="PERLIMPINPINGALLERY_TRIGGER_COUNT_DESCRIPTION">
+					<option value="1">JYES</option>
+					<option value="0">JNO</option>
+				</field>
+				<field type="spacer" hr="true" />
+				<field name="variables_trigger" type="variables" part="trigger" hiddenLabel="true" filter="unset" />
+			</fieldset>
+			<fieldset name="folders" label="PERLIMPINPINGALLERY_FIELDSET_FOLDERS" addfieldprefix="Perlimpinpin\Plugin\Content\PerlimpinpinGallery\Field">
+				<field type="spacer" label="PERLIMPINPINGALLERY_CATEGORY_SUBFOLDERS" />
+				<field name="depth_note" type="note" description="PERLIMPINPINGALLERY_DEPTH_NOTE" class="alert alert-info" />
+				<field name="depth" type="number" min="-1" step="0" default="0" label="PERLIMPINPINGALLERY_DEPTH" description="PERLIMPINPINGALLERY_DEPTH_DESCRIPTION" />
+				<field type="spacer" hr="true" />
+				<field type="spacer" label="PERLIMPINPINGALLERY_CATEGORY_FOLDERS" />
+				<field name="folders_note" type="note" description="PERLIMPINPINGALLERY_FOLDERS_NOTE" class="alert alert-info" />
+				<field name="folders" type="radio" default="0" label="PERLIMPINPINGALLERY_FOLDERS" description="PERLIMPINPINGALLERY_FOLDERS_DESCRIPTION">
+					<option value="1">JYES</option>
+					<option value="0">JNO</option>
+				</field>
+				<field name="folders_label" type="radio" default="1" label="PERLIMPINPINGALLERY_FOLDERS_LABEL" description="PERLIMPINPINGALLERY_FOLDERS_LABEL_DESCRIPTION">
+					<option value="1">JYES</option>
+					<option value="0">JNO</option>
+				</field>
+				<field name="folders_count" type="radio" default="0" label="PERLIMPINPINGALLERY_FOLDERS_COUNT" description="PERLIMPINPINGALLERY_FOLDERS_COUNT_DESCRIPTION">
+					<option value="1">JYES</option>
+					<option value="0">JNO</option>
+				</field>
+				<field type="spacer" hr="true" />
+				<field name="variables_folders" type="variables" part="folders" hiddenLabel="true" filter="unset" />
+			</fieldset>
+			<fieldset name="access" label="PERLIMPINPINGALLERY_FIELDSET_ACCESS" addfieldprefix="Perlimpinpin\Plugin\Content\PerlimpinpinGallery\Field">
+				<field type="spacer" label="PERLIMPINPINGALLERY_CATEGORY_ACCESS" />
+				<field name="access_intro" type="note" description="PERLIMPINPINGALLERY_ACCESS_INTRO" class="alert alert-info" />
+				<field name="access" type="accesslevel" default="" label="PERLIMPINPINGALLERY_ACCESS" description="PERLIMPINPINGALLERY_ACCESS_DESCRIPTION">
+					<option value="">PERLIMPINPINGALLERY_ACCESS_ALL</option>
+				</field>
+				<field name="access_message" type="text" size="50" default="" showon="access!:" label="PERLIMPINPINGALLERY_ACCESS_MESSAGE" description="PERLIMPINPINGALLERY_ACCESS_MESSAGE_DESCRIPTION" filter="string" />
+				<field type="spacer" hr="true" />
+				<field name="password_intro" type="note" description="PERLIMPINPINGALLERY_PASSWORD_INTRO" class="alert alert-info" />
+				<field type="spacer" hr="true" />
+				<field name="variables_access" type="variables" part="access" hiddenLabel="true" filter="unset" />
+			</fieldset>
+			<fieldset name="map" label="PERLIMPINPINGALLERY_FIELDSET_MAP" addfieldprefix="Perlimpinpin\Plugin\Content\PerlimpinpinGallery\Field">
+				<field type="spacer" label="PERLIMPINPINGALLERY_CATEGORY_MAP" />
+				<field name="map_intro" type="note" description="PERLIMPINPINGALLERY_MAP_INTRO" class="alert alert-info" />
+				<field name="map" type="list" default="none" label="PERLIMPINPINGALLERY_MAP" description="PERLIMPINPINGALLERY_MAP_DESCRIPTION">
+					<option value="none">PERLIMPINPINGALLERY_MAP_NONE</option>
+					<option value="above">PERLIMPINPINGALLERY_MAP_ABOVE</option>
+					<option value="below">PERLIMPINPINGALLERY_MAP_BELOW</option>
+				</field>
+				<field name="map_height" type="text" size="10" default="350px" showon="map!:none" label="PERLIMPINPINGALLERY_MAP_HEIGHT" description="PERLIMPINPINGALLERY_MAP_HEIGHT_DESCRIPTION" filter="string" />
+				<field type="spacer" hr="true" />
+				<field type="spacer" label="PERLIMPINPINGALLERY_CATEGORY_MAP_GPX" />
+				<field name="gpxtm_doc" type="gpxtm" label="" hiddenLabel="true" filter="unset" />
+				<field type="spacer" hr="true" />
+				<field name="variables_map" type="variables" part="map" hiddenLabel="true" filter="unset" />
+			</fieldset>
+			<fieldset name="showplus" label="PERLIMPINPINGALLERY_FIELDSET_SHOWPLUS" addfieldprefix="Perlimpinpin\Plugin\Content\PerlimpinpinGallery\Field">
+				<field type="note" class="alert alert-info" label="PERLIMPINPINGALLERY_SHOWPLUS_NOTE" description="PERLIMPINPINGALLERY_SHOWPLUS_NOTE_DESCRIPTION" />
+				<field type="spacer" label="PERLIMPINPINGALLERY_CATEGORY_SHOWPLUS_DISPLAY" />
+				<field name="showplus_width" type="text" default="100%" label="PERLIMPINPINGALLERY_SHOWPLUS_WIDTH" description="PERLIMPINPINGALLERY_SHOWPLUS_WIDTH_DESCRIPTION" />
+				<field name="showplus_height" type="text" default="400px" label="PERLIMPINPINGALLERY_SHOWPLUS_HEIGHT" description="PERLIMPINPINGALLERY_SHOWPLUS_HEIGHT_DESCRIPTION" />
+				<field name="showplus_navigation" type="list" default="bottom" label="PERLIMPINPINGALLERY_SHOWPLUS_NAVIGATION" description="PERLIMPINPINGALLERY_SHOWPLUS_NAVIGATION_DESCRIPTION">
+					<option value="bottom">PERLIMPINPINGALLERY_SHOWPLUS_NAVIGATION_BOTTOM</option>
+					<option value="top">PERLIMPINPINGALLERY_SHOWPLUS_NAVIGATION_TOP</option>
+					<option value="start">PERLIMPINPINGALLERY_SHOWPLUS_NAVIGATION_START</option>
+					<option value="end">PERLIMPINPINGALLERY_SHOWPLUS_NAVIGATION_END</option>
+					<option value="hidden">PERLIMPINPINGALLERY_SHOWPLUS_NAVIGATION_HIDDEN</option>
+				</field>
+				<field name="showplus_buttons" type="radio" default="1" label="PERLIMPINPINGALLERY_SHOWPLUS_BUTTONS" description="PERLIMPINPINGALLERY_SHOWPLUS_BUTTONS_DESCRIPTION">
+					<option value="1">JSHOW</option>
+					<option value="0">JHIDE</option>
+				</field>
+				<field name="showplus_captions" type="list" default="bottom" label="PERLIMPINPINGALLERY_SHOWPLUS_CAPTIONS" description="PERLIMPINPINGALLERY_SHOWPLUS_CAPTIONS_DESCRIPTION">
+					<option value="bottom">PERLIMPINPINGALLERY_SHOWPLUS_CAPTIONS_BOTTOM</option>
+					<option value="top">PERLIMPINPINGALLERY_SHOWPLUS_CAPTIONS_TOP</option>
+					<option value="hidden">PERLIMPINPINGALLERY_SHOWPLUS_CAPTIONS_HIDDEN</option>
+				</field>
+				<field name="showplus_background" type="color" default="" label="PERLIMPINPINGALLERY_SHOWPLUS_BACKGROUND" description="PERLIMPINPINGALLERY_SHOWPLUS_BACKGROUND_DESCRIPTION" />
+				<field type="spacer" label="PERLIMPINPINGALLERY_CATEGORY_SHOWPLUS_ANIMATION" />
+				<field name="showplus_delay" type="text" default="3000" label="PERLIMPINPINGALLERY_SHOWPLUS_DELAY" description="PERLIMPINPINGALLERY_SHOWPLUS_DELAY_DESCRIPTION" />
+				<field name="showplus_duration" type="text" default="800" label="PERLIMPINPINGALLERY_SHOWPLUS_DURATION" description="PERLIMPINPINGALLERY_SHOWPLUS_DURATION_DESCRIPTION" />
+				<field name="showplus_effects" type="checkboxes" default="fade,push,scan,kenburns" checkedOptions="fade,push,scan,kenburns" label="PERLIMPINPINGALLERY_SHOWPLUS_EFFECTS" description="PERLIMPINPINGALLERY_SHOWPLUS_EFFECTS_DESCRIPTION">
+					<option value="fade">PERLIMPINPINGALLERY_SHOWPLUS_EFFECT_FADE</option>
+					<option value="fold">PERLIMPINPINGALLERY_SHOWPLUS_EFFECT_FOLD</option>
+					<option value="push">PERLIMPINPINGALLERY_SHOWPLUS_EFFECT_PUSH</option>
+					<option value="scan">PERLIMPINPINGALLERY_SHOWPLUS_EFFECT_SCAN</option>
+					<option value="scan-horizontal">PERLIMPINPINGALLERY_SHOWPLUS_EFFECT_SCAN_HORIZONTAL</option>
+					<option value="scan-vertical">PERLIMPINPINGALLERY_SHOWPLUS_EFFECT_SCAN_VERTICAL</option>
+					<option value="circle">PERLIMPINPINGALLERY_SHOWPLUS_EFFECT_CIRCLE</option>
+					<option value="kenburns">PERLIMPINPINGALLERY_SHOWPLUS_EFFECT_KENBURNS</option>
+				</field>
+				<field name="showplus_easing" type="list" default="sine" label="PERLIMPINPINGALLERY_SHOWPLUS_EASING" description="PERLIMPINPINGALLERY_SHOWPLUS_EASING_DESCRIPTION">
+					<option value="linear">PERLIMPINPINGALLERY_TRANSITION_LINEAR</option>
+					<option value="quad">PERLIMPINPINGALLERY_TRANSITION_QUAD</option>
+					<option value="cubic">PERLIMPINPINGALLERY_TRANSITION_CUBIC</option>
+					<option value="quart">PERLIMPINPINGALLERY_TRANSITION_QUART</option>
+					<option value="quint">PERLIMPINPINGALLERY_TRANSITION_QUINT</option>
+					<option value="expo">PERLIMPINPINGALLERY_TRANSITION_EXPO</option>
+					<option value="circ">PERLIMPINPINGALLERY_TRANSITION_CIRC</option>
+					<option value="sine">PERLIMPINPINGALLERY_TRANSITION_SINE</option>
+					<option value="back">PERLIMPINPINGALLERY_TRANSITION_BACK</option>
+				</field>
+				<field name="showplus_timing" type="list" default="in:out" showon="showplus_easing!:linear" label="PERLIMPINPINGALLERY_SHOWPLUS_TIMING" description="PERLIMPINPINGALLERY_SHOWPLUS_TIMING_DESCRIPTION">
+					<option value="in:out">PERLIMPINPINGALLERY_SHOWPLUS_TIMING_INOUT</option>
+					<option value="in">PERLIMPINPINGALLERY_SHOWPLUS_TIMING_IN</option>
+					<option value="out">PERLIMPINPINGALLERY_SHOWPLUS_TIMING_OUT</option>
+				</field>
+				<field name="showplus_order" type="list" default="normal" label="PERLIMPINPINGALLERY_SHOWPLUS_ORDER" description="PERLIMPINPINGALLERY_SHOWPLUS_ORDER_DESCRIPTION">
+					<option value="normal">PERLIMPINPINGALLERY_SHOWPLUS_ORDER_NORMAL</option>
+					<option value="reverse">PERLIMPINPINGALLERY_SHOWPLUS_ORDER_REVERSE</option>
+					<option value="random">PERLIMPINPINGALLERY_SHOWPLUS_ORDER_RANDOM</option>
+				</field>
+				<field type="spacer" label="PERLIMPINPINGALLERY_CATEGORY_SHOWPLUS_CLICK" />
+				<field name="showplus_click" type="list" default="lightbox" label="PERLIMPINPINGALLERY_SHOWPLUS_CLICK" description="PERLIMPINPINGALLERY_SHOWPLUS_CLICK_DESCRIPTION">
+					<option value="lightbox">PERLIMPINPINGALLERY_SHOWPLUS_CLICK_LIGHTBOX</option>
+					<option value="link">PERLIMPINPINGALLERY_SHOWPLUS_CLICK_LINK</option>
+					<option value="none">PERLIMPINPINGALLERY_SHOWPLUS_CLICK_NONE</option>
+				</field>
+				<field name="showplus_target" type="list" default="_self" showon="showplus_click:link" label="PERLIMPINPINGALLERY_SHOWPLUS_TARGET" description="PERLIMPINPINGALLERY_SHOWPLUS_TARGET_DESCRIPTION">
+					<option value="_self">PERLIMPINPINGALLERY_SHOWPLUS_TARGET_SELF</option>
+					<option value="_blank">PERLIMPINPINGALLERY_SHOWPLUS_TARGET_BLANK</option>
+					<option value="_parent">PERLIMPINPINGALLERY_SHOWPLUS_TARGET_PARENT</option>
+					<option value="_top">PERLIMPINPINGALLERY_SHOWPLUS_TARGET_TOP</option>
+				</field>
+				<field type="spacer" hr="true" />
+				<field name="variables_showplus" type="variables" part="showplus" hiddenLabel="true" filter="unset" />
+			</fieldset>
+			<fieldset name="advanced" label="PERLIMPINPINGALLERY_FIELDSET_ADVANCED" addfieldprefix="Perlimpinpin\Plugin\Content\PerlimpinpinGallery\Field">
+				<field type="spacer" label="PERLIMPINPINGALLERY_CATEGORY_ACTIVATION" />
+				<field name="tag_gallery" type="text" default="gallery" label="PERLIMPINPINGALLERY_TAG_GALLERY" description="PERLIMPINPINGALLERY_TAG_GALLERY_DESCRIPTION" />
+				<field name="tag_lightbox" type="text" default="lightbox" label="PERLIMPINPINGALLERY_TAG_LIGHTBOX" description="PERLIMPINPINGALLERY_TAG_LIGHTBOX_DESCRIPTION" />
+				<field type="spacer" label="PERLIMPINPINGALLERY_CATEGORY_LIBRARY" />
+				<field name="library_image" type="imagelibrarylist" default="default" label="PERLIMPINPINGALLERY_LIBRARY_IMAGE" description="PERLIMPINPINGALLERY_LIBRARY_IMAGE_DESCRIPTION">
+					<option value="none">PERLIMPINPINGALLERY_LIBRARY_IMAGE_NONE</option>
+					<option value="default">PERLIMPINPINGALLERY_LIBRARY_IMAGE_DEFAULT</option>
+					<option value="gd">PERLIMPINPINGALLERY_LIBRARY_IMAGE_GD</option>
+					<option value="gmagick">PERLIMPINPINGALLERY_LIBRARY_IMAGE_GMAGICK</option>
+					<option value="imagick">PERLIMPINPINGALLERY_LIBRARY_IMAGE_IMAGICK</option>
+				</field>
+				<field name="fancybox3_note" type="note" description="PERLIMPINPINGALLERY_FANCYBOX3_NOTE" class="alert alert-info" />
+				<field name="fancybox3_source" type="radio" default="cdn" label="PERLIMPINPINGALLERY_FANCYBOX3_SOURCE" description="PERLIMPINPINGALLERY_FANCYBOX3_SOURCE_DESCRIPTION" layout="joomla.form.field.radio.switcher">
+					<option value="cdn">PERLIMPINPINGALLERY_FANCYBOX3_SOURCE_CDN</option>
+					<option value="local">PERLIMPINPINGALLERY_FANCYBOX3_SOURCE_LOCAL</option>
+				</field>
+				<field name="fancybox3_install" type="fancyboxinstall" filter="unset" label="PERLIMPINPINGALLERY_FANCYBOX3_INSTALL_LABEL" />
+				<field type="spacer" label="PERLIMPINPINGALLERY_CATEGORY_BACKUP_RESTORE" />
+				<field name="settings_exporter_note" type="note" description="PERLIMPINPINGALLERY_SETTINGS_MIGRATE_NOTE" class="alert alert-info" />
+				<field name="settings_exporter" type="exporter" label="PERLIMPINPINGALLERY_SETTINGS_MIGRATE" description="PERLIMPINPINGALLERY_SETTINGS_MIGRATE_DESCRIPTION" />
+				<field type="spacer" label="PERLIMPINPINGALLERY_CATEGORY_DEBUG" />
+				<field name="debug_note" type="note" description="PERLIMPINPINGALLERY_DEBUG_NOTE" class="alert alert-info" />
+				<field name="debug_client" type="list" default="0" label="PERLIMPINPINGALLERY_DEBUG_CLIENT" description="PERLIMPINPINGALLERY_DEBUG_CLIENT_DESCRIPTION">
+					<option value="1">JYES</option>
+					<option value="0">JNO</option>
+				</field>
+				<field name="debug_server" type="list" default="default" label="PERLIMPINPINGALLERY_DEBUG_SERVER" description="PERLIMPINPINGALLERY_DEBUG_SERVER_DESCRIPTION">
+					<option value="default">PERLIMPINPINGALLERY_DEBUG_DEFAULT</option>
+					<option value="none">PERLIMPINPINGALLERY_DEBUG_NONE</option>
+					<option value="laconic">PERLIMPINPINGALLERY_DEBUG_LACONIC</option>
+					<option value="verbose">PERLIMPINPINGALLERY_DEBUG_VERBOSE</option>
+				</field>
+				<field name="clean_database_note" type="note" description="PERLIMPINPINGALLERY_CLEAN_DATABASE_NOTE" class="alert alert-warning" />
+				<field name="clean_database" type="list" default="0" label="PERLIMPINPINGALLERY_CLEAN_DATABASE" description="PERLIMPINPINGALLERY_CLEAN_DATABASE_DESCRIPTION">
+					<option value="1">JYES</option>
+					<option value="0">JNO</option>
+				</field>
+				<field type="spacer" hr="true" />
+				<field name="variables_advanced" type="variables" part="advanced" hiddenLabel="true" filter="unset" />
+			</fieldset>
+			<fieldset name="examples" label="PERLIMPINPINGALLERY_FIELDSET_EXAMPLES" addfieldprefix="Perlimpinpin\Plugin\Content\PerlimpinpinGallery\Field">
+				<field name="examples_intro" type="note" description="PERLIMPINPINGALLERY_EXAMPLES_INTRO" class="alert alert-info" />
+			</fieldset>
+			<fieldset name="variables" label="PERLIMPINPINGALLERY_FIELDSET_VARIABLES" addfieldprefix="Perlimpinpin\Plugin\Content\PerlimpinpinGallery\Field">
+				<field name="varhints" type="varhints" hiddenLabel="true" filter="unset" />
+				<field name="use_defaults" type="radio" layout="joomla.form.field.radio.switcher" default="1" label="PERLIMPINPINGALLERY_USE_DEFAULTS" description="PERLIMPINPINGALLERY_USE_DEFAULTS_DESCRIPTION">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="site_variables_note" type="note" description="PERLIMPINPINGALLERY_SITE_VARIABLES_NOTE" class="alert alert-warning" showon="use_defaults:0" />
+				<field name="site_variables" type="textarea" rows="6" cols="80" default="" filter="raw" showon="use_defaults:0" label="PERLIMPINPINGALLERY_SITE_VARIABLES" description="PERLIMPINPINGALLERY_SITE_VARIABLES_DESCRIPTION" hint="rows=2 cols=4 lightbox=slimbox2" />
+				<field name="settings_note" type="note" description="PERLIMPINPINGALLERY_SETTINGS_NOTE" class="alert alert-info" showon="use_defaults:1" />
+				<field name="settings" type="textarea" rows="4" cols="80" default="" filter="raw" showon="use_defaults:1" label="PERLIMPINPINGALLERY_SETTINGS_ADDITIONAL" description="PERLIMPINPINGALLERY_SETTINGS_ADDITIONAL_DESCRIPTION" hint="lightbox:contextmenu=0" />
+				<field type="spacer" hr="true" />
+				<field name="variables_list" type="variables" hiddenLabel="true" filter="unset" />
+			</fieldset>
+		</fields>
+	</config>
+</extension>

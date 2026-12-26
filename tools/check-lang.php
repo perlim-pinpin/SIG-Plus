@@ -38,7 +38,7 @@ foreach (array_slice($argv, 1) as $dir) {
 		continue;
 	}
 	foreach ($reference as $ref) {
-		$suffix = substr(basename($ref), strlen('fr-FR'));  // ".plg_content_sigplus.ini" or ".ini"
+		$suffix = substr(basename($ref), strlen('fr-FR'));  // ".plg_content_perlimpinpingallery.ini" or ".ini"
 		$ref_keys = readKeys($ref);
 		$count = count($ref_keys);
 		$languages = 0;

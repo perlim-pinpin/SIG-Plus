@@ -1,16 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <changelogs>
 	<changelog>
-		<element>pkg_sigplus</element>
+		<element>pkg_perlimpinpingallery</element>
 		<type>package</type>
-		<version>1.62.3</version>
+		<version>2.0.0</version>
 		<addition>
-			<item>Message d'information obligatoire pour les administrateurs : SIG-Plus s'appelle maintenant Perlimpinpin Gallery, et cette version 1.62.3 est la dernière publiée sous le nom SIG-Plus. Une fenêtre plein écran s'affiche sur la page de réglages du plugin et dans l'éditeur d'articles (administrateurs seulement). Elle explique ce qui change, propose le téléchargement de Perlimpinpin Gallery 2.0.0 et les notes de version, et ne peut être fermée qu'avec le bouton « J'ai lu ce message », actif après 6 secondes. Elle revient 7 jours plus tard tant que SIG-Plus est actif. Un avertissement s'affiche aussi après l'installation ou la mise à jour, et la description du paquet et du plugin le signale.</item>
-			<item>Ce que contient le message : installer une fois à la main le paquet Perlimpinpin Gallery 2.0.0 (Système &gt; Installer &gt; Extensions) après une sauvegarde ; il reprend les réglages, désactive SIG-Plus et déplace les modules ; les articles ne changent pas ; tant que rien n'est fait, le site fonctionne comme avant.</item>
+			<item>Reprise automatique à l'installation de la 2.0.0, quand l'ancienne extension (élément sigplus) est présente : les réglages de l'ancien plugin de contenu sont posés par-dessus les valeurs par défaut du nouveau (une seule fois : un repère dans la base empêche une mise à jour ultérieure d'écraser des réglages modifiés depuis), le nouveau plugin et le nouveau bouton d'éditeur sont activés si les anciens l'étaient, les anciens sont désactivés (jamais désinstallés, rien n'est supprimé de la base) et les modules existants sont déplacés vers le nouveau module avec leur position, leurs réglages et leurs menus. Un message indique ce qui a été fait, ou qu'il faut ressaisir les réglages si la reprise a échoué.</item>
+			<item>Procédure « Passer de SIG-Plus à Perlimpinpin Gallery » dans README.md et README.fr.md.</item>
 		</addition>
 		<change>
-			<item>Aucun changement de fonctionnement des galeries. Les visiteurs du site ne voient rien : le message n'est affiché que dans l'administration, aux utilisateurs qui peuvent configurer le site.</item>
+			<item>Renommage : SIG-Plus devient Perlimpinpin Gallery. Les noms d'extension sigplus, plg_content_sigplus et plg_editors-xtd_sigplus appartiennent au sigplus d'origine dans le Joomla Extensions Directory (JED) ; ils devaient être uniques. Nouveaux noms : paquet pkg_perlimpinpingallery, plugin de contenu plg_content_perlimpinpingallery, bouton d'éditeur plg_editors-xtd_perlimpinpingallery, module mod_perlimpinpingallery. Les espaces de noms PHP, les classes globales (SigPlusNovo… devient PerlimpinpinGallery…), les constantes, les clés de langue (SIGPLUS_… devient PERLIMPINPINGALLERY_…), les fichiers de langue, les tables de base de données (#__sigplus_… devient #__perlimpinpingallery_…), le dossier média (media/sigplus devient media/perlimpinpingallery), le dossier de cache (cache/sigplus devient cache/perlimpinpingallery), les fichiers du journal et de la liste des moteurs dans le cache Joomla (sigplus-errors.log, sigplus-watermark.log et sigplus.json deviennent perlimpinpingallery-errors.log, perlimpinpingallery-watermark.log et perlimpinpingallery.json) et le dossier de Fancybox 3 (media/perlimpinpingallery-fancybox3) changent aussi.</item>
+			<item>Inchangés, pour que vos articles et vos modèles continuent de fonctionner : la balise {gallery}…{/gallery} et tous ses paramètres, les classes CSS (sigplus-…), l'objet JavaScript window.sigplus et le paramètre d'adresse ?sigplus=.</item>
+			<item>Mises à jour : le serveur de mises à jour est maintenant https://www.perlimpinpin.fr/media/Perlimpinpin-Gallery/updates.xml. Joomla ne fait pas passer une extension d'un nom à un autre : la version 2.0.0 s'installe une fois à la main (Système &gt; Installer &gt; Extensions) ; les versions suivantes arrivent par Système &gt; Mises à jour.</item>
+			<item>Les miniatures et les données de cache sont recréées au premier affichage de chaque galerie (nouvelles tables et nouveaux dossiers de cache). Une galerie volumineuse peut afficher la roue d'attente de la 1.62.1 quelques instants.</item>
 		</change>
+		<fix>
+			<item>Tables de base de données : le script d'installation supprimait puis recréait des tables nommées #__sigplus_…, les mêmes que celles du sigplus d'origine. Avec les nouveaux noms, les deux extensions ne se marchent plus sur les tables. Les noms des clés étrangères et des index (#__FK_sigplus_…, #__IX_sigplus_…) sont renommés aussi : un nom de clé étrangère doit être unique dans toute la base, et l'ancien nom faisait échouer l'installation à côté de SIG-Plus avec « Duplicate key on write or update (errno 121) ». Un nouveau contrôle (tools/check-sql.php) vérifie ces noms.</item>
+		</fix>
 	</changelog>
 	<changelog>
 		<element>pkg_sigplus</element>
